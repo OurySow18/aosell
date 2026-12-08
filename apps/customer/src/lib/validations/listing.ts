@@ -4,7 +4,7 @@ export const listingSchema = z.object({
   title: z.string().min(4),
   slug: z.string().min(4),
   description: z.string().min(20),
-  type: z.enum(['product', 'meal', 'service']),
+  type: z.enum(['product', 'meal']),
   deliveryMode: z.enum(['aosell', 'seller']),
   city: z.string().min(2),
   countryCode: z.string().length(2),

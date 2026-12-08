@@ -59,13 +59,38 @@ service cloud.firestore {
       return resource.data.status == 'active';
     }
 
+    // Mirrors apps/customer/src/lib/seller-types.ts — keep both in sync.
+    // Individuals are self-serve; restaurants and shops need an admin's OK.
+    function initialSellerStatus(type) {
+      return type == 'individual' ? 'unverified' : 'pending';
+    }
+
+    function sellerIsPublic(seller) {
+      return (seller.type == 'individual' && seller.verificationStatus != 'rejected')
+        || seller.verificationStatus == 'verified';
+    }
+
+    function sellerAllowsListingType(seller, listingType) {
+      return (seller.type == 'individual' && listingType in ['meal', 'product'])
+        || (seller.type == 'restaurant' && listingType == 'meal')
+        || (seller.type == 'shop' && listingType == 'product');
+    }
+
+    // Applies to owners and admins alike: a listing must match what its
+    // seller may sell, and can only go live once the seller is public.
+    function isListingAllowedForSeller() {
+      let seller = sellerDoc(request.resource.data.sellerId).data;
+      return sellerAllowsListingType(seller, request.resource.data.type)
+        && (request.resource.data.status != 'active' || sellerIsPublic(seller));
+    }
+
     function isPublicListingData() {
       return request.resource.data.status in ['draft', 'active', 'paused', 'hidden', 'archived']
         && request.resource.data.sellerId is string
         && request.resource.data.title is string
         && request.resource.data.description is string
         && request.resource.data.slug is string
-        && request.resource.data.type in ['product', 'meal', 'service']
+        && request.resource.data.type in ['product', 'meal']
         && request.resource.data.deliveryMode in ['aosell', 'seller']
         && request.resource.data.countryCode is string
         && request.resource.data.city is string
@@ -276,15 +301,29 @@ service cloud.firestore {
         && request.resource.data.countryCode is string
         && request.resource.data.city is string
         && request.resource.data.deliveryModes is list
-        && request.resource.data.verificationStatus in ['unverified', 'pending', 'verified', 'rejected']
+        // Nobody verifies themselves: the status is fixed by the seller type.
+        && request.resource.data.verificationStatus == initialSellerStatus(request.resource.data.type)
         && request.resource.data.tags is list
         && isValidTimestamp(request.resource.data.createdAt)
         && isValidTimestamp(request.resource.data.updatedAt);
       // followerCount is only ever written by the onSellerFollowWritten Cloud
       // Function (Admin SDK bypasses rules) — no client write path sets it,
       // so this just blocks it from being tampered with via a normal update.
-      allow update: if (isSellerOwnerBySellerId(sellerId) || isAdmin())
-        && request.resource.data.get('followerCount', 0) == resource.data.get('followerCount', 0);
+      // Owners can't touch type/verificationStatus, except to apply (or
+      // re-apply) as a restaurant or shop, which always lands on 'pending'.
+      allow update: if request.resource.data.get('followerCount', 0) == resource.data.get('followerCount', 0)
+        && (
+          isAdmin()
+          || (
+            isSellerOwnerBySellerId(sellerId)
+            && (
+              (request.resource.data.type == resource.data.type
+                && request.resource.data.verificationStatus == resource.data.verificationStatus)
+              || (request.resource.data.type in ['restaurant', 'shop']
+                && request.resource.data.verificationStatus == 'pending')
+            )
+          )
+        );
       allow delete: if isAdmin();
     }
 
@@ -313,6 +352,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isPublicListingData()
         && isSellerOwnerBySellerId(request.resource.data.sellerId)
+        && isListingAllowedForSeller()
         && isValidTimestamp(request.resource.data.createdAt)
         && isValidTimestamp(request.resource.data.updatedAt)
         && (
@@ -324,6 +364,7 @@ service cloud.firestore {
       allow update: if (isSellerOwnerBySellerId(resource.data.sellerId) || isAdmin())
         && isPublicListingData()
         && isSafeListingUpdate()
+        && isListingAllowedForSeller()
         && isValidTimestamp(request.resource.data.updatedAt)
         && (
           !('publishedAt' in request.resource.data) || isValidTimestamp(request.resource.data.publishedAt)

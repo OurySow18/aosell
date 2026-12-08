@@ -7,6 +7,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { computeDailyOrderStats } from '@/lib/orders';
+import { isSellerPublic } from '@/lib/seller-types';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -40,6 +41,7 @@ export default function SellerCenterScreen() {
     );
   }
 
+  const isPublic = isSellerPublic(currentSellerProfile);
   const sellerListings = listings.filter((listing) => listing.sellerId === currentSellerProfile.id);
   const sellerOrders = orders.filter((order) => order.sellerId === currentSellerProfile.id);
   const stats = computeDailyOrderStats(sellerOrders);
@@ -59,7 +61,7 @@ export default function SellerCenterScreen() {
       deliveryMode: listing.deliveryMode,
       city: listing.city,
       countryCode: listing.countryCode,
-      status: 'active',
+      status: isPublic ? 'active' : listing.status,
       tags: listing.tags,
       categories: listing.categories,
       hasVideo: Boolean(listing.linkedVideoUrl),
@@ -123,6 +125,8 @@ export default function SellerCenterScreen() {
             : { paddingHorizontal: 20, paddingBottom: 32 + insets.bottom, gap: 16 }
         }
         showsVerticalScrollIndicator={false}>
+        {!isPublic ? <ReviewBanner rejected={currentSellerProfile.verificationStatus === 'rejected'} theme={theme} t={t} /> : null}
+
         {/* Stats grid */}
         <View style={styles.statsGrid}>
           <View style={[styles.statCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -274,6 +278,36 @@ function SidebarItem({
   );
 }
 
+function ReviewBanner({
+  rejected,
+  theme,
+  t,
+}: {
+  rejected: boolean;
+  theme: AppTheme;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+}) {
+  const tone = rejected ? theme.colors.error : theme.colors.warning;
+
+  return (
+    <View style={[styles.reviewBanner, { borderColor: tone, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
+      <SymbolView
+        tintColor={tone}
+        size={22}
+        name={rejected ? { ios: 'xmark.octagon', android: 'block', web: 'block' } : { ios: 'clock', android: 'schedule', web: 'schedule' }}
+      />
+      <View style={styles.reviewBannerCopy}>
+        <Text style={[styles.reviewBannerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+          {t(rejected ? 'sellerCenterScreen.reviewRejectedTitle' : 'sellerCenterScreen.reviewPendingTitle')}
+        </Text>
+        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>
+          {t(rejected ? 'sellerCenterScreen.reviewRejectedDescription' : 'sellerCenterScreen.reviewPendingDescription')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function NewOrderCard({
   order,
   onAccept,
@@ -342,6 +376,10 @@ function InProgressOrderCard({ order, theme }: { order: Order; theme: AppTheme }
 }
 
 const styles = StyleSheet.create({
+  reviewBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderWidth: 1.5, padding: 16 },
+  reviewBannerCopy: { flex: 1, gap: 4 },
+  reviewBannerTitle: { fontSize: 15, lineHeight: 20 },
+  reviewBannerBody: { fontSize: 13, lineHeight: 18 },
   root: { flex: 1 },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
   notFoundTitle: { fontSize: 17, lineHeight: 24 },

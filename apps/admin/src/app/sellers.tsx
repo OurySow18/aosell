@@ -57,8 +57,12 @@ export default function SellersScreen() {
 
   const grouped = useMemo(
     () => ({
-      pending: sellers.filter((s) => s.verificationStatus === 'pending' || s.verificationStatus === 'unverified'),
-      active: sellers.filter((s) => s.verificationStatus === 'verified'),
+      // Only restaurants and shops go through review; individuals are
+      // self-serve and live unless rejected (legacy ones may still say 'pending').
+      pending: sellers.filter((s) => s.type !== 'individual' && s.verificationStatus === 'pending'),
+      active: sellers.filter(
+        (s) => s.verificationStatus === 'verified' || (s.type === 'individual' && s.verificationStatus !== 'rejected')
+      ),
       rejected: sellers.filter((s) => s.verificationStatus === 'rejected'),
     }),
     [sellers]
@@ -132,7 +136,9 @@ export default function SellersScreen() {
                 </Text>
               ) : (
                 <Text
-                  onPress={() => void SellerRepository.setVerificationStatus(seller.id, 'pending')}
+                  onPress={() =>
+                    void SellerRepository.setVerificationStatus(seller.id, seller.type === 'individual' ? 'unverified' : 'pending')
+                  }
                   style={[styles.link, { color: theme.colors.text }]}>
                   {t('sellers.review')}
                 </Text>

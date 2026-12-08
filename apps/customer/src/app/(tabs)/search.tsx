@@ -12,15 +12,16 @@ import { useLocale } from '@/hooks/use-locale';
 import { getCuisineLabel, getDeliveryModeLabel, getListingTypeLabel, getSellerTypeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
+import { isSellerPublic } from '@/lib/seller-types';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Cuisine, Listing, SellerProfile } from '@/types/domain';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
 const toggleOptions = {
-  type: ['all', 'product', 'meal', 'service'],
+  type: ['all', 'meal', 'product'],
   deliveryMode: ['all', 'aosell', 'seller'],
-  sellerType: ['all', 'shop', 'restaurant', 'individual'],
+  sellerType: ['all', 'individual', 'restaurant', 'shop'],
 } as const;
 
 const quickCities = [DEFAULT_CITY, 'Berlin', 'Hamburg', 'Munich'];
@@ -51,7 +52,8 @@ export default function SearchScreen() {
 
   const results = searchListings({ query, type, deliveryMode, sellerType, countryCode, city });
 
-  const availableCuisines = Array.from(new Set(sellers.flatMap((seller) => seller.cuisineSpecialties)));
+  const visibleSellers = sellers.filter(isSellerPublic);
+  const availableCuisines = Array.from(new Set(visibleSellers.flatMap((seller) => seller.cuisineSpecialties)));
   const cuisineFilteredListings =
     selectedCuisine === 'all'
       ? listings
@@ -60,7 +62,9 @@ export default function SearchScreen() {
   const spotlight = mealListings.find((listing) => listing.isFeatured) ?? mealListings[0];
   const spotlightSeller = spotlight ? getSellerById(spotlight.sellerId) : undefined;
   const nearbySellers =
-    selectedCuisine === 'all' ? sellers.slice(0, 6) : sellers.filter((seller) => seller.cuisineSpecialties.includes(selectedCuisine));
+    selectedCuisine === 'all'
+      ? visibleSellers.slice(0, 6)
+      : visibleSellers.filter((seller) => seller.cuisineSpecialties.includes(selectedCuisine));
 
   async function handleAddSpotlight() {
     if (!spotlight) {
@@ -204,9 +208,7 @@ export default function SearchScreen() {
                 ? theme.colors.secondary
                 : option === 'product'
                   ? theme.colors.warning
-                  : option === 'service'
-                    ? theme.colors.success
-                    : theme.colors.text;
+                  : theme.colors.text;
             // Coral (secondary) text must always be ink, never white (design rule).
             // "all" uses theme.colors.text as its background, which flips light/dark
             // per theme, so its label must flip with it (background) rather than a

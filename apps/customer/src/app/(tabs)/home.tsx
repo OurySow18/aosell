@@ -12,6 +12,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { DEFAULT_CITY } from '@/constants/location';
 import { MaxContentWidth } from '@/constants/theme';
 import { getCuisineLabel } from '@/lib/i18n';
+import { isSellerPublic } from '@/lib/seller-types';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Post, SellerProfile } from '@/types/domain';
 
@@ -48,7 +49,9 @@ export default function HomeScreen() {
   );
 
   if (isDesktop) {
-    const suggestedSellers = sellers.filter((seller) => !followedSellerIds.includes(seller.id)).slice(0, 6);
+    const suggestedSellers = sellers
+      .filter((seller) => isSellerPublic(seller) && !followedSellerIds.includes(seller.id))
+      .slice(0, 6);
 
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>

@@ -36,6 +36,7 @@ import { SellerRepository } from '@/repositories/seller-repository';
 import { isPlaceholderDisplayName, UserProfileSeed, UserRepository } from '@/repositories/user-repository';
 import { demoCondiments, demoDishes, demoListings, demoPosts, demoSellers } from '@/services/mock-data';
 import { translate } from '@/lib/i18n';
+import { isSellerPublic } from '@/lib/seller-types';
 import { getNextStatuses } from '@/lib/utils/order';
 import { computeCartTotals, resolveAddToCart, resolvePromoCode } from '@/lib/cart';
 import { resolveCondimentEntries } from '@/lib/condiments';
@@ -205,7 +206,16 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [followedSellerIds, setFollowedSellerIds] = useState<string[]>([]);
 
-  const listings = mergeById(publicListings, ownedListings);
+  // Restaurants and shops waiting for admin approval (or rejected) stay out of
+  // every buyer-facing surface; their owner still sees their own content.
+  const sellerVisibility = new Map(sellers.map((seller) => [seller.id, isSellerPublic(seller)]));
+  const isSellerIdVisible = (sellerId: string) =>
+    sellerId === currentSellerProfile?.id || sellerVisibility.get(sellerId) !== false;
+  const listings = mergeById(
+    publicListings.filter((listing) => isSellerIdVisible(listing.sellerId)),
+    ownedListings
+  );
+  const visibleFeedPosts = feedPosts.filter((post) => isSellerIdVisible(post.sellerId));
   const orders = mergeById(buyerOrders, sellerOrders);
 
   useEffect(() => {
@@ -398,7 +408,11 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       return null;
     }
 
-    const profile = await SellerRepository.create(currentUser, input);
+    // One account = one seller profile: someone who already posts as an
+    // individual upgrades that same profile instead of getting a second one.
+    const profile = currentSellerProfile
+      ? await SellerRepository.applyAsBusiness(currentSellerProfile, input)
+      : await SellerRepository.create(currentUser, input);
     setCurrentSellerProfile(profile);
     setSellers((current) => mergeById(current, [profile]));
     return profile;
@@ -503,7 +517,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   }
 
   function getPostById(id: string) {
-    return feedPosts.find((post) => post.id === id);
+    return visibleFeedPosts.find((post) => post.id === id);
   }
 
   function generatePostId() {
@@ -776,7 +790,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         listings,
         dishes,
         condiments,
-        feedPosts,
+        feedPosts: visibleFeedPosts,
         cart,
         orders,
         notifications,

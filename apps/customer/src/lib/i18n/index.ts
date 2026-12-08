@@ -92,7 +92,7 @@ export function translate(
   return key;
 }
 
-export function getListingTypeLabel(value: 'all' | 'product' | 'meal' | 'service') {
+export function getListingTypeLabel(value: 'all' | 'product' | 'meal') {
   return value === 'all' ? translate('common.all') : translate(`domain.listingType.${value}`);
 }
 

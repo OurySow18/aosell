@@ -15,11 +15,11 @@ import { getCuisineLabel, getDeliveryModeLabel, getListingStatusLabel, getListin
 import { useLocale } from '@/hooks/use-locale';
 import { cuisineOptions } from '@/lib/validations/seller-profile';
 import { listingSchema } from '@/lib/validations/listing';
+import { allowedListingTypes, categoryOptions, getCategoryLabel, isSellerPublic } from '@/lib/seller-types';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useAosell } from '@/providers/aosell-provider';
-import type { Cuisine, Dish } from '@/types/domain';
+import type { Cuisine, Dish, ListingStatus, ListingType } from '@/types/domain';
 
-const listingTypes = ['product', 'meal', 'service'] as const;
 const listingStatuses = ['draft', 'active', 'paused', 'hidden', 'archived'] as const;
 const deliveryModes = ['aosell', 'seller'] as const;
 
@@ -32,18 +32,33 @@ export default function ListingEditorScreen() {
   const { t } = useLocale();
   const { currentSellerProfile, dishes, condiments, getListingById, saveListing } = useAosell();
   const existing = listingId === 'new' ? undefined : getListingById(listingId);
+  const sellerType = currentSellerProfile?.type ?? 'individual';
+  const listingTypes = allowedListingTypes(sellerType);
+  // Restaurants and shops can prepare drafts while under review, not go live.
+  const canPublish = currentSellerProfile ? isSellerPublic(currentSellerProfile) : false;
+  const statusOptions: readonly ListingStatus[] = canPublish ? listingStatuses : listingStatuses.filter((option) => option !== 'active');
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [slug, setSlug] = useState(existing?.slug ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [amount, setAmount] = useState(String(existing?.price.amountCents ?? 0));
-  const [type, setType] = useState<(typeof listingTypes)[number]>(existing?.type ?? 'product');
+  const [type, setType] = useState<ListingType>(
+    existing && listingTypes.includes(existing.type) ? existing.type : listingTypes[0]
+  );
   const [deliveryMode, setDeliveryMode] = useState<(typeof deliveryModes)[number]>(existing?.deliveryMode ?? 'aosell');
   const [city, setCity] = useState(existing?.city ?? currentSellerProfile?.city ?? DEFAULT_CITY);
   const [countryCode, setCountryCode] = useState(existing?.countryCode ?? currentSellerProfile?.countryCode ?? DEFAULT_COUNTRY_CODE);
-  const [status, setStatus] = useState<(typeof listingStatuses)[number]>(existing?.status ?? 'draft');
+  const [status, setStatus] = useState<(typeof listingStatuses)[number]>(
+    existing && statusOptions.includes(existing.status) ? existing.status : 'draft'
+  );
   const [tags, setTags] = useState(existing?.tags.join(', ') ?? '');
-  const [categories, setCategories] = useState(existing?.categories.join(', ') ?? '');
+  const [categories, setCategories] = useState<string[]>(existing?.categories ?? []);
+  // Legacy free-text categories stay selectable so editing never drops them.
+  const categoryChoices = Array.from(new Set([...categoryOptions(sellerType), ...(existing?.categories ?? [])]));
+
+  function toggleCategory(category: string) {
+    setCategories((current) => (current.includes(category) ? current.filter((item) => item !== category) : [...current, category]));
+  }
   const [hasVideo, setHasVideo] = useState(Boolean(existing?.linkedVideoUrl));
   const [dishMode, setDishMode] = useState<DishMode>(existing?.dishId ? 'catalog-picked' : 'none');
   const [selectedDishId, setSelectedDishId] = useState<string | undefined>(existing?.dishId);
@@ -87,7 +102,7 @@ export default function ListingEditorScreen() {
       countryCode,
       status,
       tags: tags.split(',').map((item) => item.trim()).filter(Boolean),
-      categories: categories.split(',').map((item) => item.trim()).filter(Boolean),
+      categories,
       hasVideo,
     });
 
@@ -133,10 +148,26 @@ export default function ListingEditorScreen() {
         <AppInput label={t('common.slug')} value={slug} onChangeText={setSlug} />
         <AppInput label={t('common.description')} value={description} onChangeText={setDescription} multiline />
         <AppInput label={t('common.priceInCents')} value={amount} onChangeText={setAmount} />
-        <View style={styles.row}>
-          {listingTypes.map((option) => (
-            <AppButton key={option} label={getListingTypeLabel(option)} variant={type === option ? 'secondary' : 'ghost'} onPress={() => setType(option)} />
-          ))}
+        {listingTypes.length > 1 ? (
+          <View style={styles.row}>
+            {listingTypes.map((option) => (
+              <AppButton key={option} label={getListingTypeLabel(option)} variant={type === option ? 'secondary' : 'ghost'} onPress={() => setType(option)} />
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('common.categories')}</Text>
+          <View style={styles.row}>
+            {categoryChoices.map((category) => (
+              <AppButton
+                key={category}
+                label={getCategoryLabel(category)}
+                variant={categories.includes(category) ? 'secondary' : 'ghost'}
+                onPress={() => toggleCategory(category)}
+              />
+            ))}
+          </View>
         </View>
 
         {type === 'meal' ? (
@@ -180,16 +211,18 @@ export default function ListingEditorScreen() {
           ))}
         </View>
         <View style={styles.row}>
-          {listingStatuses.map((option) => (
+          {statusOptions.map((option) => (
             <AppButton key={option} label={getListingStatusLabel(option)} variant={status === option ? 'secondary' : 'ghost'} onPress={() => setStatus(option)} />
           ))}
         </View>
+        {!canPublish ? (
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('listingEditor.pendingReviewHint')}</Text>
+        ) : null}
         <View style={styles.row}>
           <AppInput label={t('common.city')} value={city} onChangeText={setCity} />
           <AppInput label={t('common.countryCode')} value={countryCode} onChangeText={setCountryCode} />
         </View>
         <AppInput label={t('common.tags')} value={tags} onChangeText={setTags} placeholder={t('listingEditor.tagsPlaceholder')} />
-        <AppInput label={t('common.categories')} value={categories} onChangeText={setCategories} placeholder={t('listingEditor.categoriesPlaceholder')} />
         <AppButton
           label={hasVideo ? t('listingEditor.videoIncluded') : t('listingEditor.addOptionalVideo')}
           variant={hasVideo ? 'secondary' : 'ghost'}
@@ -212,5 +245,8 @@ const styles = StyleSheet.create({
   panel: { borderWidth: 1, padding: 20, gap: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   dishSection: { borderWidth: 1, padding: 16, gap: 16 },
+  block: { gap: 8 },
+  label: { fontSize: 14, lineHeight: 19 },
+  hint: { fontSize: 13, lineHeight: 18 },
   error: { fontSize: 13, lineHeight: 18 },
 });

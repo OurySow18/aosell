@@ -23,7 +23,7 @@ export function ListingCard({
   const { t } = useLocale();
   const primaryImage = getPrimaryListingImage(listing);
   const categoryAccent =
-    listing.type === 'meal' ? theme.colors.secondary : listing.type === 'service' ? theme.colors.success : theme.colors.warning;
+    listing.type === 'meal' ? theme.colors.secondary : theme.colors.warning;
 
   return (
     <Pressable

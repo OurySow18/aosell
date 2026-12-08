@@ -3,12 +3,24 @@ import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'fi
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import {
+  createTimestamp,
   fromFirestoreSellerProfileDoc,
   toFirestoreSellerProfileDoc,
 } from '@/lib/firebase/mappers';
+import { initialVerificationStatus } from '@/lib/seller-types';
 import { demoSellers } from '@/services/mock-data';
 import type { AppUser, Cuisine, SellerProfile } from '@/types/domain';
 import type { FirestoreSellerProfileDoc } from '@/types/firestore';
+
+export type SellerProfileInput = {
+  type: SellerProfile['type'];
+  brandName: string;
+  description: string;
+  city: string;
+  countryCode: string;
+  deliveryModes: SellerProfile['deliveryModes'];
+  cuisineSpecialties: Cuisine[];
+};
 
 export const SellerRepository = {
   subscribePublic(onChange: (sellers: SellerProfile[]) => void) {
@@ -51,18 +63,7 @@ export const SellerRepository = {
     );
   },
 
-  async create(
-    user: AppUser,
-    input: {
-      type: SellerProfile['type'];
-      brandName: string;
-      description: string;
-      city: string;
-      countryCode: string;
-      deliveryModes: SellerProfile['deliveryModes'];
-      cuisineSpecialties: Cuisine[];
-    }
-  ): Promise<SellerProfile> {
+  async create(user: AppUser, input: SellerProfileInput): Promise<SellerProfile> {
     const ref = doc(collection(db, 'seller_profiles'));
     const profile: SellerProfile = {
       id: ref.id,
@@ -74,7 +75,7 @@ export const SellerRepository = {
       countryCode: input.countryCode.toUpperCase(),
       city: input.city,
       deliveryModes: input.deliveryModes,
-      verificationStatus: 'pending',
+      verificationStatus: initialVerificationStatus(input.type),
       tags: [input.type, input.city.toLowerCase()],
       cuisineSpecialties: input.cuisineSpecialties,
       createdAt: new Date().toISOString(),
@@ -83,6 +84,39 @@ export const SellerRepository = {
 
     await setDoc(ref, toFirestoreSellerProfileDoc(profile));
     return profile;
+  },
+
+  /**
+   * Turns an existing profile (typically the auto-created "individual" one)
+   * into a restaurant or shop application. It goes back to 'pending' until an
+   * admin approves it — firestore.rules only lets the owner write 'pending'.
+   */
+  async applyAsBusiness(seller: SellerProfile, input: SellerProfileInput): Promise<SellerProfile> {
+    const verificationStatus = initialVerificationStatus(input.type);
+    const tags = [input.type, input.city.toLowerCase()];
+    const countryCode = input.countryCode.toUpperCase();
+
+    await updateDoc(doc(db, 'seller_profiles', seller.id), {
+      type: input.type,
+      brandName: input.brandName,
+      description: input.description,
+      city: input.city,
+      countryCode,
+      deliveryModes: input.deliveryModes,
+      cuisineSpecialties: input.cuisineSpecialties,
+      verificationStatus,
+      tags,
+      updatedAt: createTimestamp(),
+    });
+
+    return {
+      ...seller,
+      ...input,
+      countryCode,
+      verificationStatus,
+      tags,
+      updatedAt: new Date().toISOString(),
+    };
   },
 
   async setOpenStatus(sellerId: string, isOpen: boolean) {

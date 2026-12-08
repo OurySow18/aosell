@@ -6,7 +6,7 @@ export type LanguageCode = string;
 
 export type UserRole = "buyer" | "seller" | "admin" | "courier";
 export type SellerType = "shop" | "restaurant" | "individual";
-export type ListingType = "product" | "meal" | "service";
+export type ListingType = "product" | "meal";
 export type DeliveryMode = "aosell" | "seller";
 export type Cuisine =
   | "senegalese"
