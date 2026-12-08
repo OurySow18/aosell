@@ -40,24 +40,42 @@ const PLACEHOLDER_DISPLAY_NAMES = new Set(
   SUPPORTED_LOCALES.flatMap((locale) => {
     const lastName = translate('profileScreen.placeholderLastName', {}, locale);
     return [
+      // Legacy role-based defaults ("Buyer Member", "Seller Member"), still
+      // stored on older accounts — kept here so they're recognised as
+      // placeholders and replaced by the neutral one on next profile sync.
       `${translate('profileScreen.placeholderFirstNameBuyer', {}, locale)} ${lastName}`,
       `${translate('profileScreen.placeholderFirstNameSeller', {}, locale)} ${lastName}`,
+      `${translate('profileScreen.placeholderFirstNameNeutral', {}, locale)} ${translate('profileScreen.placeholderLastNameNeutral', {}, locale)}`,
     ];
   })
 );
 
+const GENERATED_NAME_PATTERN = /^user-\d{6}$/;
+
+// Anonymous fallback name ("user-482913") for accounts with no real name —
+// e.g. Apple sign-in where the person hid their name. Never derived from the
+// email, so nothing about the person leaks to other users (sellers, comment
+// threads). Derived from the uid rather than random, so it's stable: the same
+// account always gets the same number, on every device and after re-sync.
+// It isn't an identifier and doesn't need to be unique — accounts are told
+// apart by uid; two people sharing a number (1 in 900 000) only look alike.
+export function generatedDisplayName(uid: string) {
+  let hash = 0;
+  for (let index = 0; index < uid.length; index += 1) {
+    hash = (hash * 31 + uid.charCodeAt(index)) >>> 0;
+  }
+  return `user-${100000 + (hash % 900000)}`;
+}
+
 export function isPlaceholderDisplayName(value?: string) {
-  return !value || PLACEHOLDER_DISPLAY_NAMES.has(value);
+  return !value || PLACEHOLDER_DISPLAY_NAMES.has(value) || GENERATED_NAME_PATTERN.test(value);
 }
 
 function buildDefaultProfile(user: AppUser, seed: UserProfileSeed = {}): UserProfile {
-  // No explicit locale: translate() defaults to the app's current locale, so
-  // the placeholder name is written in whatever language the device/user has
-  // selected at sign-up time, not hardcoded to English.
-  const firstName =
-    seed.firstName?.trim() ||
-    translate(user.role === 'seller' ? 'profileScreen.placeholderFirstNameSeller' : 'profileScreen.placeholderFirstNameBuyer');
-  const lastName = seed.lastName?.trim() || translate('profileScreen.placeholderLastName');
+  // Real name when we have one (sign-up form, Google, Apple), otherwise the
+  // anonymous generated name — never a role label like "Buyer Member".
+  const firstName = seed.firstName?.trim() || generatedDisplayName(user.id);
+  const lastName = seed.firstName?.trim() ? seed.lastName?.trim() || '' : '';
   const displayName = seed.displayName?.trim() || `${firstName} ${lastName}`.trim();
   return {
     userId: user.id,
@@ -100,8 +118,18 @@ export const UserRepository = {
 
     if (snapshot.exists()) {
       const profile = fromFirestoreUserProfileDoc(snapshot.data() as FirestoreUserProfileDoc, []);
+      const hasPlaceholderName = isPlaceholderDisplayName(profile.displayName);
+      // Older placeholders ("Buyer Member", "aosell Mitglied") are migrated
+      // to the anonymous generated name, once, even with nothing to seed.
+      const needsMigration = hasPlaceholderName && profile.displayName !== generatedDisplayName(user.id);
+      const onlyNameSeed = Object.keys(seed).every((key) => key === 'firstName' || key === 'lastName');
 
-      if (Object.keys(seed).length === 0) {
+      if (Object.keys(seed).length === 0 && !needsMigration) {
+        return profile;
+      }
+      // A provider name never overwrites a name the person already has —
+      // skip the write entirely instead of rewriting the same profile.
+      if (onlyNameSeed && !hasPlaceholderName) {
         return profile;
       }
 

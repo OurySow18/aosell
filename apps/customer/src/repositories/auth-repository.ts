@@ -31,6 +31,23 @@ function fallbackEmail(uid: string) {
 
 type SubscribeReadyHandler = () => void;
 
+export type ProviderName = { firstName?: string; lastName?: string };
+export type SocialSignInResult = { user: AppUser; providerName: ProviderName };
+
+// "Aïssatou Diallo" → { firstName: 'Aïssatou', lastName: 'Diallo' }. Used for
+// Google/Apple display names, which only come as one string.
+function splitFullName(fullName?: string | null): ProviderName {
+  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) {
+    return {};
+  }
+  return { firstName: parts[0], lastName: parts.slice(1).join(' ') || undefined };
+}
+
+function pickName(...candidates: ProviderName[]): ProviderName {
+  return candidates.find((candidate) => candidate.firstName?.trim()) ?? {};
+}
+
 async function ensureUserDocument(uid: string, email: string, role?: AppUser['role']) {
   const ref = doc(db, 'users', uid);
   const snapshot = await getDoc(ref);
@@ -116,18 +133,26 @@ export const AuthRepository = {
     );
   },
 
-  async signInWithApple(role: Extract<AppUser['role'], 'buyer' | 'seller'> = 'buyer'): Promise<AppUser> {
+  // Name the signed-in Firebase user already carries (Google always sets it;
+  // Apple usually doesn't). Lets an existing account pick up its real name on
+  // app start without signing in again.
+  currentProviderName(): ProviderName {
+    return splitFullName(auth.currentUser?.displayName);
+  },
+
+  async signInWithApple(role: Extract<AppUser['role'], 'buyer' | 'seller'> = 'buyer'): Promise<SocialSignInResult> {
     if (Platform.OS === 'web') {
       try {
         const provider = new OAuthProvider('apple.com');
         provider.addScope('email');
         provider.addScope('name');
         const userCredential = await signInWithPopup(auth, provider);
-        return ensureUserDocument(
+        const user = await ensureUserDocument(
           userCredential.user.uid,
           userCredential.user.email ?? fallbackEmail(userCredential.user.uid),
           role
         );
+        return { user, providerName: splitFullName(userCredential.user.displayName) };
       } catch (error) {
         const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code) : '';
         if (GOOGLE_POPUP_CANCEL_CODES.has(code)) {
@@ -141,27 +166,37 @@ export const AuthRepository = {
     // dynamically imported inside this same async function, same reasoning
     // as signInWithGoogle's native branch below.
     const { performAppleSignIn } = await import('@/lib/auth/apple-sign-in');
-    const { idToken, rawNonce } = await performAppleSignIn();
+    const { idToken, rawNonce, fullName } = await performAppleSignIn();
     const provider = new OAuthProvider('apple.com');
     const credential = provider.credential({ idToken, rawNonce });
     const userCredential = await signInWithCredential(auth, credential);
 
-    return ensureUserDocument(
+    const user = await ensureUserDocument(
       userCredential.user.uid,
       userCredential.user.email ?? fallbackEmail(userCredential.user.uid),
       role
     );
+    // Apple only sends the name on the very first authorization (and only if
+    // the person chose to share it) — later sign-ins come back without it.
+    return {
+      user,
+      providerName: pickName(
+        { firstName: fullName?.givenName ?? undefined, lastName: fullName?.familyName ?? undefined },
+        splitFullName(userCredential.user.displayName)
+      ),
+    };
   },
 
-  async signInWithGoogle(role: Extract<AppUser['role'], 'buyer' | 'seller'> = 'buyer'): Promise<AppUser> {
+  async signInWithGoogle(role: Extract<AppUser['role'], 'buyer' | 'seller'> = 'buyer'): Promise<SocialSignInResult> {
     if (Platform.OS === 'web') {
       try {
         const userCredential = await signInWithPopup(auth, new GoogleAuthProvider());
-        return ensureUserDocument(
+        const user = await ensureUserDocument(
           userCredential.user.uid,
           userCredential.user.email ?? fallbackEmail(userCredential.user.uid),
           role
         );
+        return { user, providerName: splitFullName(userCredential.user.displayName) };
       } catch (error) {
         const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code) : '';
         if (GOOGLE_POPUP_CANCEL_CODES.has(code)) {
@@ -178,14 +213,21 @@ export const AuthRepository = {
     // the web bundle. It throws the same GoogleSignInCanceledError on cancel,
     // no translation needed here.
     const { performGoogleSignIn } = await import('@/lib/auth/google-sign-in');
-    const { idToken } = await performGoogleSignIn();
+    const { idToken, givenName, familyName } = await performGoogleSignIn();
     const credential = GoogleAuthProvider.credential(idToken);
     const userCredential = await signInWithCredential(auth, credential);
-    return ensureUserDocument(
+    const user = await ensureUserDocument(
       userCredential.user.uid,
       userCredential.user.email ?? fallbackEmail(userCredential.user.uid),
       role
     );
+    return {
+      user,
+      providerName: pickName(
+        { firstName: givenName ?? undefined, lastName: familyName ?? undefined },
+        splitFullName(userCredential.user.displayName)
+      ),
+    };
   },
 
   async signOut(): Promise<void> {

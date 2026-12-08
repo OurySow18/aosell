@@ -81,12 +81,14 @@ export default function AuthScreen() {
     returnTo?: string | string[];
   }>();
   const initialMode = asSingleValue(params.mode) === 'signin' ? 'signin' : 'signup';
-  const initialRole = asSingleValue(params.role) === 'seller' ? 'seller' : 'buyer';
+  // No buyer/seller choice on sign-up: one account can do both. `role=seller`
+  // only survives as an intent from "become a seller" entry points, to land
+  // the new account on seller onboarding instead of the home feed.
+  const role: AuthRole = asSingleValue(params.role) === 'seller' ? 'seller' : 'buyer';
   const returnTo = asSingleValue(params.returnTo);
   const { authReady, currentUser, signIn, signUp, signInWithApple, signInWithGoogle } = useAosell();
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [role, setRole] = useState<AuthRole>(initialRole);
   const [showEmailForm, setShowEmailForm] = useState(Boolean(returnTo));
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -103,7 +105,6 @@ export default function AuthScreen() {
   }, [authReady, currentUser, returnTo]);
 
   useEffect(() => setMode(initialMode), [initialMode]);
-  useEffect(() => setRole(initialRole), [initialRole]);
 
   async function handleSubmit() {
     setError('');
@@ -285,32 +286,6 @@ export default function AuthScreen() {
 
                 {mode === 'signup' ? (
                   <>
-                    <View style={styles.roleRow}>
-                      {(['buyer', 'seller'] as const).map((nextRole) => {
-                        const active = nextRole === role;
-                        return (
-                          <Pressable
-                            key={nextRole}
-                            onPress={() => setRole(nextRole)}
-                            style={[
-                              styles.roleCard,
-                              {
-                                borderRadius: theme.radii.md,
-                                backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: active ? theme.colors.text : theme.colors.border,
-                                borderWidth: active ? 2 : 1,
-                              },
-                            ]}>
-                            <Text style={[styles.roleCardTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                              {nextRole === 'buyer' ? t('auth.buyer') : t('auth.seller')}
-                            </Text>
-                            <Text style={[styles.roleCardHint, { color: theme.colors.textMuted }]}>
-                              {nextRole === 'buyer' ? t('auth.buyerHint') : t('auth.sellerHint')}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
                     <View style={styles.inlineFields}>
                       <Field
                         theme={theme}
@@ -552,10 +527,6 @@ const styles = StyleSheet.create({
   modeTabs: { flexDirection: 'row', gap: 8 },
   modeTab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   modeTabText: { fontSize: 14, lineHeight: 19 },
-  roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  roleCard: { flexBasis: 150, flexGrow: 1, padding: 12, gap: 4 },
-  roleCardTitle: { fontSize: 14, lineHeight: 19 },
-  roleCardHint: { fontSize: 12, lineHeight: 17 },
   inlineFields: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   field: { flexBasis: 160, flexGrow: 1 },
   fieldWrap: { gap: 6 },

@@ -27,5 +27,5 @@ export async function performGoogleSignIn() {
     throw new Error('Google did not return an ID token.');
   }
 
-  return { idToken };
+  return { idToken, givenName: response.data.user.givenName, familyName: response.data.user.familyName };
 }

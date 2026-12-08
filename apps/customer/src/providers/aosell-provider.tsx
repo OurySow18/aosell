@@ -23,7 +23,7 @@ import type {
   UserProfile,
 } from '@/types/domain';
 import { useLocale } from '@/hooks/use-locale';
-import { AuthRepository } from '@/repositories/auth-repository';
+import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
 import { CartRepository } from '@/repositories/cart-repository';
 import { CondimentRepository } from '@/repositories/condiment-repository';
 import { DishRepository } from '@/repositories/dish-repository';
@@ -157,6 +157,17 @@ type AosellContextValue = {
 
 const AosellContext = createContext<AosellContextValue | undefined>(undefined);
 
+// Only real names become a profile seed — an empty one would make
+// ensureProfile rewrite the profile on every app start for nothing.
+function nameSeed(name: ProviderName): UserProfileSeed {
+  const firstName = name.firstName?.trim();
+  if (!firstName) {
+    return {};
+  }
+  const lastName = name.lastName?.trim();
+  return lastName ? { firstName, lastName } : { firstName };
+}
+
 function mergeById<T extends { id: string }>(...groups: T[][]) {
   const registry = new Map<string, T>();
 
@@ -242,7 +253,9 @@ export function AosellProvider({ children }: { children: ReactNode }) {
 
     let isActive = true;
 
-    UserRepository.ensureProfile(currentUser)
+    // On app start, an account still on a placeholder name picks up its real
+    // name from the signed-in Google/Apple session, if there is one.
+    UserRepository.ensureProfile(currentUser, nameSeed(AuthRepository.currentProviderName()))
       .then((profile) => {
         if (isActive) {
           setUserProfile((current) => current ?? profile);
@@ -345,15 +358,15 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   }
 
   async function signInWithApple(role: Extract<AppUser['role'], 'buyer' | 'seller'>) {
-    const user = await AuthRepository.signInWithApple(role);
-    await UserRepository.ensureProfile(user);
+    const { user, providerName } = await AuthRepository.signInWithApple(role);
+    await UserRepository.ensureProfile(user, nameSeed(providerName));
     setCurrentUser(user);
     return user;
   }
 
   async function signInWithGoogle(role: Extract<AppUser['role'], 'buyer' | 'seller'>) {
-    const user = await AuthRepository.signInWithGoogle(role);
-    await UserRepository.ensureProfile(user);
+    const { user, providerName } = await AuthRepository.signInWithGoogle(role);
+    await UserRepository.ensureProfile(user, nameSeed(providerName));
     setCurrentUser(user);
     return user;
   }
