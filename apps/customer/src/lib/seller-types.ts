@@ -42,6 +42,13 @@ export const SELLER_TYPE_RULES: Record<SellerType, SellerTypeRules> = {
   },
 };
 
+/** SymbolView names (SF Symbols / Material) for each seller type. */
+export const SELLER_TYPE_ICONS = {
+  individual: { ios: 'house', android: 'home', web: 'home' },
+  restaurant: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+  shop: { ios: 'storefront', android: 'storefront', web: 'storefront' },
+} as const satisfies Record<SellerType, unknown>;
+
 /** Order the onboarding presents the choices in: the lightest path first. */
 export const SELLER_TYPE_ORDER: readonly SellerType[] = ['individual', 'restaurant', 'shop'];
 
@@ -67,6 +74,13 @@ export function allowedListingTypes(type: SellerType) {
 
 export function categoryOptions(type: SellerType) {
   return SELLER_TYPE_RULES[type].categories;
+}
+
+const NON_FOOD_CATEGORIES = new Set(['cosmetics', 'fabrics', 'homeKitchen']);
+
+/** Shops mix grocery aisles and non-food ones; the editor marks the difference. */
+export function isNonFoodCategory(category: string) {
+  return NON_FOOD_CATEGORIES.has(category);
 }
 
 const ALL_CATEGORY_KEYS = new Set(Object.values(SELLER_TYPE_RULES).flatMap((rules) => rules.categories));

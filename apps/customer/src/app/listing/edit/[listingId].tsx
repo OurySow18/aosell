@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
 import { AppButton } from '@/components/ui/app-button';
@@ -15,7 +15,7 @@ import { getCuisineLabel, getDeliveryModeLabel, getListingStatusLabel, getListin
 import { useLocale } from '@/hooks/use-locale';
 import { cuisineOptions } from '@/lib/validations/seller-profile';
 import { listingSchema } from '@/lib/validations/listing';
-import { allowedListingTypes, categoryOptions, getCategoryLabel, isSellerPublic } from '@/lib/seller-types';
+import { allowedListingTypes, categoryOptions, getCategoryLabel, isNonFoodCategory, isSellerPublic } from '@/lib/seller-types';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Cuisine, Dish, ListingStatus, ListingType } from '@/types/domain';
@@ -56,8 +56,10 @@ export default function ListingEditorScreen() {
   // Legacy free-text categories stay selectable so editing never drops them.
   const categoryChoices = Array.from(new Set([...categoryOptions(sellerType), ...(existing?.categories ?? [])]));
 
-  function toggleCategory(category: string) {
-    setCategories((current) => (current.includes(category) ? current.filter((item) => item !== category) : [...current, category]));
+  // One category per listing (a shop "aisle", a menu section…); tapping the
+  // selected one again clears it.
+  function selectCategory(category: string) {
+    setCategories((current) => (current.length === 1 && current[0] === category ? [] : [category]));
   }
   const [hasVideo, setHasVideo] = useState(Boolean(existing?.linkedVideoUrl));
   const [dishMode, setDishMode] = useState<DishMode>(existing?.dishId ? 'catalog-picked' : 'none');
@@ -157,16 +159,43 @@ export default function ListingEditorScreen() {
         ) : null}
 
         <View style={styles.block}>
-          <Text style={[styles.label, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('common.categories')}</Text>
-          <View style={styles.row}>
-            {categoryChoices.map((category) => (
-              <AppButton
-                key={category}
-                label={getCategoryLabel(category)}
-                variant={categories.includes(category) ? 'secondary' : 'ghost'}
-                onPress={() => toggleCategory(category)}
-              />
-            ))}
+          <View style={styles.blockHeader}>
+            <Text style={[styles.label, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t(`listingEditor.categoryTitle.${sellerType}`)}
+            </Text>
+            {sellerType === 'shop' ? (
+              <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('listingEditor.shopAisles')}</Text>
+            ) : null}
+          </View>
+          <View accessibilityRole="radiogroup" style={styles.categoryGrid}>
+            {categoryChoices.map((category) => {
+              const on = categories.includes(category);
+              return (
+                <Pressable
+                  key={category}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => selectCategory(category)}
+                  style={[
+                    styles.categoryOption,
+                    {
+                      borderRadius: theme.radii.lg,
+                      borderColor: on ? theme.colors.text : theme.colors.border,
+                      borderWidth: on ? 2 : 1,
+                      backgroundColor: on ? theme.colors.accentTint : theme.colors.surface,
+                    },
+                  ]}>
+                  {sellerType === 'shop' ? (
+                    <View style={[styles.categoryDot, { backgroundColor: isNonFoodCategory(category) ? theme.colors.textMuted : theme.colors.accent }]} />
+                  ) : null}
+                  <Text
+                    numberOfLines={2}
+                    style={[styles.categoryText, { color: theme.colors.text, fontFamily: on ? theme.typography.label.fontFamily : theme.typography.body.fontFamily }]}>
+                    {getCategoryLabel(category)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -245,7 +274,12 @@ const styles = StyleSheet.create({
   panel: { borderWidth: 1, padding: 20, gap: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   dishSection: { borderWidth: 1, padding: 16, gap: 16 },
-  block: { gap: 8 },
+  block: { gap: 10 },
+  blockHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryOption: { flexBasis: '47%', flexGrow: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  categoryDot: { width: 8, height: 8, borderRadius: 4 },
+  categoryText: { flex: 1, fontSize: 13, lineHeight: 17 },
   label: { fontSize: 14, lineHeight: 19 },
   hint: { fontSize: 13, lineHeight: 18 },
   error: { fontSize: 13, lineHeight: 18 },

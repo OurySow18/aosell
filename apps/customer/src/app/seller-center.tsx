@@ -7,7 +7,9 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { computeDailyOrderStats } from '@/lib/orders';
-import { isSellerPublic } from '@/lib/seller-types';
+import { palette } from '@/constants/theme';
+import { getListingStatusLabel, getSellerTypeLabel } from '@/lib/i18n';
+import { getCategoryLabel, isSellerPublic } from '@/lib/seller-types';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -42,6 +44,7 @@ export default function SellerCenterScreen() {
   }
 
   const isPublic = isSellerPublic(currentSellerProfile);
+  const isRejected = currentSellerProfile.verificationStatus === 'rejected';
   const sellerListings = listings.filter((listing) => listing.sellerId === currentSellerProfile.id);
   const sellerOrders = orders.filter((order) => order.sellerId === currentSellerProfile.id);
   const stats = computeDailyOrderStats(sellerOrders);
@@ -81,12 +84,17 @@ export default function SellerCenterScreen() {
           </Pressable>
           <View style={styles.headerCopy}>
             <Text style={[styles.headerEyebrow, { color: theme.colors.textMuted }]}>
-              {t('sellerCenterScreen.eyebrowDated', { date: new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date()) })}
+              {isPublic
+                ? t('sellerCenterScreen.eyebrowDated', { date: new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date()) })
+                : t('sellerCenterScreen.eyebrowTyped', { type: getSellerTypeLabel(currentSellerProfile.type) })}
             </Text>
             <Text style={[styles.headerTitle, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>
               {currentSellerProfile.brandName}
             </Text>
           </View>
+          {!isPublic ? (
+            <StatusPill rejected={isRejected} theme={theme} t={t} />
+          ) : (
           <View style={styles.openToggle}>
             <Text
               style={[
@@ -102,6 +110,7 @@ export default function SellerCenterScreen() {
               value={Boolean(currentSellerProfile.isOpen)}
             />
           </View>
+          )}
         </View>
       </SafeAreaView>
 
@@ -125,8 +134,38 @@ export default function SellerCenterScreen() {
             : { paddingHorizontal: 20, paddingBottom: 32 + insets.bottom, gap: 16 }
         }
         showsVerticalScrollIndicator={false}>
-        {!isPublic ? <ReviewBanner rejected={currentSellerProfile.verificationStatus === 'rejected'} theme={theme} t={t} /> : null}
+        {!isPublic ? (
+          <>
+            {isRejected ? (
+              <ReviewBanner theme={theme} t={t} />
+            ) : (
+              <PendingPanel listingCount={sellerListings.length} hasPhoto={Boolean(currentSellerProfile.logoUrl || currentSellerProfile.coverImageUrl)} theme={theme} t={t} />
+            )}
 
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+                {t('sellerCenterScreen.draftsTitle')}
+              </Text>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/listing/edit/new')} style={styles.addLink}>
+                <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                  {t('sellerCenterScreen.addListing')}
+                </Text>
+              </Pressable>
+            </View>
+            {sellerListings.map((listing) => (
+              <DraftRow key={listing.id} listing={listing} theme={theme} />
+            ))}
+            {!sellerListings.length ? (
+              <Text style={[styles.emptyHint, { color: theme.colors.textMuted }]}>{t('sellerCenterScreen.noDraftsYet')}</Text>
+            ) : null}
+
+            <View style={[styles.lockNote, { borderColor: theme.colors.borderStrong, borderRadius: theme.radii.lg }]}>
+              <SymbolView tintColor={theme.colors.textMuted} size={18} name={{ ios: 'lock', android: 'lock', web: 'lock' }} />
+              <Text style={[styles.lockNoteText, { color: theme.colors.textMuted }]}>{t('sellerCenterScreen.lockedNote')}</Text>
+            </View>
+          </>
+        ) : (
+          <>
         {/* Stats grid */}
         <View style={styles.statsGrid}>
           <View style={[styles.statCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -227,6 +266,8 @@ export default function SellerCenterScreen() {
             <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{formatMoney(listing.price)}</Text>
           </Pressable>
         ))}
+          </>
+        )}
       </ScrollView>
       </View>
     </View>
@@ -278,31 +319,153 @@ function SidebarItem({
   );
 }
 
-function ReviewBanner({
-  rejected,
-  theme,
-  t,
-}: {
-  rejected: boolean;
-  theme: AppTheme;
-  t: (key: string, vars?: Record<string, string | number>) => string;
-}) {
-  const tone = rejected ? theme.colors.error : theme.colors.warning;
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
+/** Restaurants/shops need this many listings ready before opening. */
+const LISTINGS_BEFORE_OPENING = 5;
+
+function StatusPill({ rejected, theme, t }: { rejected: boolean; theme: AppTheme; t: Translate }) {
+  const colors = rejected
+    ? { bg: theme.colors.errorTint, fg: theme.colors.error }
+    : { bg: theme.colors.accentTint, fg: theme.dark ? theme.colors.accent : theme.colors.warning };
   return (
-    <View style={[styles.reviewBanner, { borderColor: tone, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
+    <View style={[styles.statusPill, { backgroundColor: colors.bg }]}>
       <SymbolView
-        tintColor={tone}
-        size={22}
+        tintColor={colors.fg}
+        size={13}
         name={rejected ? { ios: 'xmark.octagon', android: 'block', web: 'block' } : { ios: 'clock', android: 'schedule', web: 'schedule' }}
       />
+      <Text style={[styles.statusPillText, { color: colors.fg, fontFamily: theme.typography.label.fontFamily }]}>
+        {t(rejected ? 'sellerCenterScreen.statusRejected' : 'sellerCenterScreen.statusPending')}
+      </Text>
+    </View>
+  );
+}
+
+function PendingPanel({ listingCount, hasPhoto, theme, t }: { listingCount: number; hasPhoto: boolean; theme: AppTheme; t: Translate }) {
+  // The one dark block of the screen in light mode; a surface in dark mode,
+  // where an ink background would disappear.
+  const panel = theme.dark
+    ? { bg: theme.colors.surface, text: theme.colors.text, muted: theme.colors.textMuted, track: theme.colors.surfaceMuted, border: theme.colors.border }
+    : { bg: palette.ink, text: '#FFFFFF', muted: '#C9CEDA', track: 'rgba(255,255,255,0.15)', border: palette.ink };
+  const listingsReady = Math.min(listingCount, LISTINGS_BEFORE_OPENING);
+  const items = [
+    { done: true, title: t('sellerCenterScreen.checklistInfo'), sub: t('sellerCenterScreen.checklistInfoSub') },
+    { done: hasPhoto, title: t('sellerCenterScreen.checklistPhoto'), sub: t('sellerCenterScreen.checklistPhotoSub') },
+    {
+      done: listingCount >= LISTINGS_BEFORE_OPENING,
+      title: t('sellerCenterScreen.checklistListings', { count: LISTINGS_BEFORE_OPENING }),
+      sub: t('sellerCenterScreen.checklistListingsSub', { done: listingsReady, count: LISTINGS_BEFORE_OPENING }),
+      href: '/listing/edit/new' as const,
+    },
+  ];
+  const doneCount = items.filter((item) => item.done).length;
+
+  return (
+    <>
+      <View style={[styles.pendingPanel, { backgroundColor: panel.bg, borderColor: panel.border, borderRadius: theme.radii.sheet }]}>
+        <Text style={[styles.pendingOverline, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>
+          {t('sellerCenterScreen.beforeOpening')}
+        </Text>
+        <Text style={[styles.pendingTitle, { color: panel.text, fontFamily: theme.typography.heading.fontFamily }]}>
+          {t('sellerCenterScreen.reviewPendingTitle')}
+        </Text>
+        <Text style={[styles.pendingBody, { color: panel.muted }]}>{t('sellerCenterScreen.reviewPendingDescription')}</Text>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: items.length, now: doneCount }}
+          style={[styles.pendingTrack, { backgroundColor: panel.track }]}>
+          <View style={[styles.pendingFill, { width: `${(doneCount / items.length) * 100}%`, backgroundColor: theme.colors.accent }]} />
+        </View>
+        <Text style={[styles.pendingProgress, { color: panel.muted, fontFamily: theme.typography.label.fontFamily }]}>
+          {t('sellerCenterScreen.progressLabel', { done: doneCount, total: items.length })}
+        </Text>
+      </View>
+
+      <View style={[styles.checklist, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.sheet }]}>
+        {items.map((item, index) => {
+          const row = (
+            <>
+              <View
+                style={[
+                  styles.checkDot,
+                  item.done
+                    ? { backgroundColor: theme.colors.success, borderColor: theme.colors.success }
+                    : { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderStrong },
+                ]}>
+                {item.done ? <SymbolView tintColor="#FFFFFF" size={14} name={{ ios: 'checkmark', android: 'check', web: 'check' }} /> : null}
+              </View>
+              <View style={styles.checkCopy}>
+                <Text style={[styles.checkTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{item.title}</Text>
+                <Text style={[styles.checkSub, { color: theme.colors.textMuted }]}>{item.sub}</Text>
+              </View>
+              {item.href ? (
+                <SymbolView tintColor={theme.colors.textMuted} size={16} name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} />
+              ) : null}
+            </>
+          );
+          const rowStyle = [styles.checkRow, index < items.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.colors.surfaceMuted }];
+          return item.href ? (
+            <Pressable key={item.title} accessibilityRole="link" onPress={() => router.push(item.href)} style={rowStyle}>
+              {row}
+            </Pressable>
+          ) : (
+            <View key={item.title} style={rowStyle}>
+              {row}
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
+function DraftRow({ listing, theme }: { listing: Listing; theme: AppTheme }) {
+  const category = listing.categories[0];
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push(`/listing/edit/${listing.id}`)}
+      style={[styles.draftRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
+      <View style={[styles.draftThumb, { backgroundColor: listing.type === 'meal' ? theme.colors.accentTint : theme.colors.warningTint, borderRadius: theme.radii.lg }]}>
+        <SymbolView
+          tintColor={theme.colors.text}
+          size={22}
+          name={listing.type === 'meal' ? { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' } : { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }}
+        />
+      </View>
+      <View style={styles.draftCopy}>
+        <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={1}>
+          {listing.title}
+        </Text>
+        <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]} numberOfLines={1}>
+          {category ? `${getCategoryLabel(category)} · ` : ''}
+          {formatMoney(listing.price)}
+        </Text>
+      </View>
+      <View style={[styles.draftBadge, { backgroundColor: theme.colors.surfaceMuted }]}>
+        <Text style={[styles.draftBadgeText, { color: theme.colors.textMuted, fontFamily: theme.typography.micro.fontFamily }]}>
+          {getListingStatusLabel(listing.status)}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function ReviewBanner({ theme, t }: { theme: AppTheme; t: Translate }) {
+  return (
+    <View style={[styles.reviewBanner, { borderColor: theme.colors.error, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
+      <SymbolView tintColor={theme.colors.error} size={22} name={{ ios: 'xmark.octagon', android: 'block', web: 'block' }} />
       <View style={styles.reviewBannerCopy}>
         <Text style={[styles.reviewBannerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-          {t(rejected ? 'sellerCenterScreen.reviewRejectedTitle' : 'sellerCenterScreen.reviewPendingTitle')}
+          {t('sellerCenterScreen.reviewRejectedTitle')}
         </Text>
-        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>
-          {t(rejected ? 'sellerCenterScreen.reviewRejectedDescription' : 'sellerCenterScreen.reviewPendingDescription')}
-        </Text>
+        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>{t('sellerCenterScreen.reviewRejectedDescription')}</Text>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/support')}>
+          <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily, textDecorationLine: 'underline' }]}>
+            {t('sellerCenterScreen.contactSupport')}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -380,6 +543,29 @@ const styles = StyleSheet.create({
   reviewBannerCopy: { flex: 1, gap: 4 },
   reviewBannerTitle: { fontSize: 15, lineHeight: 20 },
   reviewBannerBody: { fontSize: 13, lineHeight: 18 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 999 },
+  statusPillText: { fontSize: 12 },
+  pendingPanel: { padding: 18, gap: 8, borderWidth: 1 },
+  pendingOverline: { fontSize: 12, letterSpacing: 0.4, textTransform: 'uppercase' },
+  pendingTitle: { fontSize: 18, lineHeight: 24 },
+  pendingBody: { fontSize: 13, lineHeight: 19 },
+  pendingTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 6 },
+  pendingFill: { height: '100%', borderRadius: 4 },
+  pendingProgress: { fontSize: 12 },
+  checklist: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 4 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 44 },
+  checkDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  checkCopy: { flex: 1, gap: 2 },
+  checkTitle: { fontSize: 15, lineHeight: 20 },
+  checkSub: { fontSize: 12, lineHeight: 16 },
+  addLink: { minHeight: 44, justifyContent: 'center' },
+  draftRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderWidth: 1 },
+  draftThumb: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  draftCopy: { flex: 1, gap: 4, minWidth: 0 },
+  draftBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  draftBadgeText: { fontSize: 11 },
+  lockNote: { flexDirection: 'row', gap: 10, padding: 14, borderWidth: 1, borderStyle: 'dashed' },
+  lockNoteText: { flex: 1, fontSize: 13, lineHeight: 18 },
   root: { flex: 1 },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
   notFoundTitle: { fontSize: 17, lineHeight: 24 },
