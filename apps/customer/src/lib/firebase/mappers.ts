@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
+import { stripUndefined } from '@aosell/core/culinary/serialize';
 
 import type {
   Address,
@@ -102,6 +103,7 @@ export function fromFirestoreUserProfileDoc(
     countryCode: doc.countryCode,
     city: doc.city,
     preferredLanguage: doc.preferredLanguage,
+    dietaryPreferences: doc.dietaryPreferences,
     addresses,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
@@ -123,6 +125,7 @@ export function toFirestoreUserProfileDoc(profile: UserProfile): FirestoreUserPr
     ...(profile.countryCode !== undefined && { countryCode: profile.countryCode }),
     ...(profile.city !== undefined && { city: profile.city }),
     ...(profile.preferredLanguage !== undefined && { preferredLanguage: profile.preferredLanguage }),
+    ...(profile.dietaryPreferences !== undefined && { dietaryPreferences: stripUndefined(profile.dietaryPreferences) }),
     createdAt: toTimestamp(profile.createdAt),
     updatedAt: toTimestamp(profile.updatedAt),
   };
@@ -182,6 +185,7 @@ export function fromFirestoreSellerProfileDoc(
     isOpen: doc.isOpen,
     tags: doc.tags ?? [],
     cuisineSpecialties: doc.cuisineSpecialties ?? [],
+    cook: doc.cook,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -192,10 +196,11 @@ export function toFirestoreSellerProfileDoc(profile: SellerProfile): FirestoreSe
   // null) — address is optional and absent on most profiles (e.g. every
   // lazily-created "individual" seller profile), so addressId must be
   // omitted entirely rather than written as undefined.
-  const { address, ...rest } = profile;
+  const { address, cook, ...rest } = profile;
   return {
     ...rest,
     ...(address?.id !== undefined && { addressId: address.id }),
+    ...(cook !== undefined && { cook: stripUndefined(cook) }),
     createdAt: toTimestamp(profile.createdAt),
     updatedAt: toTimestamp(profile.updatedAt),
   };
@@ -223,6 +228,7 @@ export function fromFirestoreListingDoc(id: string, doc: FirestoreListingDoc): L
     inventory: doc.inventory ?? { isUnlimited: true },
     dishId: doc.dishId,
     condiments: doc.condiments ?? [],
+    food: doc.food,
     averageRating: doc.averageRating,
     reviewCount: doc.reviewCount,
     linkedVideoUrl: doc.linkedVideoUrl,
@@ -240,11 +246,12 @@ export function toFirestoreListingDoc(
   // Several of these are routinely undefined in practice (no video, not yet
   // published, no dish linked, no photos) — setDoc() rejects a literal
   // undefined field value, so each one is only included when actually set.
-  const { dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, ...rest } = listing;
+  const { dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, food, ...rest } = listing;
   const primaryImageUrl = listing.media[0]?.url;
   return {
     ...rest,
     ...(dishId !== undefined && { dishId }),
+    ...(food !== undefined && { food: stripUndefined(food) }),
     ...(linkedVideoUrl !== undefined && { linkedVideoUrl }),
     ...(compareAtPrice !== undefined && { compareAtPrice }),
     ...(averageRating !== undefined && { averageRating }),
@@ -322,6 +329,7 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
         currency: item.currency,
       },
       imageUrl: item.imageUrl,
+      allergensSnapshot: item.allergensSnapshot,
     })),
     subtotal: { amountCents: doc.subtotalAmountCents, currency: doc.currency },
     deliveryFee: { amountCents: doc.deliveryFeeAmountCents, currency: doc.currency },
@@ -371,6 +379,7 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
       unitAmountCents: item.unitPriceSnapshot.amountCents,
       currency: item.unitPriceSnapshot.currency,
       ...(item.imageUrl !== undefined && { imageUrl: item.imageUrl }),
+      ...(item.allergensSnapshot !== undefined && { allergensSnapshot: item.allergensSnapshot }),
     })),
     subtotalAmountCents: order.subtotal.amountCents,
     deliveryFeeAmountCents: order.deliveryFee.amountCents,
@@ -455,6 +464,7 @@ export function fromFirestoreDishDoc(id: string, doc: FirestoreDishDoc): Dish {
     description: doc.description ?? '',
     imageUrl: doc.imageUrl,
     defaultCondimentIds: doc.defaultCondimentIds ?? [],
+    referenceDishKey: doc.referenceDishKey,
     createdBySellerId: doc.createdBySellerId,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
@@ -465,10 +475,11 @@ export function toFirestoreDishDoc(dish: Dish, searchTokens: string[]): Firestor
   // imageUrl is routinely absent (a brand-new dish created inline while
   // publishing a listing has no photo yet) — setDoc() rejects a literal
   // undefined field value.
-  const { imageUrl, ...rest } = dish;
+  const { imageUrl, referenceDishKey, ...rest } = dish;
   return {
     ...rest,
     ...(imageUrl !== undefined && { imageUrl }),
+    ...(referenceDishKey !== undefined && { referenceDishKey }),
     createdAt: toTimestamp(dish.createdAt),
     updatedAt: toTimestamp(dish.updatedAt),
     searchTokens,

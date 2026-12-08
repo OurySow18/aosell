@@ -1,0 +1,161 @@
+import {
+  ALLERGENS,
+  CUISINE_INFO,
+  DISH_KEYS,
+  INGREDIENTS,
+  type IngredientKey,
+  applyDerivedFacts,
+  canPublishFood,
+  checkCompliance,
+  cuisineLabels,
+  deriveFromIngredients,
+  dishFacts,
+  emptyFoodDetails,
+  foodDetailsFromDish,
+  foodFit,
+  isBriefingValidForStart,
+  isCookCompliant,
+  referenceDish,
+  searchDishes,
+  stripUndefined,
+  validateFoodDetails,
+} from '@aosell/core/culinary';
+
+describe('allergen catalog', () => {
+  it('lists the 14 EU allergens of Regulation 1169/2011 Annex II', () => {
+    expect(ALLERGENS).toHaveLength(14);
+  });
+
+  it('only references known ingredients in reference dishes', () => {
+    for (const key of DISH_KEYS) {
+      const dish = referenceDish(key);
+      for (const ingredient of [...dish.ingredients, ...(dish.optionalIngredients ?? [])]) {
+        expect(ingredient in INGREDIENTS).toBe(true);
+      }
+      for (const cuisine of dish.cuisines) {
+        expect(cuisine in CUISINE_INFO).toBe(true);
+      }
+    }
+  });
+});
+
+describe('deriveFromIngredients', () => {
+  it('flags peanuts in mafé', () => {
+    expect(dishFacts('mafe').allergens).toContain('peanuts');
+  });
+
+  it('flags fish and molluscs from guedj and yete in thiéboudienne', () => {
+    expect(dishFacts('thieboudienne').allergens).toContain('fish');
+    expect(dishFacts('thieboudienne', ['yete']).allergens).toContain('molluscs');
+  });
+
+  it('flags crustaceans from ground crayfish in egusi', () => {
+    expect(dishFacts('egusiSoup').allergens).toContain('crustaceans');
+  });
+
+  it('turns bouillon cubes into "may contain" plus a flavour enhancer', () => {
+    const facts = deriveFromIngredients(['bouillonCube']);
+    expect(facts.mayContain).toEqual(expect.arrayContaining(['gluten', 'celery']));
+    expect(facts.additives).toContain('flavourEnhancer');
+  });
+
+  it('derives diets from ingredients and never derives halal', () => {
+    const vegan = deriveFromIngredients(['rice', 'onion', 'tomatoPaste']);
+    expect(vegan.diets).toEqual(expect.arrayContaining(['vegan', 'vegetarian', 'noPork']));
+    expect(vegan.diets).not.toContain('halal');
+
+    const pork = deriveFromIngredients(['pork']);
+    expect(pork.diets).not.toContain('noPork');
+    expect(pork.diets).not.toContain('vegetarian');
+  });
+
+  it('ignores unknown ingredient keys', () => {
+    expect(deriveFromIngredients(['not-a-real-ingredient']).allergens).toEqual([]);
+  });
+});
+
+describe('validateFoodDetails', () => {
+  const confirmed = '2026-12-01T10:00:00.000Z';
+
+  it('blocks publishing until allergens are confirmed', () => {
+    const food = applyDerivedFacts(emptyFoodDetails({ ingredientKeys: ['rice'] }));
+    expect(canPublishFood(food)).toBe(false);
+    expect(canPublishFood({ ...food, allergensConfirmedAt: confirmed })).toBe(true);
+  });
+
+  it('reports an allergen the ingredients contain but the cook removed', () => {
+    const food = emptyFoodDetails({ ingredientKeys: ['peanutPaste'], allergensConfirmedAt: confirmed });
+    const issues = validateFoodDetails(food);
+    expect(issues).toContainEqual({ code: 'undeclaredAllergen', severity: 'error', allergen: 'peanuts' });
+  });
+
+  it('rejects a vegan claim on a dish with meat', () => {
+    const food = applyDerivedFacts(
+      emptyFoodDetails({ ingredientKeys: ['beef'] as IngredientKey[], allergensConfirmedAt: confirmed }),
+    );
+    const issues = validateFoodDetails({ ...food, diets: [...food.diets, 'vegan'] });
+    expect(issues).toContainEqual({ code: 'dietConflict', severity: 'error', diet: 'vegan' });
+  });
+
+  it('starts a listing from a reference dish with its allergens filled in', () => {
+    const food = foodDetailsFromDish('mafe');
+    expect(food.allergens).toContain('peanuts');
+    expect(food.cuisine).toBe('senegalese');
+  });
+});
+
+describe('foodFit', () => {
+  it('separates contains, may contain and safe', () => {
+    const food = applyDerivedFacts(emptyFoodDetails({ ingredientKeys: ['peanutPaste', 'bouillonCube'] }));
+    expect(foodFit(food, { avoidAllergens: ['peanuts'], requiredDiets: [] }).allergens).toBe('contains');
+    expect(foodFit(food, { avoidAllergens: ['celery'], requiredDiets: [] }).allergens).toBe('mayContain');
+    expect(foodFit(food, { avoidAllergens: ['sesame'], requiredDiets: [] }).allergens).toBe('safe');
+  });
+
+  it('does not call a dish too spicy when chili comes on the side', () => {
+    const food = emptyFoodDetails({ spiceLevel: 4, chiliOnSide: true });
+    expect(foodFit(food, { avoidAllergens: [], requiredDiets: [], maxSpiceLevel: 1 }).tooSpicy).toBe(false);
+  });
+});
+
+describe('cook compliance', () => {
+  const now = new Date('2026-12-09T12:00:00.000Z');
+  const verified = (type: 'tradeRegistration' | 'foodBusinessRegistration') => ({ type, status: 'verified' as const });
+
+  it('requires trade registration, food business registration and the IfSG briefing for home cooks', () => {
+    const states = checkCompliance({ kitchenType: 'home', compliance: [] }, now).map((check) => check.state);
+    expect(states).toEqual(['missing', 'missing', 'missing']);
+  });
+
+  it('expires the IfSG briefing two years after the last refresher', () => {
+    const compliance = [
+      verified('tradeRegistration'),
+      verified('foodBusinessRegistration'),
+      { type: 'infectionProtectionBriefing' as const, status: 'verified' as const, issuedAt: '2024-11-01T00:00:00.000Z' },
+    ];
+    expect(isCookCompliant({ kitchenType: 'home', compliance }, now)).toBe(false);
+
+    const refreshed = [...compliance.slice(0, 2), { ...compliance[2], refreshedAt: '2026-06-01T00:00:00.000Z' }];
+    expect(isCookCompliant({ kitchenType: 'home', compliance: refreshed }, now)).toBe(true);
+  });
+
+  it('accepts a first briefing only if it is at most three months old', () => {
+    expect(isBriefingValidForStart('2026-10-01T00:00:00.000Z', now)).toBe(true);
+    expect(isBriefingValidForStart('2026-06-01T00:00:00.000Z', now)).toBe(false);
+  });
+});
+
+describe('helpers', () => {
+  it('finds dishes by alias without accents', () => {
+    expect(searchDishes('ceebu jen')).toContain('thieboudienne');
+  });
+
+  it('exposes one label per cuisine and locale', () => {
+    expect(cuisineLabels('fr').senegalese).toBe('Sénégalaise');
+    expect(Object.keys(cuisineLabels('de'))).toHaveLength(Object.keys(CUISINE_INFO).length);
+  });
+
+  it('removes nested undefined values before Firestore writes', () => {
+    expect(stripUndefined({ a: 1, b: undefined, c: { d: undefined, e: [1, undefined] } })).toEqual({ a: 1, c: { e: [1] } });
+  });
+});

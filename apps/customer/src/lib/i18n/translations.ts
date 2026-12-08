@@ -1,3 +1,4 @@
+import { cuisineLabels } from '@aosell/core/culinary/cuisines';
 import { SELLER_CATEGORY_LABELS, SELLER_TYPE_LABELS } from '@aosell/core/seller-types';
 
 export const translations = {
@@ -854,18 +855,7 @@ export const translations = {
       },
       sellerType: SELLER_TYPE_LABELS.en,
       category: SELLER_CATEGORY_LABELS.en,
-      cuisine: {
-        senegalese: 'Senegalese',
-        guinean: 'Guinean',
-        ivorian: 'Ivorian',
-        malian: 'Malian',
-        cameroonian: 'Cameroonian',
-        congolese: 'Congolese',
-        nigerian: 'Nigerian',
-        ghanaian: 'Ghanaian',
-        beninese: 'Beninese',
-        togolese: 'Togolese',
-      },
+      cuisine: cuisineLabels('en'),
       deliveryMode: {
         aosell: 'AoSell delivery',
         seller: 'Seller delivery',
@@ -1777,18 +1767,7 @@ export const translations = {
       },
       sellerType: SELLER_TYPE_LABELS.fr,
       category: SELLER_CATEGORY_LABELS.fr,
-      cuisine: {
-        senegalese: 'Sénégalaise',
-        guinean: 'Guinéenne',
-        ivorian: 'Ivoirienne',
-        malian: 'Malienne',
-        cameroonian: 'Camerounaise',
-        congolese: 'Congolaise',
-        nigerian: 'Nigériane',
-        ghanaian: 'Ghanéenne',
-        beninese: 'Béninoise',
-        togolese: 'Togolaise',
-      },
+      cuisine: cuisineLabels('fr'),
       deliveryMode: {
         aosell: 'Livraison AoSell',
         seller: 'Livraison vendeur',
@@ -2700,18 +2679,7 @@ export const translations = {
       },
       sellerType: SELLER_TYPE_LABELS.de,
       category: SELLER_CATEGORY_LABELS.de,
-      cuisine: {
-        senegalese: 'Senegalesisch',
-        guinean: 'Guineisch',
-        ivorian: 'Ivorisch',
-        malian: 'Malisch',
-        cameroonian: 'Kamerunisch',
-        congolese: 'Kongolesisch',
-        nigerian: 'Nigerianisch',
-        ghanaian: 'Ghanaisch',
-        beninese: 'Beninisch',
-        togolese: 'Togoisch',
-      },
+      cuisine: cuisineLabels('de'),
       deliveryMode: {
         aosell: 'AoSell-Lieferung',
         seller: 'Verkäufer-Lieferung',

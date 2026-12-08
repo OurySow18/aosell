@@ -1,3 +1,7 @@
+import type { Allergen, CookProfile, Cuisine, DietaryPreferences, FoodDetails } from "./culinary";
+
+export type { Cuisine } from "./culinary";
+
 export type UUID = string;
 export type ISODateString = string;
 export type CurrencyCode = "EUR";
@@ -8,17 +12,6 @@ export type UserRole = "buyer" | "seller" | "admin" | "courier";
 export type SellerType = "shop" | "restaurant" | "individual";
 export type ListingType = "product" | "meal";
 export type DeliveryMode = "aosell" | "seller";
-export type Cuisine =
-  | "senegalese"
-  | "guinean"
-  | "ivorian"
-  | "malian"
-  | "cameroonian"
-  | "congolese"
-  | "nigerian"
-  | "ghanaian"
-  | "beninese"
-  | "togolese";
 export type CondimentCategory =
   | "spice"
   | "protein"
@@ -117,6 +110,8 @@ export interface UserProfile {
   countryCode?: CountryCode;
   city?: string;
   preferredLanguage?: LanguageCode;
+  /** Allergies, diets and spice tolerance the buyer wants to filter on. */
+  dietaryPreferences?: DietaryPreferences;
   addresses: Address[];
   createdAt: ISODateString;
   updatedAt: ISODateString;
@@ -145,6 +140,8 @@ export interface SellerProfile {
   isOpen?: boolean;
   tags: string[];
   cuisineSpecialties: Cuisine[];
+  /** Cooking side of the profile (home cooks and restaurants). */
+  cook?: CookProfile;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -178,6 +175,8 @@ export interface Dish {
   description: string;
   imageUrl?: string;
   defaultCondimentIds: UUID[];
+  /** Matching entry of the shared AFRICAN_DISHES catalog. */
+  referenceDishKey?: string;
   createdBySellerId?: UUID;
   createdAt: ISODateString;
   updatedAt: ISODateString;
@@ -276,6 +275,8 @@ export interface Listing {
   inventory: Inventory;
   dishId?: UUID;
   condiments: ListingCondimentEntry[];
+  /** Ingredients, allergens, diets, portion… for meals and food products. */
+  food?: FoodDetails;
   averageRating?: number;
   reviewCount?: number;
   linkedVideoUrl?: string;
@@ -314,6 +315,8 @@ export interface OrderItem {
   unitPriceSnapshot: Money;
   quantity: number;
   imageUrl?: string;
+  /** Allergens declared when the order was placed (proof for both sides). */
+  allergensSnapshot?: Allergen[];
 }
 
 export interface OrderTimelineEntry {

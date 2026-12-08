@@ -1,17 +1,9 @@
 import { z } from 'zod';
 
-export const cuisineOptions = [
-  'senegalese',
-  'guinean',
-  'ivorian',
-  'malian',
-  'cameroonian',
-  'congolese',
-  'nigerian',
-  'ghanaian',
-  'beninese',
-  'togolese',
-] as const;
+import { CUISINES, type Cuisine } from '@aosell/core/culinary/cuisines';
+
+/** Every cuisine known to the shared culinary model, grouped by region order. */
+export const cuisineOptions = CUISINES as [Cuisine, ...Cuisine[]];
 
 export const sellerProfileSchema = z.object({
   type: z.enum(['shop', 'restaurant', 'individual']),

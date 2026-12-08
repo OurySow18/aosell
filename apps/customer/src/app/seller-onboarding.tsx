@@ -10,10 +10,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
 import { MaxContentWidth } from '@/constants/theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
-import { getCuisineLabel, getDeliveryModeLabel } from '@/lib/i18n';
+import { cuisinesByRegion, REGION_LABELS, type AfricanRegion } from '@aosell/core/culinary/cuisines';
+import { getCuisineLabel, getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
 import { categoryOptions, getCategoryLabel, SELLER_TYPE_ICONS, SELLER_TYPE_ORDER, SELLER_TYPE_RULES } from '@/lib/seller-types';
 import { useLocale } from '@/hooks/use-locale';
-import { cuisineOptions, sellerProfileSchema } from '@/lib/validations/seller-profile';
+import { sellerProfileSchema } from '@/lib/validations/seller-profile';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Cuisine, DeliveryMode, SellerType } from '@/types/domain';
@@ -22,6 +23,7 @@ type AppTheme = ReturnType<typeof useAppTheme>;
 type Step = 'type' | 'details' | 'submitted';
 
 const deliveryModes = ['aosell', 'seller'] as const;
+const CUISINE_REGION_ORDER: readonly AfricanRegion[] = ['west', 'central', 'east', 'north', 'southern', 'indianOcean', 'diaspora'];
 
 const FIELD_ERRORS: Record<string, string> = {
   brandName: 'sellerOnboarding.errors.brandTooShort',
@@ -406,8 +408,11 @@ function DetailsStep(props: {
             <Text style={sectionTitleStyle}>{t('sellerOnboarding.cuisineSpecialtiesTitle')}</Text>
             <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('sellerOnboarding.optional')}</Text>
           </View>
+          {CUISINE_REGION_ORDER.map((region) => (
+          <View key={region} style={{ gap: 8 }}>
+          <Text style={[styles.small, { color: theme.colors.textMuted }]}>{REGION_LABELS[region][getI18nLocale()]}</Text>
           <View style={styles.wrap}>
-            {cuisineOptions.map((cuisine) => {
+            {cuisinesByRegion(region).map((cuisine) => {
               const on = props.cuisineSpecialties.includes(cuisine);
               return (
                 <Pressable
@@ -430,6 +435,8 @@ function DetailsStep(props: {
               );
             })}
           </View>
+          </View>
+          ))}
         </View>
       ) : null}
 

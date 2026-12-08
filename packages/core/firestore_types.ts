@@ -17,6 +17,7 @@ import type {
     UserProfile,
     UUID,
 } from "./types";
+import type { Allergen } from "./culinary/allergens";
 
 /**
  * Firestore primitive conventions used in the app layer.
@@ -149,6 +150,7 @@ export interface FirestoreOrderItemDoc {
   unitAmountCents: number;
   currency: "EUR";
   imageUrl?: string;
+  allergensSnapshot?: Allergen[];
 }
 
 export interface FirestoreOrderTimelineEntryDoc {

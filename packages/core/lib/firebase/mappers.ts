@@ -91,6 +91,7 @@ export function fromFirestoreSellerProfileDoc(
     isOpen: doc.isOpen,
     tags: doc.tags ?? [],
     cuisineSpecialties: doc.cuisineSpecialties ?? [],
+    cook: doc.cook,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -145,6 +146,7 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
         currency: item.currency,
       },
       imageUrl: item.imageUrl,
+      allergensSnapshot: item.allergensSnapshot,
     })),
     subtotal: { amountCents: doc.subtotalAmountCents, currency: doc.currency },
     deliveryFee: { amountCents: doc.deliveryFeeAmountCents, currency: doc.currency },
@@ -200,6 +202,7 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
       unitAmountCents: item.unitPriceSnapshot.amountCents,
       currency: item.unitPriceSnapshot.currency,
       ...(item.imageUrl !== undefined && { imageUrl: item.imageUrl }),
+      ...(item.allergensSnapshot !== undefined && { allergensSnapshot: item.allergensSnapshot }),
     })),
     subtotalAmountCents: order.subtotal.amountCents,
     deliveryFeeAmountCents: order.deliveryFee.amountCents,

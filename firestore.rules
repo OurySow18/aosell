@@ -113,10 +113,18 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // Mirrors CUISINES in packages/core/culinary/cuisines.ts.
     function isValidCuisine(value) {
       return value in [
-        'senegalese', 'guinean', 'ivorian', 'malian', 'cameroonian',
-        'congolese', 'nigerian', 'ghanaian', 'beninese', 'togolese'
+        'senegalese', 'guinean', 'ivorian', 'malian', 'nigerian',
+        'ghanaian', 'beninese', 'togolese', 'gambian', 'bissauGuinean',
+        'sierraLeonean', 'liberian', 'burkinabe', 'nigerien', 'mauritanian',
+        'capeVerdean', 'cameroonian', 'congolese', 'gabonese', 'centralAfrican',
+        'chadian', 'equatorialGuinean', 'angolan', 'ethiopian', 'eritrean',
+        'somali', 'sudanese', 'kenyan', 'tanzanian', 'ugandan',
+        'rwandan', 'burundian', 'moroccan', 'algerian', 'tunisian',
+        'libyan', 'egyptian', 'southAfrican', 'zimbabwean', 'zambian',
+        'mozambican', 'malagasy', 'mauritian', 'comorian', 'afroFusion'
       ];
     }
 
