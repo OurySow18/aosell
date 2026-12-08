@@ -52,7 +52,7 @@ export default function PickupScreen() {
         </View>
         <Text style={styles.sellerName}>{seller?.brandName ?? t('offer.sellerFallback')}</Text>
         <Text style={styles.sellerAddress}>
-          {seller ? `${seller.city}, ${seller.countryCode}` : ''}
+          {seller ? `${t(`domain.sellerType.${seller.type}`)} · ${seller.city}, ${seller.countryCode}` : ''}
         </Text>
         {seller?.phoneNumber ? (
           <View style={styles.headerActions}>

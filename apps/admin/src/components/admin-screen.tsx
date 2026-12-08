@@ -1,4 +1,4 @@
-import { CourierRepository, SellerRepository, palette } from '@aosell/core';
+import { CourierRepository, SellerRepository, isAwaitingReview, palette } from '@aosell/core';
 import { Link, usePathname } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -34,7 +34,7 @@ export function AdminScreen({
 
   useEffect(() => {
     return SellerRepository.subscribeAll((sellers) =>
-      setPendingSellers(sellers.filter((s) => s.verificationStatus === 'pending').length)
+      setPendingSellers(sellers.filter(isAwaitingReview).length)
     );
   }, []);
   useEffect(() => {

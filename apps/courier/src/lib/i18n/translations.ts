@@ -1,5 +1,10 @@
+import { SELLER_TYPE_LABELS } from '@aosell/core';
+
 export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> = {
   en: {
+    domain: {
+      sellerType: SELLER_TYPE_LABELS.en,
+    },
     nav: {
       courses: 'Deliveries',
       gains: 'Earnings',
@@ -130,6 +135,9 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     },
   },
   fr: {
+    domain: {
+      sellerType: SELLER_TYPE_LABELS.fr,
+    },
     nav: {
       courses: 'Courses',
       gains: 'Gains',
@@ -260,6 +268,9 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     },
   },
   de: {
+    domain: {
+      sellerType: SELLER_TYPE_LABELS.de,
+    },
     nav: {
       courses: 'Lieferungen',
       gains: 'Einnahmen',

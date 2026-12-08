@@ -59,7 +59,7 @@ service cloud.firestore {
       return resource.data.status == 'active';
     }
 
-    // Mirrors apps/customer/src/lib/seller-types.ts — keep both in sync.
+    // Mirrors packages/core/seller-types.ts (shared by every app) — keep both in sync.
     // Individuals are self-serve; restaurants and shops need an admin's OK.
     function initialSellerStatus(type) {
       return type == 'individual' ? 'unverified' : 'pending';

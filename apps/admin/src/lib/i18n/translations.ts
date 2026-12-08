@@ -1,3 +1,5 @@
+import { SELLER_CATEGORY_LABELS, SELLER_TYPE_LABELS } from '@aosell/core';
+
 export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> = {
   en: {
     nav: {
@@ -55,8 +57,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       ordersAbbrev: 'orders',
     },
     sellers: {
-      subtitle: 'Restaurants, caterers and shops in Bremen',
+      subtitle: 'Home cooks, restaurants and shops in Bremen',
       title: 'Sellers ({count})',
+      willSell: 'Will sell',
+      allTypes: 'All',
+      reviewHint: 'Only restaurants and shops are reviewed. Home cooks go live right away.',
       tabPending: 'Pending',
       tabActive: 'Active',
       tabRejected: 'Rejected',
@@ -150,7 +155,8 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       rejected: 'rejected',
     },
     domain: {
-      sellerType: { shop: 'Shop', restaurant: 'Restaurant', individual: 'Individual' },
+      sellerType: SELLER_TYPE_LABELS.en,
+      category: SELLER_CATEGORY_LABELS.en,
       vehicleType: { bike: 'Bike', scooter: 'Scooter', car: 'Car' },
       availability: { available: 'available', offline: 'offline', on_delivery: 'on delivery' },
       assignmentStatus: { offered: 'offered', accepted: 'accepted', declined: 'declined' },
@@ -223,8 +229,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       ordersAbbrev: 'cmd',
     },
     sellers: {
-      subtitle: 'Restaurants, traiteurs et commerces de Bremen',
+      subtitle: 'Cuisiniers à domicile, restaurants et boutiques de Bremen',
       title: 'Vendeurs ({count})',
+      willSell: 'Vendra',
+      allTypes: 'Tous',
+      reviewHint: 'Seuls les restaurants et boutiques sont vérifiés. Les vendeurs fait maison sont en ligne immédiatement.',
       tabPending: 'En attente',
       tabActive: 'Actifs',
       tabRejected: 'Rejetés',
@@ -318,7 +327,8 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       rejected: 'rejeté',
     },
     domain: {
-      sellerType: { shop: 'Boutique', restaurant: 'Restaurant', individual: 'Particulier' },
+      sellerType: SELLER_TYPE_LABELS.fr,
+      category: SELLER_CATEGORY_LABELS.fr,
       vehicleType: { bike: 'Vélo', scooter: 'Moto', car: 'Voiture' },
       availability: { available: 'disponible', offline: 'hors ligne', on_delivery: 'en course' },
       assignmentStatus: { offered: 'proposée', accepted: 'acceptée', declined: 'refusée' },
@@ -391,8 +401,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       ordersAbbrev: 'Best.',
     },
     sellers: {
-      subtitle: 'Restaurants, Caterer und Geschäfte in Bremen',
+      subtitle: 'Hobbyköche, Restaurants und Shops in Bremen',
       title: 'Verkäufer ({count})',
+      willSell: 'Wird verkaufen',
+      allTypes: 'Alle',
+      reviewHint: 'Nur Restaurants und Shops werden geprüft. Hausgemachtes ist sofort online.',
       tabPending: 'Ausstehend',
       tabActive: 'Aktiv',
       tabRejected: 'Abgelehnt',
@@ -486,7 +499,8 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       rejected: 'abgelehnt',
     },
     domain: {
-      sellerType: { shop: 'Geschäft', restaurant: 'Restaurant', individual: 'Privatperson' },
+      sellerType: SELLER_TYPE_LABELS.de,
+      category: SELLER_CATEGORY_LABELS.de,
       vehicleType: { bike: 'Fahrrad', scooter: 'Motorrad', car: 'Auto' },
       availability: { available: 'verfügbar', offline: 'offline', on_delivery: 'unterwegs' },
       assignmentStatus: { offered: 'angeboten', accepted: 'angenommen', declined: 'abgelehnt' },

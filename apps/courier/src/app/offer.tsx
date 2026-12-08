@@ -81,7 +81,7 @@ export default function OfferScreen() {
               <Text style={[styles.stepLabel, { color: theme.colors.textMuted }]}>{t('offer.pickup')}</Text>
               <Text style={[styles.stepTitle, { color: theme.colors.text }]}>{seller?.brandName ?? t('offer.sellerFallback')}</Text>
               <Text style={[styles.stepMeta, { color: theme.colors.textMuted }]}>
-                {seller ? `${seller.city}, ${seller.countryCode}` : ''}
+                {seller ? `${t(`domain.sellerType.${seller.type}`)} · ${seller.city}, ${seller.countryCode}` : ''}
               </Text>
             </View>
           </View>

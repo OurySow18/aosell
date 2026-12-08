@@ -1,4 +1,4 @@
-import { CourierRepository, OrderRepository, SellerRepository, palette } from '@aosell/core';
+import { CourierRepository, OrderRepository, SellerRepository, isAwaitingReview, isSellerPublic, palette } from '@aosell/core';
 import type { CourierProfile, Order, SellerProfile } from '@aosell/core';
 import { Link, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -95,9 +95,9 @@ export default function DashboardScreen() {
     return <Redirect href="/" />;
   }
 
-  const pendingSellers = sellers.filter((s) => s.verificationStatus === 'pending').length;
+  const pendingSellers = sellers.filter(isAwaitingReview).length;
   const pendingCouriers = couriers.filter((c) => c.verificationStatus === 'pending').length;
-  const activeSellers = sellers.filter((s) => s.verificationStatus === 'verified').length;
+  const activeSellers = sellers.filter(isSellerPublic).length;
   const onlineCouriers = couriers.filter((c) => c.availability !== 'offline');
   const availableCouriers = couriers.filter((c) => c.availability === 'available').length;
   const onDeliveryCouriers = couriers.filter((c) => c.availability === 'on_delivery').length;

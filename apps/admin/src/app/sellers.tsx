@@ -1,5 +1,11 @@
-import { SellerRepository } from '@aosell/core';
-import type { SellerProfile } from '@aosell/core';
+import {
+  SELLER_TYPE_ORDER,
+  SellerRepository,
+  categoryOptions,
+  initialVerificationStatus,
+  sellerReviewGroup,
+} from '@aosell/core';
+import type { SellerProfile, SellerType } from '@aosell/core';
 import { Redirect } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -49,24 +55,21 @@ export default function SellersScreen() {
   const { status } = useAdminAuth();
   const [sellers, setSellers] = useState<SellerProfile[]>([]);
   const [tab, setTab] = useState<Tab>('pending');
+  const [typeFilter, setTypeFilter] = useState<SellerType | 'all'>('all');
 
   useEffect(() => {
     if (status !== 'admin') return;
     return SellerRepository.subscribeAll(setSellers);
   }, [status]);
 
-  const grouped = useMemo(
-    () => ({
-      // Only restaurants and shops go through review; individuals are
-      // self-serve and live unless rejected (legacy ones may still say 'pending').
-      pending: sellers.filter((s) => s.type !== 'individual' && s.verificationStatus === 'pending'),
-      active: sellers.filter(
-        (s) => s.verificationStatus === 'verified' || (s.type === 'individual' && s.verificationStatus !== 'rejected')
-      ),
-      rejected: sellers.filter((s) => s.verificationStatus === 'rejected'),
-    }),
-    [sellers]
-  );
+  // Filing rules come from @aosell/core: only restaurants and shops are
+  // reviewed, home cooks are live unless rejected.
+  const grouped = useMemo(() => {
+    const visible = typeFilter === 'all' ? sellers : sellers.filter((s) => s.type === typeFilter);
+    const groups: Record<Tab, SellerProfile[]> = { pending: [], active: [], rejected: [] };
+    visible.forEach((seller) => groups[sellerReviewGroup(seller)].push(seller));
+    return groups;
+  }, [sellers, typeFilter]);
 
   if (status !== 'admin') {
     return <Redirect href="/" />;
@@ -81,6 +84,34 @@ export default function SellersScreen() {
         tab={tab}
         theme={theme}
       />
+
+      <View style={styles.filterRow}>
+        {(['all', ...SELLER_TYPE_ORDER] as const).map((option) => {
+          const active = option === typeFilter;
+          return (
+            <Text
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setTypeFilter(option)}
+              style={[
+                styles.filterChip,
+                {
+                  borderRadius: theme.radii.pill,
+                  borderColor: active ? theme.colors.text : theme.colors.border,
+                  backgroundColor: active ? theme.colors.text : theme.colors.surface,
+                  color: active ? theme.colors.background : theme.colors.text,
+                },
+              ]}>
+              {option === 'all' ? t('sellers.allTypes') : t(`domain.sellerType.${option}`)}
+            </Text>
+          );
+        })}
+      </View>
+
+      {tab === 'pending' ? (
+        <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('sellers.reviewHint')}</Text>
+      ) : null}
 
       {tab === 'pending' ? (
         <View style={styles.grid}>
@@ -97,6 +128,21 @@ export default function SellersScreen() {
                   <Text style={[styles.cardMeta, { color: theme.colors.textMuted }]}>
                     {t(`domain.sellerType.${seller.type}`)} · {seller.city}, {seller.countryCode}
                   </Text>
+                </View>
+              </View>
+              {seller.description ? (
+                <Text style={[styles.cardDescription, { color: theme.colors.text }]} numberOfLines={3}>
+                  {seller.description}
+                </Text>
+              ) : null}
+              <View style={styles.sells}>
+                <Text style={[styles.sellsLabel, { color: theme.colors.textMuted }]}>{t('sellers.willSell')}</Text>
+                <View style={styles.chips}>
+                  {categoryOptions(seller.type).map((category) => (
+                    <Text key={category} style={[styles.chip, { backgroundColor: theme.colors.surfaceMuted, color: theme.colors.text, borderRadius: theme.radii.pill }]}>
+                      {t(`domain.category.${category}`)}
+                    </Text>
+                  ))}
                 </View>
               </View>
               <View style={styles.actions}>
@@ -137,7 +183,7 @@ export default function SellersScreen() {
               ) : (
                 <Text
                   onPress={() =>
-                    void SellerRepository.setVerificationStatus(seller.id, seller.type === 'individual' ? 'unverified' : 'pending')
+                    void SellerRepository.setVerificationStatus(seller.id, initialVerificationStatus(seller.type))
                   }
                   style={[styles.link, { color: theme.colors.text }]}>
                   {t('sellers.review')}
@@ -174,4 +220,12 @@ const styles = StyleSheet.create({
   link: { fontSize: 13, fontWeight: '700' },
   linkDanger: { fontSize: 13, fontWeight: '700' },
   empty: { fontSize: 14, textAlign: 'center' },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filterChip: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7, fontSize: 13, fontWeight: '600', overflow: 'hidden' },
+  hint: { fontSize: 13 },
+  cardDescription: { fontSize: 13, lineHeight: 19 },
+  sells: { gap: 6 },
+  sellsLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 10, paddingVertical: 4, fontSize: 12, fontWeight: '600', overflow: 'hidden' },
 });
