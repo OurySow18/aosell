@@ -154,8 +154,9 @@ export default function ReelsScreen() {
         )
       ) : null}
 
+      {!isWideWeb ? <Scrim edge="top" height={insets.top + 110} /> : null}
       <View pointerEvents="none" style={[styles.titleBar, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.titleText}>{t('tabs.reels')}</Text>
+        <Text style={[styles.titleText, styles.textShadow]}>{t('tabs.reels')}</Text>
       </View>
     </View>
   );
@@ -338,9 +339,11 @@ function ReelItem({
           </Animated.View>
         </Pressable>
 
+        <Scrim edge="bottom" height={insets.bottom + (isWideWeb ? 160 : 340)} />
+
         <View style={[styles.bottomCopy, { bottom: insets.bottom + 18, right: isWideWeb ? 16 : 84 }]}>
           <View style={styles.sellerRow}>
-            <Text style={styles.sellerName}>{seller?.brandName ?? t('listingDetail.sellerFallback')}</Text>
+            <Text style={[styles.sellerName, styles.textShadow]}>{seller?.brandName ?? t('listingDetail.sellerFallback')}</Text>
             {!isOwner ? (
               <Pressable onPress={onFollow} style={[styles.followPill, isFollowing && styles.followPillActive]}>
                 <Text style={styles.followPillText}>{isFollowing ? t('postCard.following') : t('postCard.follow')}</Text>
@@ -348,7 +351,7 @@ function ReelItem({
             ) : null}
           </View>
           {post.caption ? (
-            <Text numberOfLines={2} style={styles.caption}>
+            <Text numberOfLines={2} style={[styles.caption, styles.textShadow]}>
               {post.caption}
             </Text>
           ) : null}
@@ -410,9 +413,36 @@ function ReelAction({
 }) {
   return (
     <Pressable onPress={onPress} style={styles.actionButton}>
-      <SymbolView name={icon} size={28} tintColor={tint} />
-      {typeof count === 'number' && count > 0 ? <Text style={styles.actionCount}>{count}</Text> : null}
+      <View style={styles.actionBubble}>
+        <SymbolView name={icon} size={26} tintColor={tint} />
+      </View>
+      {typeof count === 'number' && count > 0 ? <Text style={[styles.actionCount, styles.textShadow]}>{count}</Text> : null}
     </Pressable>
+  );
+}
+
+const SCRIM_STEPS = 12;
+const SCRIM_MAX_OPACITY = 0.6;
+
+// Dark fade behind the overlaid controls, so white icons and text stay
+// readable on any video — even a fully white frame. Built from stacked
+// translucent bands rather than a gradient library, so it needs no native
+// module (no new build) and renders the same on iOS, Android and web.
+function Scrim({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {
+  const bands = Array.from({ length: SCRIM_STEPS }, (_, index) => {
+    // Opacity rises toward the screen edge, with an ease-in curve so the fade
+    // has no visible start line on the video.
+    const progress = (index + 1) / SCRIM_STEPS;
+    return SCRIM_MAX_OPACITY * progress * progress;
+  });
+  const ordered = edge === 'top' ? [...bands].reverse() : bands;
+
+  return (
+    <View pointerEvents="none" style={[styles.scrim, edge === 'top' ? { top: 0 } : { bottom: 0 }, { height }]}>
+      {ordered.map((opacity, index) => (
+        <View key={index} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${opacity.toFixed(3)})` }} />
+      ))}
+    </View>
   );
 }
 
@@ -440,12 +470,30 @@ const styles = StyleSheet.create({
   actionColumnOverlay: { position: 'absolute', right: 12 },
   actionColumnWideWeb: { position: 'relative' },
   actionButton: { alignItems: 'center', gap: 4 },
-  actionCount: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  actionBubble: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0,0,0,0.38)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionCount: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+
+  scrim: { position: 'absolute', left: 0, right: 0 },
+  textShadow: { textShadowColor: 'rgba(0,0,0,0.65)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
 
   bottomCopy: { position: 'absolute', left: 16, right: 84, gap: 6 },
   sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sellerName: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  followPill: { borderWidth: 1, borderColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  followPill: {
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
   followPillActive: { borderColor: 'rgba(255,255,255,0.5)' },
   followPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
   caption: { color: '#FFFFFF', fontSize: 14, lineHeight: 19 },
