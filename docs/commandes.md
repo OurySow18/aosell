@@ -1,0 +1,71 @@
+# Parcours d'une commande
+
+Une commande appartient à un seul vendeur. Elle est créée par le client, payée par Stripe, puis avancée par le vendeur jusqu'à la remise au livreur (ou jusqu'à la livraison si le vendeur livre lui-même). Le statut est stocké dans `orders/{orderId}.status`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> created: le client valide le panier
+    created --> pending_payment: paiement lancé
+    pending_payment --> paid: webhook Stripe (paiement réussi)
+    paid --> confirmed: vendeur « Accepter » (temps de préparation)
+    paid --> canceled: vendeur « Refuser »
+    confirmed --> preparing: vendeur « Commencer la préparation »
+    preparing --> preparing: vendeur « Marquer prête » (readyAt)
+    preparing --> out_for_delivery: livreur récupère / vendeur « Remettre »
+    out_for_delivery --> delivered: livreur ou vendeur « Livrée »
+    confirmed --> canceled: vendeur « Annuler »
+    preparing --> canceled: vendeur « Annuler »
+    canceled --> refunded: Cloud Function refundCanceledOrder
+```
+
+## Les statuts
+
+| Statut | Signification | Vu par le vendeur comme |
+| --- | --- | --- |
+| `created`, `pending_payment` | Commande commencée, pas encore payée | « En attente de paiement » (n'apparaît pas dans les commandes en direct) |
+| `paid` | Payée, en attente du vendeur | Nouvelle |
+| `confirmed` | Acceptée, avec un temps de préparation | Acceptée |
+| `preparing` sans `readyAt` | En préparation | En préparation |
+| `preparing` avec `readyAt` | Prête, attend le livreur | Prête |
+| `out_for_delivery` | En route vers le client | Sortie des colonnes (reste dans « Prête » si le vendeur livre lui-même) |
+| `delivered` | Livrée | Terminée |
+| `canceled` | Refusée ou annulée | Annulée |
+| `refunded` | Remboursée sur Stripe après annulation | Annulée |
+
+**« Prête » n'est pas un statut.** C'est `preparing` + le champ `readyAt`. Ce choix évite d'ajouter un statut que toutes les apps et les règles devraient connaître. La logique est dans `packages/core/seller-orders.ts` (`sellerOrderStage`, `sellerOrderActions`, `sellerOrderChange`) ; les écrans n'en ont pas de copie.
+
+## Actions du vendeur
+
+| Étape | Actions possibles |
+| --- | --- |
+| Nouvelle (`paid`) | Refuser, Accepter (temps de préparation : 10, 15, 25 ou 40 min ; 15 par défaut) |
+| Acceptée (`confirmed`) | Annuler, Commencer la préparation |
+| En préparation | Annuler, Marquer prête |
+| Prête, livraison AoSell | Aucune : le livreur prend le relais |
+| Prête, le vendeur livre | Remettre (passe en `out_for_delivery`) |
+| En route, le vendeur livre | Livrée |
+
+Chaque changement de statut ajoute une ligne à `timeline` (avec le motif de refus s'il y en a un). Accepter enregistre `prepMinutes` et `estimatedReadyAt`.
+
+## Livraison
+
+Deux modes. Le vendeur choisit les modes qu'il propose (`seller_profiles.deliveryModes`) et le mode de chaque article ; la commande reprend celui du premier article du panier (`orders.deliveryMode`) :
+
+- **`aosell`** : quand la commande entre en `preparing`, la Cloud Function `onOrderReadyForDelivery` propose la course au livreur disponible le plus proche (`courierId`, `courierAssignmentStatus: 'offered'`). Si le livreur refuse, elle propose au suivant.
+- **`seller`** : le vendeur livre avec ses moyens, garde les frais de livraison et marque lui-même « Remise » puis « Livrée ».
+
+Frais de livraison actuels : 4,50 € par commande (`CART_DELIVERY_FEE_CENTS` dans `apps/customer/src/lib/cart.ts`).
+
+## Argent
+
+- **Commission AoSell vendeur : 15 %** des articles (`SELLER_COMMISSION_RATE`). Montant vendeur = articles − 15 %, plus les frais de livraison quand il livre lui-même (`sellerPayout`).
+- **Commission livreur : 15 %** du total de la commande, calculée par `onOrderDelivered` à la livraison et ajoutée à `courier_profiles.totalEarnedCents`.
+- **Virements** : pas encore dans l'app. Les vendeurs voient leurs ventes, pas leurs virements ; Stripe Connect est prévu plus tard. Les livreurs sont payés en dehors de l'app pour l'instant.
+
+## Statistiques de ventes
+
+`computeSalesStats` compte les commandes payées et non annulées (`paid` → `delivered`) sur le jour, la semaine (du lundi au dimanche) ou le mois, avec comparaison à la période précédente et les 5 meilleures ventes.
+
+## Notifications
+
+`sendOrderNotification` écrit une notification dans `notifications/{userId}/items` à chaque changement de statut. Le texte est pour l'instant en anglais seulement (voir [decisions.md](decisions.md#points-ouverts)).

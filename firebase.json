@@ -25,6 +25,8 @@
       { "source": "/orders/**", "destination": "/orders/[orderId].html" },
       { "source": "/post/**", "destination": "/post/[postId].html" },
       { "source": "/seller/**", "destination": "/seller/[sellerId].html" },
+      { "source": "/seller-order/**", "destination": "/seller-order/[orderId].html" },
+      { "source": "/c/**", "destination": "/c/[code].html" },
       { "source": "**", "destination": "/+not-found.html" }
     ]
   }
