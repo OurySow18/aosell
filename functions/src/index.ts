@@ -147,6 +147,8 @@ export const deleteAccount = onCall(async (request) => {
   addressesSnap.forEach((doc) => batch.delete(doc.ref));
   followsSnap.forEach((doc) => batch.delete(doc.ref));
   notificationsSnap.forEach((doc) => batch.delete(doc.ref));
+  // Allergies/diets (health data) — see firestore.rules.
+  batch.delete(db.collection('user_profiles').doc(uid).collection('private').doc('dietary'));
   batch.delete(db.collection('user_profiles').doc(uid));
   batch.delete(db.collection('users').doc(uid));
   batch.delete(db.collection('carts').doc(uid));

@@ -27,7 +27,7 @@ export default function ListingDetailScreen() {
   const intent = Array.isArray(params.intent) ? params.intent[0] : params.intent;
   const theme = useAppTheme();
   const { t } = useLocale();
-  const { currentUser, userProfile, getListingById, getSellerById, addToCart, listings } = useAosell();
+  const { currentUser, dietaryPreferences, getListingById, getSellerById, addToCart, listings } = useAosell();
   const [isAdding, setIsAdding] = useState(false);
   const [didRecoverIntent, setDidRecoverIntent] = useState(false);
   const listing = getListingById(listingId);
@@ -160,7 +160,7 @@ export default function ListingDetailScreen() {
         </View>
 
         {listingNeedsFoodDetails(listing.type, listing.categories) ? (
-          <FoodFactsPanel food={listing.food} preferences={userProfile?.dietaryPreferences} />
+          <FoodFactsPanel food={listing.food} preferences={dietaryPreferences ?? undefined} showPreferencesLink={Boolean(currentUser) && !dietaryPreferences} />
         ) : null}
 
         <View style={[styles.buyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>

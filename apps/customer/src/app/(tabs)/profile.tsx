@@ -11,7 +11,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { MaxContentWidth, palette } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
+import { getI18nLocale } from '@/lib/i18n';
 import { formatCompactNumber } from '@/lib/utils/format';
+import { ALLERGEN_INFO } from '@aosell/core/culinary';
 import { PostRepository } from '@/repositories/post-repository';
 import { generatedDisplayName, isPlaceholderDisplayName } from '@/repositories/user-repository';
 import { useAosell } from '@/providers/aosell-provider';
@@ -35,7 +37,7 @@ export default function ProfileScreen() {
   const theme = useAppTheme();
   const { t } = useLocale();
   const { width } = useWindowDimensions();
-  const { currentUser, userProfile, currentSellerProfile, listings, orders } = useAosell();
+  const { currentUser, userProfile, currentSellerProfile, listings, orders, dietaryPreferences } = useAosell();
   const [contentTab, setContentTab] = useState<ContentTab>('all');
   const [myPosts, setMyPosts] = useState<Post[]>([]);
 
@@ -140,6 +142,13 @@ export default function ProfileScreen() {
           label={t('profileScreen.shortcutOrders')}
           detail={activeOrderCount ? t('profileScreen.activeOrders', { count: activeOrderCount }) : undefined}
           onPress={() => router.push('/orders')}
+          theme={theme}
+        />
+        <Shortcut
+          icon={{ ios: 'allergens', android: 'no_food', web: 'no_food' }}
+          label={t('profileScreen.shortcutDietary')}
+          detail={dietaryPreferences?.avoidAllergens.length ? dietaryPreferences.avoidAllergens.map((allergen) => ALLERGEN_INFO[allergen].label[getI18nLocale()]).join(', ') : undefined}
+          onPress={() => router.push('/dietary-preferences')}
           theme={theme}
         />
         <Shortcut

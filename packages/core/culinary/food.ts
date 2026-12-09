@@ -265,7 +265,11 @@ export function canPublishFood(food: FoodDetails) {
   return validateFoodDetails(food).every((issue) => issue.severity !== 'error');
 }
 
-/** What a buyer declared about themselves (stored on the user profile). */
+/**
+ * What a buyer declared about themselves. Allergies are health data (GDPR
+ * Art. 9): store them only at user_profiles/{uid}/private/dietary, which
+ * the owner alone can read — never on the public profile document.
+ */
 export interface DietaryPreferences {
   avoidAllergens: Allergen[];
   requiredDiets: DietTag[];

@@ -22,7 +22,7 @@ import type {
   SellerType,
   UserProfile,
 } from '@/types/domain';
-import type { FoodDetails } from '@aosell/core/culinary';
+import type { DietaryPreferences, FoodDetails } from '@aosell/core/culinary';
 import { useLocale } from '@/hooks/use-locale';
 import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
 import { CartRepository } from '@/repositories/cart-repository';
@@ -34,7 +34,7 @@ import { NotificationRepository } from '@/repositories/notification-repository';
 import { OrderRepository } from '@/repositories/order-repository';
 import { PostRepository } from '@/repositories/post-repository';
 import { SellerRepository } from '@/repositories/seller-repository';
-import { isPlaceholderDisplayName, UserProfileSeed, UserRepository } from '@/repositories/user-repository';
+import { DietaryRepository, isPlaceholderDisplayName, UserProfileSeed, UserRepository } from '@/repositories/user-repository';
 import { demoCondiments, demoDishes, demoListings, demoPosts, demoSellers } from '@/services/mock-data';
 import { translate } from '@/lib/i18n';
 import { isSellerPublic } from '@/lib/seller-types';
@@ -118,6 +118,9 @@ type AosellContextValue = {
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateUserProfile: (input: { displayName: string; avatarUrl?: string }) => Promise<void>;
+  /** Private allergies/diets of the signed-in user (null = none saved). */
+  dietaryPreferences: DietaryPreferences | null;
+  saveDietaryPreferences: (preferences: DietaryPreferences | null) => Promise<void>;
   createSellerProfile: (input: CreateSellerProfileInput) => Promise<SellerProfile | null>;
   ensureSellerProfile: () => Promise<SellerProfile | null>;
   setSellerOpen: (isOpen: boolean) => Promise<void>;
@@ -193,6 +196,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [dietaryPreferences, setDietaryPreferences] = useState<DietaryPreferences | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [sellers, setSellers] = useState<SellerProfile[]>(demoSellers);
   const [currentSellerProfile, setCurrentSellerProfile] = useState<SellerProfile | null>(null);
@@ -261,6 +265,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!currentUser) {
+      // Health data must not outlive the session on a shared device.
+      setDietaryPreferences(null);
       return;
     }
 
@@ -278,6 +284,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
 
     const unsubscribeProfile = UserRepository.subscribeProfile(currentUser.id, setUserProfile);
     const unsubscribeAddresses = UserRepository.subscribeAddresses(currentUser.id, setAddresses);
+    const unsubscribeDietary = DietaryRepository.subscribe(currentUser.id, setDietaryPreferences);
     const unsubscribeCart = CartRepository.subscribeCurrent(currentUser.id, setCart);
     const unsubscribeBuyerOrders = OrderRepository.subscribeForBuyer(currentUser.id, setBuyerOrders);
     const unsubscribeNotifications = NotificationRepository.subscribeForUser(
@@ -294,6 +301,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       isActive = false;
       unsubscribeProfile();
       unsubscribeAddresses();
+      unsubscribeDietary();
       unsubscribeCart();
       unsubscribeBuyerOrders();
       unsubscribeNotifications();
@@ -404,6 +412,20 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     }
     await UserRepository.updateProfile(currentUser.id, input);
     setUserProfile((current) => (current ? { ...current, displayName: input.displayName, avatarUrl: input.avatarUrl } : current));
+  }
+
+  async function saveDietaryPreferences(preferences: DietaryPreferences | null) {
+    if (!currentUser) {
+      return;
+    }
+    const isEmpty = !preferences || (!preferences.avoidAllergens.length && !preferences.requiredDiets.length && preferences.maxSpiceLevel === undefined);
+    if (isEmpty) {
+      await DietaryRepository.clear(currentUser.id);
+      setDietaryPreferences(null);
+      return;
+    }
+    await DietaryRepository.save(currentUser.id, preferences);
+    setDietaryPreferences(preferences);
   }
 
   async function createSellerProfile(input: CreateSellerProfileInput) {
@@ -807,6 +829,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         logout,
         deleteAccount,
         updateUserProfile,
+        dietaryPreferences,
+        saveDietaryPreferences,
         createSellerProfile,
         ensureSellerProfile,
         setSellerOpen,

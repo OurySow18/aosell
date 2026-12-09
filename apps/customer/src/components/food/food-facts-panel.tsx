@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   ADDITIVE_INFO,
@@ -24,7 +25,16 @@ type AppTheme = ReturnType<typeof useAppTheme>;
  * food sold online (Reg. 1169/2011 Art. 14). Allergenic ingredients are set
  * in bold in the ingredient list, as on a label.
  */
-export function FoodFactsPanel({ food, preferences }: { food?: FoodDetails; preferences?: DietaryPreferences }) {
+export function FoodFactsPanel({
+  food,
+  preferences,
+  showPreferencesLink,
+}: {
+  food?: FoodDetails;
+  preferences?: DietaryPreferences;
+  /** Signed-in buyer without saved allergies: offer to add them. */
+  showPreferencesLink?: boolean;
+}) {
   const theme = useAppTheme();
   const { t } = useLocale();
   const locale = getI18nLocale();
@@ -137,6 +147,11 @@ export function FoodFactsPanel({ food, preferences }: { food?: FoodDetails; pref
           <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('food.confirmedAt', { date: formatDate(food.allergensConfirmedAt) })}</Text>
         ) : null}
         <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('food.askSeller')}</Text>
+        {showPreferencesLink ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/dietary-preferences')} hitSlop={6}>
+            <Text style={[styles.link, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>{t('dietary.setPreferencesLink')} →</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -181,7 +196,8 @@ const styles = StyleSheet.create({
   small: { fontSize: 12, lineHeight: 17 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  footer: { gap: 2 },
+  footer: { gap: 4 },
+  link: { fontSize: 13, lineHeight: 18, marginTop: 2 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, paddingLeft: 4, paddingRight: 10, paddingVertical: 4 },
   badgeText: { fontSize: 13, lineHeight: 18 },
   code: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

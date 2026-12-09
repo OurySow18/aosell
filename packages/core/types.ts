@@ -1,4 +1,4 @@
-import type { Allergen, CookProfile, Cuisine, DietaryPreferences, FoodDetails } from "./culinary";
+import type { Allergen, CookProfile, Cuisine, FoodDetails } from "./culinary";
 
 export type { Cuisine } from "./culinary";
 
@@ -110,8 +110,6 @@ export interface UserProfile {
   countryCode?: CountryCode;
   city?: string;
   preferredLanguage?: LanguageCode;
-  /** Allergies, diets and spice tolerance the buyer wants to filter on. */
-  dietaryPreferences?: DietaryPreferences;
   addresses: Address[];
   createdAt: ISODateString;
   updatedAt: ISODateString;

@@ -290,6 +290,23 @@ service cloud.firestore {
         allow delete: if isOwner(userId) || isAdmin();
       }
 
+      // Allergies & diets: health data (GDPR Art. 9). Owner only — not even
+      // admins — and never on the public profile document above.
+      match /private/dietary {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['avoidAllergens', 'requiredDiets', 'maxSpiceLevel', 'updatedAt'])
+          && request.resource.data.avoidAllergens is list
+          && request.resource.data.avoidAllergens.size() <= 14
+          && request.resource.data.requiredDiets is list
+          && request.resource.data.requiredDiets.size() <= 8
+          && (!('maxSpiceLevel' in request.resource.data)
+            || (request.resource.data.maxSpiceLevel is int
+              && request.resource.data.maxSpiceLevel >= 0
+              && request.resource.data.maxSpiceLevel <= 4))
+          && isValidTimestamp(request.resource.data.updatedAt);
+      }
+
       match /follows/{sellerId} {
         allow read: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId)

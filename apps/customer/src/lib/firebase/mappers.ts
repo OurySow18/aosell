@@ -103,7 +103,6 @@ export function fromFirestoreUserProfileDoc(
     countryCode: doc.countryCode,
     city: doc.city,
     preferredLanguage: doc.preferredLanguage,
-    dietaryPreferences: doc.dietaryPreferences,
     addresses,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
@@ -125,7 +124,6 @@ export function toFirestoreUserProfileDoc(profile: UserProfile): FirestoreUserPr
     ...(profile.countryCode !== undefined && { countryCode: profile.countryCode }),
     ...(profile.city !== undefined && { city: profile.city }),
     ...(profile.preferredLanguage !== undefined && { preferredLanguage: profile.preferredLanguage }),
-    ...(profile.dietaryPreferences !== undefined && { dietaryPreferences: stripUndefined(profile.dietaryPreferences) }),
     createdAt: toTimestamp(profile.createdAt),
     updatedAt: toTimestamp(profile.updatedAt),
   };

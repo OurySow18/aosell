@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -10,6 +11,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 
+import { ALLERGENS, DIET_TAGS, SPICE_LEVELS, type DietaryPreferences, type SpiceLevel } from '@aosell/core/culinary';
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import {
@@ -204,5 +206,49 @@ export const UserRepository = {
 
     await setDoc(ref, toFirestoreAddressDoc(nextAddress, userId));
     return nextAddress;
+  },
+};
+
+// Allergies are health data (GDPR Art. 9): they live in a private document
+// only the owner can read (see firestore.rules), never on the public
+// user_profiles document that other signed-in users can read.
+function dietaryRef(userId: string) {
+  return doc(db, 'user_profiles', userId, 'private', 'dietary');
+}
+
+function parseDietaryPreferences(data: Record<string, unknown>): DietaryPreferences {
+  const avoid = Array.isArray(data.avoidAllergens) ? data.avoidAllergens : [];
+  const diets = Array.isArray(data.requiredDiets) ? data.requiredDiets : [];
+  const spice = data.maxSpiceLevel;
+  return {
+    avoidAllergens: ALLERGENS.filter((allergen) => avoid.includes(allergen)),
+    requiredDiets: DIET_TAGS.filter((diet) => diets.includes(diet)),
+    ...(typeof spice === 'number' && SPICE_LEVELS.includes(spice as SpiceLevel) && { maxSpiceLevel: spice as SpiceLevel }),
+  };
+}
+
+export const DietaryRepository = {
+  subscribe(userId: string, onChange: (preferences: DietaryPreferences | null) => void) {
+    return onSnapshot(
+      dietaryRef(userId),
+      (snapshot) => onChange(snapshot.exists() ? parseDietaryPreferences(snapshot.data()) : null),
+      (error) => {
+        logFirestoreListenerError('user.dietary', error);
+        onChange(null);
+      }
+    );
+  },
+
+  async save(userId: string, preferences: DietaryPreferences) {
+    await setDoc(dietaryRef(userId), {
+      avoidAllergens: preferences.avoidAllergens,
+      requiredDiets: preferences.requiredDiets,
+      ...(preferences.maxSpiceLevel !== undefined && { maxSpiceLevel: preferences.maxSpiceLevel }),
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  async clear(userId: string) {
+    await deleteDoc(dietaryRef(userId));
   },
 };
