@@ -1,3 +1,4 @@
+import { CaptionText } from '@/components/feed/caption-text';
 import { useIsFocused } from '@react-navigation/native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -351,9 +352,7 @@ function ReelItem({
             ) : null}
           </View>
           {post.caption ? (
-            <Text numberOfLines={2} style={[styles.caption, styles.textShadow]}>
-              {post.caption}
-            </Text>
+            <CaptionText caption={post.caption} numberOfLines={2} style={[styles.caption, styles.textShadow]} />
           ) : null}
         </View>
       </View>

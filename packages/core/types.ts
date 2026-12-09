@@ -267,6 +267,8 @@ export interface Listing {
   type: ListingType;
   title: string;
   slug: string;
+  /** Public code like "DGT8MH", assigned by the server shortly after creation (see listing-codes.ts). */
+  shortCode?: string;
   shortDescription?: string;
   description: string;
   price: Money;

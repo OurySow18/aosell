@@ -369,6 +369,8 @@ export default function CreatePostScreen() {
           />
         </View>
 
+        <Text style={[styles.captionHint, { color: theme.colors.textMuted }]}>{t('listingCode.composerHint')}</Text>
+
         {caption.length > POST_CAPTION_MAX_LENGTH * 0.8 ? (
           <Text style={[styles.captionCounter, { color: theme.colors.textMuted }]}>
             {`${caption.length}/${POST_CAPTION_MAX_LENGTH}`}
@@ -565,6 +567,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 13, lineHeight: 17 },
   captionInput: { flex: 1, minHeight: 60, fontSize: 15, lineHeight: 21, paddingTop: 8 },
   captionCounter: { fontSize: 12, lineHeight: 16, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  captionHint: { fontSize: 13, lineHeight: 18 },
 
   divider: { height: StyleSheet.hairlineWidth },
 

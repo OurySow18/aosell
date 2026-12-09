@@ -118,9 +118,12 @@ service cloud.firestore {
           .matches('(?s).*(hydroquinone|mercur|hydrargyr|calomel|clobetasol|betamethasone|dexamethasone|hydrocortisone|fluocino|tretinoin|retinoic acid|lead acetate).*');
     }
 
+    // shortCode ("DGT8MH") is assigned by the assignListingCode Cloud Function
+    // and never changes: posts and shared links point at it.
     function isSafeListingUpdate() {
       return request.resource.data.sellerId == resource.data.sellerId
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.get('shortCode', null) == resource.data.get('shortCode', null);
     }
 
     // Mirrors CUISINES in packages/core/culinary/cuisines.ts.
@@ -424,7 +427,8 @@ service cloud.firestore {
           !('publishedAt' in request.resource.data) || isValidTimestamp(request.resource.data.publishedAt)
         )
         && request.resource.data.searchTokens is list
-        && request.resource.data.hasVideo is bool;
+        && request.resource.data.hasVideo is bool
+        && !('shortCode' in request.resource.data);
 
       allow update: if (isSellerOwnerBySellerId(resource.data.sellerId) || isAdmin())
         && isPublicListingData()
@@ -436,6 +440,14 @@ service cloud.firestore {
         );
 
       allow delete: if isSellerOwnerBySellerId(resource.data.sellerId) || isAdmin();
+    }
+
+    // Code → listing ("DGT8MH" → listingId, sellerId, title), so a code typed
+    // in a post or the search bar opens the listing. Written only by the
+    // assignListingCode Cloud Function, which also guarantees uniqueness.
+    match /listing_codes/{code} {
+      allow read: if true;
+      allow write: if false;
     }
 
     match /carts/{cartId} {

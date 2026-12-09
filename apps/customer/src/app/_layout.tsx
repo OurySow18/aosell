@@ -100,6 +100,7 @@ function RootNavigator() {
         <Stack.Screen name="checkout" />
         <Stack.Screen name="checkout/success" />
         <Stack.Screen name="listing/[listingId]" />
+        <Stack.Screen name="c/[code]" />
         <Stack.Screen name="listing/edit/[listingId]" />
         <Stack.Screen name="post/[postId]" />
         <Stack.Screen name="post/create" />

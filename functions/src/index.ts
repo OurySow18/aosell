@@ -9,6 +9,8 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import Stripe from 'stripe';
 
+import { assignListingCode } from './listing-codes';
+
 initializeApp();
 
 const db = getFirestore();
@@ -509,4 +511,17 @@ export const onOrderDelivered = onDocumentUpdated('orders/{orderId}', async (eve
     { totalEarnedCents: FieldValue.increment(commissionCents) },
     { merge: true }
   );
+});
+
+// Every listing (dish or product) gets a permanent public code like "DGT8MH"
+// that people type in posts or the search bar to open it. Runs on every write
+// so a new listing is coded within seconds and the title stored next to the
+// code stays current; once coded, a write only touches listing_codes when the
+// title changed, so this does not loop.
+export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}', async (event) => {
+  if (!event.data?.after.exists) return;
+  const after = event.data.after.data() ?? {};
+  const before = event.data.before.exists ? event.data.before.data() ?? {} : null;
+  if (after.shortCode && before?.shortCode === after.shortCode && before?.title === after.title) return;
+  await assignListingCode(db, event.params.listingId);
 });

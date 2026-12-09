@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/cards/listing-card';
+import { ListingCodeJump } from '@/components/listings/listing-code-jump';
 import { DEFAULT_CITY } from '@/constants/location';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
@@ -168,6 +169,8 @@ export default function SearchScreen() {
             />
           </Pressable>
         </View>
+
+        <ListingCodeJump query={query} />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cityRow}>
           {quickCities.map((item) => {

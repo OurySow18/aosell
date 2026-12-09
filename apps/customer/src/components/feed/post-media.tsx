@@ -1,3 +1,4 @@
+import { CaptionText } from '@/components/feed/caption-text';
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -69,7 +70,7 @@ export function PostMedia({
     // text unreadable against it.
     return (
       <View style={[styles.textCard, { backgroundColor: palette.ink, borderRadius: theme.radii.xl }]}>
-        <Text style={[styles.textCardCaption, { fontFamily: theme.typography.title.fontFamily }]}>{post.caption}</Text>
+        <CaptionText caption={post.caption} style={[styles.textCardCaption, { fontFamily: theme.typography.title.fontFamily }]} />
       </View>
     );
   }

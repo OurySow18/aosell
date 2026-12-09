@@ -106,6 +106,7 @@ const fr = {
     columns: { item: 'Article', category: 'Rayon', price: 'Prix', base: 'Prix de base', stock: 'Stock', label: 'Fiche', online: 'En ligne' },
     editInApp: 'La modification des fiches arrive bientôt dans cette app. En attendant, modifiez-les depuis l’app AoSell.',
     toggleLabel: 'Mettre en ligne : {title}',
+    code: 'Code {code} · à citer dans une publication',
   },
   sales: {
     title: 'Ventes',
@@ -332,6 +333,7 @@ const en: Dictionary = {
     columns: { item: 'Item', category: 'Aisle', price: 'Price', base: 'Unit price', stock: 'Stock', label: 'Sheet', online: 'Online' },
     editInApp: 'Editing item sheets is coming to this app soon. Meanwhile, edit them in the AoSell app.',
     toggleLabel: 'Put online: {title}',
+    code: 'Code {code} · quote it in a post',
   },
   sales: {
     title: 'Sales',
@@ -556,6 +558,7 @@ const de: Dictionary = {
     columns: { item: 'Artikel', category: 'Kategorie', price: 'Preis', base: 'Grundpreis', stock: 'Bestand', label: 'Datenblatt', online: 'Online' },
     editInApp: 'Das Bearbeiten der Datenblätter kommt bald in diese App. Bis dahin bearbeiten Sie sie in der AoSell-App.',
     toggleLabel: 'Online stellen: {title}',
+    code: 'Code {code} · in einem Beitrag nennen',
   },
   sales: {
     title: 'Umsatz',

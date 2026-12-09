@@ -12,7 +12,7 @@ import type { Listing, Order, SellerProfile } from '../types';
 /** The listing fields the seller screens need. */
 export type SellerListing = Pick<
   Listing,
-  'id' | 'sellerId' | 'type' | 'title' | 'status' | 'price' | 'categories' | 'inventory' | 'food' | 'product' | 'options' | 'createdAt'
+  'id' | 'sellerId' | 'type' | 'title' | 'shortCode' | 'status' | 'price' | 'categories' | 'inventory' | 'food' | 'product' | 'options' | 'createdAt'
 > & { imageUrl?: string };
 
 function toSellerListing(id: string, data: Record<string, any>): SellerListing {
@@ -21,6 +21,7 @@ function toSellerListing(id: string, data: Record<string, any>): SellerListing {
     sellerId: data.sellerId,
     type: data.type,
     title: data.title ?? id,
+    shortCode: data.shortCode,
     status: data.status,
     price: data.price ?? { amountCents: 0, currency: 'EUR' },
     categories: data.categories ?? [],

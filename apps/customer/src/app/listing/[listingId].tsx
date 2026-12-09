@@ -26,6 +26,7 @@ import { ProductFactsPanel, VariantPicker } from '@/components/shop/product-fact
 import { basePriceText } from '@/lib/listing-price';
 import { OptionPicker } from '@/components/food/option-picker';
 import { ListingGallery } from '@/components/listings/listing-gallery';
+import { ListingCodeRow } from '@/components/listings/listing-code-row';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getDeliveryModeLabel, getI18nLocale, getListingTypeLabel } from '@/lib/i18n';
@@ -193,6 +194,7 @@ export default function ListingDetailScreen() {
           <Text style={[styles.description, { color: theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]}>
             {listing.description}
           </Text>
+          {listing.shortCode ? <ListingCodeRow code={listing.shortCode} /> : null}
         </View>
 
         <View style={[styles.quickMetaBand, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>

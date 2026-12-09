@@ -3,6 +3,20 @@ import { SELLER_CATEGORY_LABELS, SELLER_TYPE_LABELS } from '@aosell/core/seller-
 
 export const translations = {
   en: {
+    listingCode: {
+      label: 'Code',
+      hint: 'Mention this code in a post: a tap on it opens this page.',
+      copy: 'Copy',
+      copied: 'Copied',
+      openLink: 'Open {title} (code {code})',
+      searchJump: 'Open “{title}”',
+      searchJumpSub: 'Code {code}',
+      opening: 'Opening…',
+      notFound: 'No dish or product has this code.',
+      unavailable: 'This item is no longer available.',
+      backHome: 'Back to home',
+      composerHint: 'Tip: type a dish code (e.g. DGT8MH) to link to it.',
+    },
     common: {
       language: 'Language',
       english: 'English',
@@ -1353,6 +1367,20 @@ export const translations = {
     },
   },
   fr: {
+    listingCode: {
+      label: 'Code',
+      hint: 'Citez ce code dans une publication : un toucher dessus ouvre cette page.',
+      copy: 'Copier',
+      copied: 'Copié',
+      openLink: 'Ouvrir {title} (code {code})',
+      searchJump: 'Ouvrir « {title} »',
+      searchJumpSub: 'Code {code}',
+      opening: 'Ouverture…',
+      notFound: 'Aucun plat ni produit n’a ce code.',
+      unavailable: 'Cet article n’est plus disponible.',
+      backHome: 'Retour à l’accueil',
+      composerHint: 'Astuce : tapez le code d’un plat (ex. DGT8MH) pour y renvoyer.',
+    },
     common: {
       language: 'Langue',
       english: 'Anglais',
@@ -2703,6 +2731,20 @@ export const translations = {
     },
   },
   de: {
+    listingCode: {
+      label: 'Code',
+      hint: 'Nennen Sie diesen Code in einem Beitrag: Ein Tippen darauf öffnet diese Seite.',
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      openLink: '{title} öffnen (Code {code})',
+      searchJump: '„{title}“ öffnen',
+      searchJumpSub: 'Code {code}',
+      opening: 'Wird geöffnet…',
+      notFound: 'Kein Gericht und kein Produkt hat diesen Code.',
+      unavailable: 'Dieser Artikel ist nicht mehr verfügbar.',
+      backHome: 'Zur Startseite',
+      composerHint: 'Tipp: Geben Sie den Code eines Gerichts ein (z. B. DGT8MH), um darauf zu verlinken.',
+    },
     common: {
       language: 'Sprache',
       english: 'Englisch',

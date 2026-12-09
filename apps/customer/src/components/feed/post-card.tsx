@@ -7,6 +7,7 @@ import { Alert, Animated, Pressable, Share, StyleSheet, Text, View } from 'react
 
 import { PostMedia } from '@/components/feed/post-media';
 import { useAppTheme } from '@/hooks/use-theme';
+import { CaptionText } from '@/components/feed/caption-text';
 import { useLocale } from '@/hooks/use-locale';
 import { buildPostShareMessage } from '@/lib/posts';
 import { formatMoney, formatRelativeTime } from '@/lib/utils/format';
@@ -196,10 +197,11 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
       </View>
 
       {post.caption ? (
-        <Text style={[styles.captionLine, { color: theme.colors.text }]}>
-          <Text style={{ fontFamily: theme.typography.label.fontFamily }}>{seller?.brandName ?? ''} </Text>
-          {post.caption}
-        </Text>
+        <CaptionText
+          caption={post.caption}
+          style={[styles.captionLine, { color: theme.colors.text }]}
+          prefix={<Text style={{ fontFamily: theme.typography.label.fontFamily }}>{seller?.brandName ?? ''} </Text>}
+        />
       ) : null}
 
       {post.commentCount > 0 ? (

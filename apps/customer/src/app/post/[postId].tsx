@@ -1,3 +1,4 @@
+import { CaptionText } from '@/components/feed/caption-text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
@@ -88,7 +89,7 @@ export default function PostDetailScreen() {
             {seller?.brandName ?? t('listingDetail.sellerFallback')}
           </Text>
           {post.mediaType !== 'text' && post.caption ? (
-            <Text style={[styles.body, { color: theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]}>{post.caption}</Text>
+            <CaptionText caption={post.caption} style={[styles.body, { color: theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]} />
           ) : null}
         </View>
         <View style={styles.headerActions}>

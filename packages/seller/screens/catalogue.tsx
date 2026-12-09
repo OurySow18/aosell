@@ -202,6 +202,11 @@ function ListingRow({ listing, wide, isShop, last }: { listing: SellerListing; w
         ) : listing.categories[0] ? (
           <Muted>{sellerCategoryLabel(listing.categories[0], locale)}</Muted>
         ) : null}
+        {listing.shortCode ? (
+          <Text selectable style={[styles.code, { color: theme.colors.textMuted }]}>
+            {t('catalogue.code', { code: listing.shortCode })}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -316,6 +321,7 @@ const styles = StyleSheet.create({
   titleBlock: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   thumb: { width: 44, height: 44, borderRadius: 10 },
   title: { fontFamily: fonts.semi, fontSize: 15, lineHeight: 20 },
+  code: { fontFamily: fonts.semi, fontSize: 12, lineHeight: 16, letterSpacing: 0.5 },
   stock: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, textDecorationLine: 'underline', paddingVertical: 8 },
   mobileRow: { gap: 6 },
   mobileMeta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
