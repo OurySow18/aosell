@@ -23,6 +23,8 @@ import type {
   UserProfile,
 } from '@/types/domain';
 import type { BusinessInfo } from '@aosell/core/business';
+import type { ProductDetails } from '@aosell/core/product';
+import type { ShopProfile } from '@aosell/core/shop';
 import { selectionAllergens, sortAllergens, type ListingAvailability, type OptionGroup, type ComplianceDocument, type CookProfile, type DietaryPreferences, type RestaurantProfile, type FoodDetails, type SelectedOption } from '@aosell/core/culinary';
 import { ComplianceRepository, type ComplianceSubmission } from '@/repositories/compliance-repository';
 import { useLocale } from '@/hooks/use-locale';
@@ -77,6 +79,7 @@ type SaveListingInput = {
   food?: FoodDetails;
   options?: OptionGroup[];
   availability?: ListingAvailability;
+  product?: ProductDetails;
 };
 
 type CreateSellerProfileInput = {
@@ -136,6 +139,7 @@ type AosellContextValue = {
   saveCookProfile: (cook: CookProfile) => Promise<void>;
   saveRestaurantProfile: (restaurant: RestaurantProfile) => Promise<void>;
   saveBusinessInfo: (business: BusinessInfo) => Promise<void>;
+  saveShopProfile: (shop: ShopProfile) => Promise<void>;
   /** Proof documents of the current seller (private to them and admins). */
   complianceDocuments: ComplianceDocument[];
   submitComplianceDocument: (input: ComplianceSubmission) => Promise<void>;
@@ -527,6 +531,14 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     await patchCurrentSeller({ restaurant });
   }
 
+  async function saveShopProfile(shop: ShopProfile) {
+    if (!currentSellerProfile) {
+      return;
+    }
+    await SellerRepository.updateShop(currentSellerProfile.id, shop);
+    await patchCurrentSeller({ shop });
+  }
+
   async function saveBusinessInfo(business: BusinessInfo) {
     if (!currentSellerProfile) {
       return;
@@ -906,6 +918,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         saveCookProfile,
         saveRestaurantProfile,
         saveBusinessInfo,
+        saveShopProfile,
         complianceDocuments,
         submitComplianceDocument,
         saveListing,

@@ -13,6 +13,7 @@ import { getListingStatusLabel, getSellerTypeLabel } from '@/lib/i18n';
 import { getCategoryLabel, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { canPublishFood, checkCompliance, complianceContextFor, orderLineLabel } from '@aosell/core/culinary';
 import { isBusinessInfoComplete } from '@aosell/core/business';
+import { canPublishProduct } from '@aosell/core/product';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -74,7 +75,9 @@ export default function SellerCenterScreen() {
 
   async function handleRestock(listing: Listing) {
     // Food without a valid allergen declaration stays offline until fixed.
-    const canGoLive = !listingNeedsFoodDetails(listing.type, listing.categories) || (listing.food ? canPublishFood(listing.food) : false);
+    const canGoLive =
+      (!listingNeedsFoodDetails(listing.type, listing.categories) || (listing.food ? canPublishFood(listing.food) : false)) &&
+      (listing.type !== 'product' || canPublishProduct(listing.product));
     await saveListing({
       id: listing.id,
       title: listing.title,
@@ -94,6 +97,7 @@ export default function SellerCenterScreen() {
       food: listing.food,
       options: listing.options,
       availability: listing.availability,
+      product: listing.product,
     });
   }
 
@@ -177,6 +181,21 @@ export default function SellerCenterScreen() {
             body={t('restaurant.cardBody')}
             status={
               currentSellerProfile.restaurant
+                ? { text: t('restaurant.cardDone'), tone: 'success', needsAction: false }
+                : { text: t('restaurant.cardTodo'), tone: 'warning', needsAction: true }
+            }
+            cta={t('cookProfile.cookCardCta')}
+            theme={theme}
+          />
+        ) : null}
+        {isShop ? (
+          <SetupCard
+            href="/shop-profile"
+            icon={{ ios: 'storefront', android: 'storefront', web: 'storefront' }}
+            title={t('shop.cardTitle')}
+            body={t('shop.cardBody')}
+            status={
+              currentSellerProfile.shop
                 ? { text: t('restaurant.cardDone'), tone: 'success', needsAction: false }
                 : { text: t('restaurant.cardTodo'), tone: 'warning', needsAction: true }
             }
@@ -553,7 +572,7 @@ function SetupCard({
   cta,
   theme,
 }: {
-  href: '/cook-profile' | '/restaurant-profile' | '/business-info';
+  href: '/cook-profile' | '/restaurant-profile' | '/shop-profile' | '/business-info';
   icon: ComponentProps<typeof SymbolView>['name'];
   title: string;
   body: string;

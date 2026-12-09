@@ -19,7 +19,10 @@ import {
   type OptionSelection,
   type SelectionIssue,
 } from '@aosell/core/culinary';
+import { variantAsSelectedOption } from '@aosell/core/product';
 import { FoodFactsPanel } from '@/components/food/food-facts-panel';
+import { ProductFactsPanel, VariantPicker } from '@/components/shop/product-facts-panel';
+import { basePriceText } from '@/lib/listing-price';
 import { OptionPicker } from '@/components/food/option-picker';
 import { ListingGallery } from '@/components/listings/listing-gallery';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -47,7 +50,20 @@ export default function ListingDetailScreen() {
   const optionGroups = listing?.options ?? [];
   const [selection, setSelection] = useState<OptionSelection>(() => defaultSelection(optionGroups));
   const [selectionIssues, setSelectionIssues] = useState<SelectionIssue[]>();
-  const availableNow = isAvailableAt(listing?.availability);
+  const product = listing?.product;
+  const variants = product?.variants ?? [];
+  const [variantId, setVariantId] = useState<string>();
+  // Until the buyer picks one, the first variant in stock (the listing may load after mount).
+  const selectedVariant = variants.find((variant) => variant.id === variantId) ?? variants.find((variant) => variant.available);
+  // A product with variants can only be bought once one is picked and in stock.
+  const availableNow = isAvailableAt(listing?.availability) && (!variants.length || Boolean(selectedVariant?.available));
+
+  function chosenOptions() {
+    const options = buildSelectedOptions(optionGroups, selection);
+    return listing && product && selectedVariant
+      ? [variantAsSelectedOption(selectedVariant, listing.price.amountCents, product.variantLabel || t('product.chooseVariant')), ...options]
+      : options;
+  }
 
   async function handleAddToCart(forceReplace = false) {
     if (!listing || !availableNow) {
@@ -60,7 +76,7 @@ export default function ListingDetailScreen() {
     }
     setSelectionIssues(undefined);
     setIsAdding(true);
-    const result = await addToCart(listing.id, forceReplace, buildSelectedOptions(optionGroups, selection));
+    const result = await addToCart(listing.id, forceReplace, chosenOptions());
     setIsAdding(false);
 
     if (result.requiresAuth) {
@@ -163,8 +179,11 @@ export default function ListingDetailScreen() {
 
           <Text style={[styles.title, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>{listing.title}</Text>
           <Text style={[styles.price, { color: theme.colors.success, fontFamily: theme.typography.title.fontFamily }]}>
-            {formatMoney({ ...listing.price, amountCents: listing.price.amountCents + optionsPriceCents(buildSelectedOptions(optionGroups, selection)) })}
+            {formatMoney({ ...listing.price, amountCents: listing.price.amountCents + optionsPriceCents(chosenOptions()) })}
           </Text>
+          {basePriceText(listing.price.amountCents, product) ? (
+            <Text style={[styles.description, { color: theme.colors.textMuted }]}>{basePriceText(listing.price.amountCents, product)}</Text>
+          ) : null}
           {listing.availability ? (
             <Text style={[styles.description, { color: availableNow ? theme.colors.textMuted : theme.colors.warning, fontFamily: theme.typography.label.fontFamily }]}>
               {availabilityText(listing.availability, t)}
@@ -195,6 +214,10 @@ export default function ListingDetailScreen() {
             optionAllergens={possibleOptionAllergens(optionGroups)}
           />
         ) : null}
+
+        {product ? <ProductFactsPanel details={product} variant={selectedVariant} /> : null}
+
+        {product && variants.length ? <VariantPicker details={product} selectedId={selectedVariant?.id} onSelect={(variant) => setVariantId(variant.id)} /> : null}
 
         {optionGroups.length ? <OptionPicker groups={optionGroups} selection={selection} onChange={setSelection} issues={selectionIssues} /> : null}
 

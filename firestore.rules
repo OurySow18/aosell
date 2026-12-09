@@ -105,7 +105,17 @@ service cloud.firestore {
         && isValidCurrency(request.resource.data.price.currency)
         && request.resource.data.isFeatured is bool
         && (!('dishId' in request.resource.data) || request.resource.data.dishId is string)
-        && request.resource.data.condiments is list;
+        && request.resource.data.condiments is list
+        && !isPublishedBannedCosmetic();
+    }
+
+    // EU cosmetics law (Reg. 1223/2009 Annex II) bans these skin-lightening
+    // agents. A product whose INCI list names one can never go live.
+    // Mirrors BANNED_COSMETIC_SUBSTANCES in packages/core/product.ts.
+    function isPublishedBannedCosmetic() {
+      return request.resource.data.status == 'active'
+        && request.resource.data.get('product', {}).get('cosmetic', {}).get('inci', '').lower()
+          .matches('(?s).*(hydroquinone|mercur|hydrargyr|calomel|clobetasol|betamethasone|dexamethasone|hydrocortisone|fluocino|tretinoin|retinoic acid|lead acetate).*');
     }
 
     function isSafeListingUpdate() {

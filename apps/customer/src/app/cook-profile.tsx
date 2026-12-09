@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   ALLERGEN_INFO,
@@ -15,14 +15,11 @@ import {
   REGION_LABELS,
   SPICE_LABELS,
   SPICE_LEVELS,
-  WEEKDAYS,
-  WEEKDAY_LABELS,
   complianceContextFor,
   cuisinesByRegion,
   dishesForCuisine,
   emptyCookProfile,
   isDishKey,
-  isValidTime,
   referenceDish,
   requiredComplianceFor,
   searchDishes,
@@ -32,9 +29,9 @@ import {
   type KitchenType,
   type OrderingMode,
   type PackagingType,
-  type Weekday,
 } from '@aosell/core/culinary';
 import { ComplianceSection } from '@/components/food/compliance-section';
+import { ScheduleEditor } from '@/components/food/schedule-editor';
 import { CheckRow, Chip, ChipRow, FormCard, FormGroup, NumberField, RemovableChip, TextField, formStyles } from '@/components/food/form-controls';
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
@@ -89,14 +86,6 @@ export default function CookProfileScreen() {
   function update(patch: Partial<CookProfile>) {
     setSaved(false);
     setCook((current) => ({ ...current, ...patch }));
-  }
-
-  const slotFor = (day: Weekday) => cook.schedule.find((slot) => slot.day === day);
-  function setSlot(day: Weekday, patch?: Partial<{ opensAt: string; closesAt: string }>) {
-    const others = cook.schedule.filter((slot) => slot.day !== day);
-    if (!patch) return update({ schedule: others });
-    const current = slotFor(day) ?? { day, ...DEFAULT_SLOT };
-    update({ schedule: [...others, { ...current, ...patch }].sort((a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day)) });
   }
 
   // Suggestions: matches for the query, else dishes of the chosen cuisines.
@@ -279,33 +268,7 @@ export default function CookProfileScreen() {
       </FormCard>
 
       <FormCard title={t('cookProfile.scheduleTitle')} hint={t('cookProfile.scheduleHint')}>
-        {WEEKDAYS.map((day) => {
-          const slot = slotFor(day);
-          const invalid = slot && (!isValidTime(slot.opensAt) || !isValidTime(slot.closesAt) || slot.opensAt >= slot.closesAt);
-          return (
-            <View key={day} style={styles.dayRow}>
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: Boolean(slot) }}
-                onPress={() => setSlot(day, slot ? undefined : {})}
-                style={[
-                  styles.dayToggle,
-                  { borderRadius: theme.radii.md, borderColor: slot ? theme.colors.accent : theme.colors.border, backgroundColor: slot ? theme.colors.accentTint : theme.colors.surface },
-                ]}>
-                <Text style={[styles.dayText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{WEEKDAY_LABELS[day][locale]}</Text>
-              </Pressable>
-              {slot ? (
-                <View style={[formStyles.row, styles.grow]}>
-                  <TextField value={slot.opensAt} onChangeText={(opensAt) => setSlot(day, { opensAt })} placeholder="11:30" accessibilityLabel={t('cookProfile.opensAt')} />
-                  <TextField value={slot.closesAt} onChangeText={(closesAt) => setSlot(day, { closesAt })} placeholder="21:00" accessibilityLabel={t('cookProfile.closesAt')} />
-                </View>
-              ) : (
-                <Text style={[styles.small, styles.grow, { color: theme.colors.textMuted }]}>{t('cookProfile.closed')}</Text>
-              )}
-              {invalid ? <Text style={[styles.small, { color: theme.colors.error }]}>!</Text> : null}
-            </View>
-          );
-        })}
+        <ScheduleEditor value={cook.schedule} onChange={(schedule) => update({ schedule })} defaultSlot={DEFAULT_SLOT} />
       </FormCard>
 
       <FormCard title={t('cookProfile.fulfilmentTitle')}>
@@ -347,10 +310,6 @@ export default function CookProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  grow: { flex: 1 },
   body: { fontSize: 14, lineHeight: 20 },
   small: { fontSize: 12, lineHeight: 17 },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dayToggle: { width: 56, minHeight: 44, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  dayText: { fontSize: 14, lineHeight: 18 },
 });

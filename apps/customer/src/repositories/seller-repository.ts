@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import type { BusinessInfo } from '@aosell/core/business';
+import type { ShopProfile } from '@aosell/core/shop';
 import { stripUndefined, type CookProfile, type RestaurantProfile } from '@aosell/core/culinary';
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
@@ -137,6 +138,13 @@ export const SellerRepository = {
   async updateRestaurant(sellerId: string, restaurant: RestaurantProfile) {
     await updateDoc(doc(db, 'seller_profiles', sellerId), {
       restaurant: stripUndefined(restaurant),
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  async updateShop(sellerId: string, shop: ShopProfile) {
+    await updateDoc(doc(db, 'seller_profiles', sellerId), {
+      shop: stripUndefined(shop),
       updatedAt: createTimestamp(),
     });
   },

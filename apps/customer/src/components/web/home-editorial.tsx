@@ -18,6 +18,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getCuisineLabel, getDeliveryModeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
+import { listingPriceText } from '@/lib/listing-price';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Listing, SellerProfile } from '@/types/domain';
@@ -206,6 +207,7 @@ export function HomeEditorial() {
 }
 
 function DishTile({ listing, sellerName, theme }: { listing: Listing; sellerName?: string; theme: AppTheme }) {
+  const { t } = useLocale();
   const image = getPrimaryListingImage(listing);
   return (
     <Pressable
@@ -222,7 +224,7 @@ function DishTile({ listing, sellerName, theme }: { listing: Listing; sellerName
           {sellerName}
         </Text>
         <Text style={[styles.dishPrice, { color: theme.colors.secondaryText, fontFamily: theme.typography.label.fontFamily }]}>
-          {formatMoney(listing.price)}
+          {listingPriceText(listing, t)}
         </Text>
       </View>
     </Pressable>

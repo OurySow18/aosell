@@ -13,7 +13,8 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
 import { CookInfoPanel } from '@/components/food/cook-info-panel';
-import { ImpressumPanel, RestaurantInfoPanel } from '@/components/food/restaurant-info-panel';
+import { ImpressumPanel, RestaurantInfoPanel, ShopInfoPanel } from '@/components/food/restaurant-info-panel';
+import { basePriceText } from '@/lib/listing-price';
 import { getCategoryLabel, SELLER_TYPE_RULES } from '@/lib/seller-types';
 import { getCuisineLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
@@ -56,7 +57,7 @@ export default function SellerProfileScreen() {
   const sellerListings = listings.filter((listing) => listing.sellerId === seller.id && listing.status === 'active');
   // Menu sections: the restaurant's own order, then the default order of its
   // seller type (starters → mains → sides → desserts → drinks…).
-  const sections = groupIntoSections(sellerListings, seller.restaurant?.sectionOrder ?? [], SELLER_TYPE_RULES[seller.type].categories);
+  const sections = groupIntoSections(sellerListings, seller.restaurant?.sectionOrder ?? seller.shop?.sectionOrder ?? [], SELLER_TYPE_RULES[seller.type].categories);
   const categories = sections.map((section) => section.key).filter((key) => key !== 'other');
   const tabs = [t('sellerProfileScreen.tabPopular'), ...categories];
   const tabLabel = (index: number) => (index === 0 ? tabs[0] : getCategoryLabel(tabs[index]));
@@ -77,8 +78,8 @@ export default function SellerProfileScreen() {
   const cartItemCount = cartBelongsHere ? cart.items.reduce((total, item) => total + item.quantity, 0) : 0;
 
   async function handleAdd(listing: Listing) {
-    // Dishes with options (side, size…) are chosen on the dish page.
-    if (listing.options?.length) {
+    // Dishes with options (side, size…) and products with variants are chosen on their page.
+    if (listing.options?.length || listing.product?.variants.length) {
       router.push(`/listing/${listing.id}`);
       return;
     }
@@ -152,6 +153,7 @@ export default function SellerProfileScreen() {
           </View>
 
           {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
+          {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
           {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} /></View> : null}
 
           <View style={styles.desktopColumns}>
@@ -309,6 +311,7 @@ export default function SellerProfileScreen() {
             </View>
 
             {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
+            {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
             {seller.cook ? <CookInfoPanel cook={seller.cook} /> : null}
 
             {isSearchOpen ? (
@@ -427,7 +430,8 @@ function MenuRow({
   t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
   const { cart, updateCartQuantity } = useAosell();
-  const hasOptions = Boolean(listing.options?.length);
+  const hasOptions = Boolean(listing.options?.length || listing.product?.variants.length);
+  const unitPrice = basePriceText(listing.price.amountCents, listing.product);
   const availableNow = isAvailableAt(listing.availability);
   // Lines with options are managed in the cart; only plain lines get a stepper here.
   const cartItem =
@@ -466,8 +470,9 @@ function MenuRow({
               styles.menuRowPrice,
               { color: discountPct ? theme.colors.secondaryText : theme.colors.text, fontFamily: theme.typography.label.fontFamily },
             ]}>
-            {formatMoney(listing.price)}
+            {listing.product?.variants.length ? t('product.fromPrice', { price: formatMoney(listing.price) }) : formatMoney(listing.price)}
           </Text>
+          {unitPrice ? <Text style={[styles.menuRowUnitPrice, { color: theme.colors.textMuted }]}>{unitPrice}</Text> : null}
           {listing.compareAtPrice ? (
             <Text style={[styles.menuRowComparePrice, { color: theme.colors.textMuted }]}>{formatMoney(listing.compareAtPrice)}</Text>
           ) : null}
@@ -577,6 +582,7 @@ const styles = StyleSheet.create({
   menuRowPriceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
   menuRowPrice: { fontSize: 15, lineHeight: 20 },
   menuRowComparePrice: { fontSize: 13, lineHeight: 18, textDecorationLine: 'line-through' },
+  menuRowUnitPrice: { fontSize: 12, lineHeight: 18 },
 
   menuRowThumbWrap: { width: 100, alignItems: 'center' },
   menuRowThumb: { width: 100, height: 100, overflow: 'hidden' },

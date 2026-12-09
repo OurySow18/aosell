@@ -25,6 +25,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { trackEvent } from '@/lib/analytics/track-event';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { formatMoney } from '@/lib/utils/format';
+import { listingPriceText } from '@/lib/listing-price';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Listing } from '@/types/domain';
 
@@ -436,7 +437,7 @@ function DishesSection({
                   {getSellerName(listing.sellerId)}
                 </Text>
                 <Text style={[styles.dishCardPrice, { color: theme.colors.secondaryText, fontFamily: theme.typography.label.fontFamily }]}>
-                  {formatMoney(listing.price)}
+                  {listingPriceText(listing, t)}
                 </Text>
                 <View style={[styles.dishCardCta, { borderColor: theme.colors.text }]}>
                   <Text style={[styles.dishCardCtaText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>

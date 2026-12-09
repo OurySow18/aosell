@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
+import { canPublishProduct, emptyProductDetails, fromPriceCents, productKindForCategory, type ProductDetails } from '@aosell/core/product';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
 import { FoodDeclarationEditor } from '@/components/food/food-declaration-editor';
+import { ProductDetailsEditor } from '@/components/shop/product-details-editor';
 import { AvailabilityEditor, OptionGroupsEditor } from '@/components/food/option-groups-editor';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -62,7 +64,15 @@ export default function ListingEditorScreen() {
   // One category per listing (a shop "aisle", a menu section…); tapping the
   // selected one again clears it.
   function selectCategory(category: string) {
-    setCategories((current) => (current.length === 1 && current[0] === category ? [] : [category]));
+    const next = categories.length === 1 && categories[0] === category ? [] : [category];
+    setCategories(next);
+    // The aisle decides what labelling applies (food, cosmetics, textiles…);
+    // shared fields survive a change of aisle.
+    const kind = productKindForCategory(next[0]);
+    if (kind !== product.kind) {
+      const { brand, netQuantity, variantLabel, variants, minimumAge } = product;
+      setProduct(emptyProductDetails(kind, { brand, netQuantity, variantLabel, variants, minimumAge }));
+    }
   }
   const [hasVideo, setHasVideo] = useState(Boolean(existing?.linkedVideoUrl));
   const [dishMode, setDishMode] = useState<DishMode>(existing?.dishId ? 'catalog-picked' : 'none');
@@ -73,6 +83,9 @@ export default function ListingEditorScreen() {
   const needsFood = listingNeedsFoodDetails(type, categories);
   const [options, setOptions] = useState<OptionGroup[]>(existing?.options ?? []);
   const [availability, setAvailability] = useState<ListingAvailability | undefined>(existing?.availability);
+  const [product, setProduct] = useState<ProductDetails>(
+    () => existing?.product ?? emptyProductDetails(productKindForCategory(existing?.categories[0]))
+  );
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -136,6 +149,12 @@ export default function ListingEditorScreen() {
       return;
     }
 
+    // Products need the labelling the law requires for their kind before going live.
+    if (type === 'product' && parsed.data.status === 'active' && !canPublishProduct(product)) {
+      setError(t('product.publishBlocked'));
+      return;
+    }
+
     if (dishMode === 'creating-new' && !newDishCuisine) {
       setError(t('listingEditor.invalid'));
       return;
@@ -151,6 +170,9 @@ export default function ListingEditorScreen() {
     setIsSubmitting(true);
     try {
       const result = await saveListing({ id: existing?.id, ...parsed.data, dishSelection, condimentInputs,
+        // With variants, the listing price is the "from" price and variants add a delta.
+        amountCents: type === 'product' && product.variants.length ? fromPriceCents(parsed.data.amountCents, product.variants) : parsed.data.amountCents,
+        product: type === 'product' ? product : undefined,
         food: needsFood ? food : undefined,
         options: type === 'meal' ? options : [],
         availability: type === 'meal' ? availability : undefined,
@@ -177,6 +199,9 @@ export default function ListingEditorScreen() {
         <AppInput label={t('common.slug')} value={slug} onChangeText={setSlug} />
         <AppInput label={t('common.description')} value={description} onChangeText={setDescription} multiline />
         <AppInput label={t('common.priceInCents')} value={amount} onChangeText={setAmount} />
+        {type === 'product' && product.variants.length ? (
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('product.priceFromVariants')}</Text>
+        ) : null}
         {listingTypes.length > 1 ? (
           <View style={styles.row}>
             {listingTypes.map((option) => (
@@ -262,6 +287,8 @@ export default function ListingEditorScreen() {
         ) : null}
 
         {needsFood ? <FoodDeclarationEditor value={food} onChange={setFood} /> : null}
+
+        {type === 'product' ? <ProductDetailsEditor value={product} onChange={setProduct} priceCents={Number(amount) || 0} /> : null}
 
         {type === 'meal' ? (
           <>

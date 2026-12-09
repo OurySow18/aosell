@@ -11,6 +11,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getCuisineLabel, getDeliveryModeLabel, getListingTypeLabel, getSellerTypeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
+import { listingPriceText } from '@/lib/listing-price';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { isSellerPublic } from '@/lib/seller-types';
 import { useAosell } from '@/providers/aosell-provider';
@@ -399,7 +400,7 @@ function SpotlightCard({
 
           <View style={styles.priceRow}>
             <Text style={[styles.price, { color: theme.colors.secondaryText, fontFamily: theme.typography.heading.fontFamily }]}>
-              {formatMoney(listing.price)}
+              {listingPriceText(listing, t)}
             </Text>
             {listing.compareAtPrice ? (
               <Text style={[styles.comparePrice, { color: theme.colors.textMuted }]}>{formatMoney(listing.compareAtPrice)}</Text>

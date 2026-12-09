@@ -93,6 +93,7 @@ export function fromFirestoreSellerProfileDoc(
     cuisineSpecialties: doc.cuisineSpecialties ?? [],
     cook: doc.cook,
     restaurant: doc.restaurant,
+    shop: doc.shop,
     business: doc.business,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),

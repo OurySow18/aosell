@@ -1,5 +1,6 @@
 import {
   ComplianceAdminRepository,
+  ProductAdminRepository,
   LEGAL_FORM_LABELS,
   SELLER_TYPE_ORDER,
   SellerRepository,
@@ -10,21 +11,23 @@ import {
   initialVerificationStatus,
   sellerReviewGroup,
   validateBusinessInfo,
+  validateProductDetails,
 } from '@aosell/core';
-import type { ComplianceDocument, SellerProfile, SellerType } from '@aosell/core';
+import type { AdminProductListing, ComplianceDocument, SellerProfile, SellerType } from '@aosell/core';
 import { Redirect } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AdminScreen } from '@/components/admin-screen';
 import { ComplianceReview } from '@/components/compliance-review';
+import { ProductReview } from '@/components/product-review';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
 import { useAdminAuth } from '@/providers/admin-auth';
 import type { AppTheme } from '@/hooks/use-theme';
 
-type Tab = 'pending' | 'active' | 'rejected' | 'documents';
-type SellerTab = Exclude<Tab, 'documents'>;
+type Tab = 'pending' | 'active' | 'rejected' | 'documents' | 'products';
+type SellerTab = Exclude<Tab, 'documents' | 'products'>;
 
 function Tabs({
   tab,
@@ -41,7 +44,7 @@ function Tabs({
 }) {
   return (
     <View style={[styles.tabs, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radii.md }]}>
-      {(['pending', 'active', 'rejected', 'documents'] as Tab[]).map((t) => (
+      {(['pending', 'active', 'rejected', 'documents', 'products'] as Tab[]).map((t) => (
         <Text
           key={t}
           onPress={() => setTab(t)}
@@ -66,6 +69,7 @@ export default function SellersScreen() {
   const [typeFilter, setTypeFilter] = useState<SellerType | 'all'>('all');
   const [documents, setDocuments] = useState<ComplianceDocument[]>([]);
   const [pendingOnly, setPendingOnly] = useState(true);
+  const [products, setProducts] = useState<AdminProductListing[]>([]);
   // Approving a seller with missing legal info or documents takes a second tap.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
@@ -79,7 +83,16 @@ export default function SellersScreen() {
     return ComplianceAdminRepository.subscribeAll(setDocuments);
   }, [status]);
 
+  useEffect(() => {
+    if (status !== 'admin') return;
+    return ProductAdminRepository.subscribeAll(setProducts);
+  }, [status]);
+
   const documentsToReview = documents.filter((document) => document.status === 'submitted').length;
+  const visibleProducts = typeFilter === 'all' ? products : products.filter((product) => sellers.find((seller) => seller.id === product.sellerId)?.type === typeFilter);
+  const productsWithProblems = visibleProducts.filter(
+    (product) => product.status === 'active' && (!product.product || validateProductDetails(product.product).length)
+  ).length;
 
   // Filing rules come from @aosell/core: only restaurants and shops are
   // reviewed, home cooks are live unless rejected.
@@ -97,8 +110,8 @@ export default function SellersScreen() {
   return (
     <AdminScreen subtitle={t('sellers.subtitle')} title={t('sellers.title', { count: sellers.length })}>
       <Tabs
-        counts={{ pending: grouped.pending.length, active: grouped.active.length, rejected: grouped.rejected.length, documents: documentsToReview }}
-        labels={{ pending: t('sellers.tabPending'), active: t('sellers.tabActive'), rejected: t('sellers.tabRejected'), documents: t('compliance.tab') }}
+        counts={{ pending: grouped.pending.length, active: grouped.active.length, rejected: grouped.rejected.length, documents: documentsToReview, products: productsWithProblems }}
+        labels={{ pending: t('sellers.tabPending'), active: t('sellers.tabActive'), rejected: t('sellers.tabRejected'), documents: t('compliance.tab'), products: t('products.tab') }}
         setTab={setTab}
         tab={tab}
         theme={theme}
@@ -132,7 +145,28 @@ export default function SellersScreen() {
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('sellers.reviewHint')}</Text>
       ) : null}
 
-      {tab === 'documents' ? (
+      {tab === 'products' ? (
+        <>
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('products.hint')}</Text>
+          <Text
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: pendingOnly }}
+            onPress={() => setPendingOnly((value) => !value)}
+            style={[
+              styles.filterChip,
+              {
+                alignSelf: 'flex-start',
+                borderRadius: theme.radii.pill,
+                borderColor: pendingOnly ? theme.colors.text : theme.colors.border,
+                backgroundColor: pendingOnly ? theme.colors.text : theme.colors.surface,
+                color: pendingOnly ? theme.colors.background : theme.colors.text,
+              },
+            ]}>
+            {t('products.problemsOnly')}
+          </Text>
+          <ProductReview products={visibleProducts} sellers={sellers} problemsOnly={pendingOnly} />
+        </>
+      ) : tab === 'documents' ? (
         <>
           <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('compliance.hint')}</Text>
           <Text
@@ -227,6 +261,12 @@ export default function SellersScreen() {
                   </Text>
                 ) : null}
               </View>
+              {seller.type === 'shop' || seller.type === 'restaurant' ? (
+                <Text style={[styles.cardMeta, { color: (seller.type === 'shop' ? seller.shop : seller.restaurant) ? theme.colors.success : theme.colors.textMuted }]}>
+                  {t(seller.type === 'shop' ? 'sellers.shopProfile' : 'sellers.restaurantProfile')} ·{' '}
+                  {t((seller.type === 'shop' ? seller.shop : seller.restaurant) ? 'sellers.profileDone' : 'sellers.profileMissing')}
+                </Text>
+              ) : null}
               {confirming ? <Text style={[styles.cardMeta, { color: theme.colors.warning }]}>{t('sellers.approveIncomplete')}</Text> : null}
               <View style={styles.actions}>
                 <Text

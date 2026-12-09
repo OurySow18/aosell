@@ -8,6 +8,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getDeliveryModeLabel, getListingTypeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
+import { listingPriceText } from '@/lib/listing-price';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 
 export function ListingCard({
@@ -54,7 +55,7 @@ export function ListingCard({
         </View>
         <View style={[styles.priceBadge, { backgroundColor: theme.colors.surface }]}>
           <Text style={[styles.priceText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-            {formatMoney(listing.price)}
+            {listingPriceText(listing, t)}
           </Text>
         </View>
       </View>

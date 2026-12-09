@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useAppTheme } from '@/hooks/use-theme';
@@ -144,6 +144,41 @@ export function NumberField({ label, value, onChange, placeholder }: { label: st
       onChangeText={(text) => {
         const digits = text.replace(/\D/g, '');
         onChange(digits ? Number(digits) : undefined);
+      }}
+    />
+  );
+}
+
+/**
+ * Decimal field (comma or dot); empty means "not set". Keeps what is typed
+ * so "0," or "5.5" can be entered without being reformatted mid-way.
+ */
+export function DecimalField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  accessibilityLabel,
+}: {
+  label?: string;
+  value?: number;
+  onChange: (next?: number) => void;
+  placeholder?: string;
+  accessibilityLabel?: string;
+}) {
+  const [text, setText] = useState(value === undefined ? '' : String(value).replace('.', ','));
+  return (
+    <TextField
+      label={label}
+      accessibilityLabel={accessibilityLabel ?? label}
+      value={text}
+      placeholder={placeholder}
+      keyboardType="decimal-pad"
+      onChangeText={(next) => {
+        const cleaned = next.replace(/[^\d.,]/g, '');
+        setText(cleaned);
+        const parsed = Number(cleaned.replace(',', '.'));
+        onChange(cleaned && Number.isFinite(parsed) ? parsed : undefined);
       }}
     />
   );

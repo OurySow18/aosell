@@ -1,4 +1,6 @@
 import type { BusinessInfo } from "./business";
+import type { ProductDetails } from "./product";
+import type { ShopProfile } from "./shop";
 import type { Allergen, CookProfile, Cuisine, FoodDetails, ListingAvailability, OptionGroup, RestaurantProfile, SelectedOption } from "./culinary";
 
 export type { Cuisine } from "./culinary";
@@ -143,6 +145,8 @@ export interface SellerProfile {
   cook?: CookProfile;
   /** Service modes, features and menu order — restaurants only. */
   restaurant?: RestaurantProfile;
+  /** Shops only: click & collect, delivery, hours, specialties, aisle order. */
+  shop?: ShopProfile;
   /** Public legal identity (Impressum) — required for restaurants and shops. */
   business?: BusinessInfo;
   createdAt: ISODateString;
@@ -282,6 +286,8 @@ export interface Listing {
   food?: FoodDetails;
   /** Sides, sizes, extras… the buyer picks before adding to cart. */
   options?: OptionGroup[];
+  /** Shop products: variants, unit price data and the labelling the law requires by kind. */
+  product?: ProductDetails;
   /** Days/hours the item is served (plat du jour, lunch only…). */
   availability?: ListingAvailability;
   averageRating?: number;

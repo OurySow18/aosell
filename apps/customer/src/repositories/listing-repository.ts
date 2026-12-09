@@ -8,6 +8,7 @@ import { demoListings } from '@/services/mock-data';
 import type { FoodDetails, ListingAvailability, OptionGroup } from '@aosell/core/culinary';
 import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';
 import type { FirestoreListingDoc } from '@/types/firestore';
+import type { ProductDetails } from '@aosell/core/product';
 
 export const ListingRepository = {
   subscribePublicActive(onChange: (listings: Listing[]) => void) {
@@ -61,6 +62,7 @@ export const ListingRepository = {
       food?: FoodDetails;
       options?: OptionGroup[];
       availability?: ListingAvailability;
+      product?: ProductDetails;
     },
     existing?: Listing
   ) {
@@ -87,6 +89,7 @@ export const ListingRepository = {
       food: input.food,
       options: input.options?.length ? input.options : undefined,
       availability: input.availability,
+      product: input.product,
       linkedVideoUrl: input.hasVideo ? existing?.linkedVideoUrl ?? 'https://example.com/listing-video.mp4' : undefined,
       isFeatured: existing?.isFeatured ?? false,
       publishedAt: input.status === 'active' ? existing?.publishedAt ?? new Date().toISOString() : undefined,
@@ -105,7 +108,7 @@ export const ListingRepository = {
     // merge: true keeps fields that are simply absent, so anything the seller
     // removed (all options, the availability window…) is deleted explicitly.
     const document: Record<string, unknown> = { ...toFirestoreListingDoc(listing, searchTokens) };
-    for (const key of ['food', 'options', 'availability'] as const) {
+    for (const key of ['food', 'options', 'availability', 'product'] as const) {
       if (listing[key] === undefined && existing?.[key] !== undefined) document[key] = deleteField();
     }
     await setDoc(ref, document, { merge: true });
