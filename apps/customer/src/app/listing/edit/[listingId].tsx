@@ -288,7 +288,7 @@ export default function ListingEditorScreen() {
 
         {needsFood ? <FoodDeclarationEditor value={food} onChange={setFood} /> : null}
 
-        {type === 'product' ? <ProductDetailsEditor value={product} onChange={setProduct} priceCents={Number(amount) || 0} /> : null}
+        {type === 'product' ? <ProductDetailsEditor value={product} onChange={setProduct} priceCents={Number(amount) || 0} title={title} /> : null}
 
         {type === 'meal' ? (
           <>

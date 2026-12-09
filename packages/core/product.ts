@@ -17,6 +17,7 @@
 // - Textiles (Reg. 1007/2011): fibre composition in percent.
 // - Alcohol (JuSchG § 9): 16+ for beer and wine, 18+ for spirits.
 
+import type { IngredientKey } from './culinary/ingredients';
 import type { SelectedOption } from './culinary/options';
 
 export type ProductLocale = 'en' | 'fr' | 'de';
@@ -275,6 +276,8 @@ export type MinimumAge = 16 | 18;
 export interface ProductDetails {
   kind: ProductKind;
   brand?: string;
+  /** Recipe ingredients this product supplies (palm oil, gari…), for "buy the ingredients of a dish". */
+  ingredientKeys?: IngredientKey[];
   /** Net quantity of the product, when it has no variants. */
   netQuantity?: NetQuantity;
   /** Name of the variant choice shown to buyers ("Weight", "Size"…). */

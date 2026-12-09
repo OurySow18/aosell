@@ -43,7 +43,7 @@ import { demoCondiments, demoDishes, demoListings, demoPosts, demoSellers } from
 import { translate } from '@/lib/i18n';
 import { isSellerPublic } from '@/lib/seller-types';
 import { getNextStatuses } from '@/lib/utils/order';
-import { cartLineKey, computeCartTotals, resolveAddToCart, resolvePromoCode } from '@/lib/cart';
+import { cartLineKey, computeCartTotals, resolveAddManyToCart, resolveAddToCart, resolvePromoCode, type AddToCartDecision } from '@/lib/cart';
 import { resolveCondimentEntries } from '@/lib/condiments';
 import { slugifyDishName } from '@/lib/dishes';
 import { searchListings as filterListings, type ListingSearchFilters } from '@/lib/search';
@@ -169,6 +169,8 @@ type AosellContextValue = {
   editPost: (postId: string, input: { caption: string; linkTarget?: PostLinkTarget }) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
   addToCart: (listingId: string, forceReplace?: boolean, selectedOptions?: SelectedOption[]) => Promise<AddToCartResult>;
+  /** Several lines from one shop in one go (ingredients of a dish). */
+  addManyToCart: (entries: { listingId: string; selectedOptions?: SelectedOption[] }[], forceReplace?: boolean) => Promise<AddToCartResult>;
   /** `lineKey` from cartLineKey(item): the same listing with other options is another line. */
   updateCartQuantity: (lineKey: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -699,14 +701,16 @@ export function AosellProvider({ children }: { children: ReactNode }) {
 
     const listing = getListingById(listingId);
     const decision = resolveAddToCart({ cart, listing, forceReplace, selectedOptions });
+    return applyCartDecision(decision, forceReplace);
+  }
 
-    if (decision.kind === 'not-found') {
+  async function applyCartDecision(decision: AddToCartDecision, forceReplace: boolean): Promise<AddToCartResult> {
+    if (!currentUser || decision.kind === 'not-found') {
       return { ok: false, requiresReplace: false };
     }
     if (decision.kind === 'requires-replace') {
       return { ok: false, requiresReplace: true };
     }
-
     const nextCart = computeCartTotals(decision.items, decision.sellerId, {
       buyerUserId: currentUser.id,
       createdAt: cart?.createdAt ?? new Date().toISOString(),
@@ -716,6 +720,22 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     await CartRepository.save(nextCart);
     setCart(nextCart);
     return { ok: true, requiresReplace: false };
+  }
+
+  async function addManyToCart(entries: { listingId: string; selectedOptions?: SelectedOption[] }[], forceReplace = false): Promise<AddToCartResult> {
+    if (!currentUser) {
+      return { ok: false, requiresReplace: false, requiresAuth: true };
+    }
+    const resolved = entries.map((entry) => ({ listing: getListingById(entry.listingId), selectedOptions: entry.selectedOptions }));
+    if (!resolved.length || resolved.some((entry) => !entry.listing)) {
+      return { ok: false, requiresReplace: false };
+    }
+    const decision = resolveAddManyToCart({
+      cart,
+      entries: resolved.map((entry) => ({ listing: entry.listing!, selectedOptions: entry.selectedOptions })),
+      forceReplace,
+    });
+    return applyCartDecision(decision, forceReplace);
   }
 
   async function updateCartQuantity(lineKey: string, quantity: number) {
@@ -934,6 +954,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         editPost,
         deletePost,
         addToCart,
+        addManyToCart,
         updateCartQuantity,
         clearCart,
         applyPromoCode,

@@ -110,3 +110,28 @@ export function resolveAddToCart(params: {
     sellerId: listing.sellerId,
   };
 }
+
+/**
+ * Adds several lines from one shop at once (e.g. the ingredients of a dish).
+ * Same "one shop per order" rule as resolveAddToCart.
+ */
+export function resolveAddManyToCart(params: {
+  cart: Cart | null;
+  entries: { listing: Listing; selectedOptions?: SelectedOption[] }[];
+  forceReplace: boolean;
+}): AddToCartDecision {
+  const { cart, entries, forceReplace } = params;
+  const sellerId = entries[0]?.listing.sellerId;
+  if (!sellerId || entries.some((entry) => entry.listing.sellerId !== sellerId)) {
+    return { kind: 'not-found' };
+  }
+  const sameSeller = cart?.sellerId === sellerId;
+  if (cart && !sameSeller && !forceReplace) {
+    return { kind: 'requires-replace' };
+  }
+  const items = entries.reduce(
+    (current, entry) => addOrIncrementItem(current, entry.listing, entry.selectedOptions ?? []),
+    cart && sameSeller ? cart.items : []
+  );
+  return { kind: 'add', items, sellerId };
+}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -26,7 +27,8 @@ import {
   type QuantityUnit,
   type TextileInfo,
 } from '@aosell/core/product';
-import { CheckRow, Chip, ChipRow, DecimalField, FormCard, FormGroup, NumberField, TextField, formStyles } from '@/components/food/form-controls';
+import { ingredientInfo, searchIngredients } from '@aosell/core/culinary';
+import { CheckRow, Chip, ChipRow, DecimalField, FormCard, FormGroup, NumberField, RemovableChip, TextField, formStyles } from '@/components/food/form-controls';
 import { AppButton } from '@/components/ui/app-button';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -37,6 +39,8 @@ const AGE_CHOICES: readonly (MinimumAge | undefined)[] = [undefined, 16, 18];
 
 type Props = {
   value: ProductDetails;
+  /** Listing title, to suggest the matching recipe ingredients. */
+  title: string;
   onChange: (next: ProductDetails) => void;
   /** Listing price, for the unit-price preview of a product without variants. */
   priceCents: number;
@@ -47,11 +51,21 @@ type Props = {
  * cosmetics (INCI, EU responsible person), textiles (fibre composition),
  * plus variants and the unit price (PAngV).
  */
-export function ProductDetailsEditor({ value, onChange, priceCents }: Props) {
+export function ProductDetailsEditor({ value, onChange, priceCents, title }: Props) {
   const theme = useAppTheme();
   const { t } = useLocale();
   const locale = getI18nLocale();
   const issues = validateProductDetails(value);
+  const [ingredientQuery, setIngredientQuery] = useState('');
+  const linked = value.ingredientKeys ?? [];
+  // Suggestions: what was typed, else words of the title (e.g. "Huile de palme 1 l" → palm oil).
+  const ingredientSuggestions = (
+    ingredientQuery.trim()
+      ? searchIngredients(ingredientQuery, 8)
+      : Array.from(new Set(title.split(/\s+/).filter((word) => word.length >= 4).flatMap((word) => searchIngredients(word, 3))))
+  )
+    .filter((key) => !linked.includes(key))
+    .slice(0, 8);
 
   const update = (patch: Partial<ProductDetails>) => onChange({ ...value, ...patch });
   const updateFood = (patch: Partial<PackagedFoodInfo>) =>
@@ -125,6 +139,32 @@ export function ProductDetailsEditor({ value, onChange, priceCents }: Props) {
 
       {value.kind === 'food' ? (
         <>
+          <FormGroup title={t('product.ingredientLink')} hint={t('product.ingredientLinkHint')}>
+            <ChipRow>
+              {linked.map((key) => (
+                <RemovableChip
+                  key={key}
+                  label={ingredientInfo(key).label[locale]}
+                  removeLabel={t('food.remove', { item: ingredientInfo(key).label[locale] })}
+                  onRemove={() => update({ ingredientKeys: linked.filter((entry) => entry !== key) })}
+                />
+              ))}
+            </ChipRow>
+            <TextField value={ingredientQuery} onChangeText={setIngredientQuery} placeholder={t('food.ingredientSearchPlaceholder')} />
+            <ChipRow>
+              {ingredientSuggestions.map((key) => (
+                <Chip
+                  key={key}
+                  label={`+ ${ingredientInfo(key).label[locale]}`}
+                  on={false}
+                  onPress={() => {
+                    setIngredientQuery('');
+                    update({ ingredientKeys: [...linked, key] });
+                  }}
+                />
+              ))}
+            </ChipRow>
+          </FormGroup>
           <TextField
             label={t('product.legalName')}
             value={food?.legalName ?? ''}

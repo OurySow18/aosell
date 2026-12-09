@@ -19,6 +19,7 @@ import {
   type OptionSelection,
   type SelectionIssue,
 } from '@aosell/core/culinary';
+import { dishIngredients } from '@aosell/core/ingredient-basket';
 import { variantAsSelectedOption } from '@aosell/core/product';
 import { FoodFactsPanel } from '@/components/food/food-facts-panel';
 import { ProductFactsPanel, VariantPicker } from '@/components/shop/product-facts-panel';
@@ -213,6 +214,17 @@ export default function ListingDetailScreen() {
             showPreferencesLink={Boolean(currentUser) && !dietaryPreferences}
             optionAllergens={possibleOptionAllergens(optionGroups)}
           />
+        ) : null}
+
+        {listing.type === 'meal' && dishIngredients(listing.food).length ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push(`/ingredients/${listing.id}`)}
+            style={[styles.secondaryButton, { borderColor: theme.colors.text, borderRadius: theme.radii.md }]}>
+            <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              {t('ingredients.buyIngredients')}
+            </Text>
+          </Pressable>
         ) : null}
 
         {product ? <ProductFactsPanel details={product} variant={selectedVariant} /> : null}

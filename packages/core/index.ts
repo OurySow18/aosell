@@ -7,6 +7,7 @@ export * from './culinary';
 export * from './business';
 export * from './product';
 export * from './shop';
+export * from './ingredient-basket';
 export * from './i18n';
 export * from './lib/firebase/config';
 export * from './lib/firebase/listener-errors';
