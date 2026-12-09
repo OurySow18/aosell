@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Circle, Path, Rect, Svg } from 'react-native-svg';
 
-import { useSellerWorkspace, type SellerTheme } from './context';
+import { useSellerUi, type SellerTheme } from './context';
 
 export const fonts = {
   heading: 'Poppins_700Bold',
@@ -98,7 +98,7 @@ export function toneColors(theme: SellerTheme, tone: Tone) {
 }
 
 export function Badge({ label, tone }: { label: string; tone: Tone }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   const colors = toneColors(theme, tone);
   return (
     <View style={[styles.badge, { backgroundColor: colors.bg }]}>
@@ -110,12 +110,12 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, style]}>{children}</View>;
 }
 
 export function Title({ children, size = 22 }: { children: ReactNode; size?: number }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return (
     <Text accessibilityRole="header" style={{ color: theme.colors.text, fontFamily: fonts.heading, fontSize: size, lineHeight: Math.round(size * 1.3) }}>
       {children}
@@ -124,7 +124,7 @@ export function Title({ children, size = 22 }: { children: ReactNode; size?: num
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return (
     <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.colors.text }]}>
       {children}
@@ -133,7 +133,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 }
 
 export function Muted({ children, style }: { children: ReactNode; style?: StyleProp<any> }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return <Text style={[styles.muted, { color: theme.colors.textMuted }, style]}>{children}</Text>;
 }
 
@@ -152,7 +152,7 @@ export function Button({
   busy?: boolean;
   flex?: number;
 }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   const look = {
     primary: { bg: theme.colors.accent, fg: theme.colors.onAccent, border: theme.colors.accent },
     secondary: { bg: theme.colors.surface, fg: theme.colors.text, border: theme.colors.borderStrong },
@@ -176,7 +176,7 @@ export function Button({
 }
 
 export function Chip({ label, selected, onPress, count }: { label: string; selected: boolean; onPress: () => void; count?: number }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return (
     <Pressable
       accessibilityRole="button"
@@ -195,7 +195,7 @@ export function Chip({ label, selected, onPress, count }: { label: string; selec
 }
 
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return (
     <Switch
       accessibilityLabel={label}
@@ -209,7 +209,7 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
 }
 
 export function ScreenMessage({ title, body, action }: { title: string; body?: string; action?: { label: string; onPress: () => void } }) {
-  const { theme } = useSellerWorkspace();
+  const { theme } = useSellerUi();
   return (
     <View style={styles.message}>
       <Icon name="lock" size={28} color={theme.colors.textMuted} />

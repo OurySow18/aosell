@@ -21,12 +21,6 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       invalidEmail: 'Entrez une adresse e-mail valide.',
       sameAccount: 'Utilisez le même compte que dans l’app AoSell.',
     },
-    noSeller: {
-      title: 'Ce compte ne vend pas encore',
-      body: 'Créez votre boutique depuis l’app AoSell, puis revenez ici avec le même compte.',
-      autoUpdate: 'Votre boutique apparaîtra ici automatiquement dès qu’elle sera créée, sans avoir à vous reconnecter.',
-      signedInAs: 'Connecté avec {email}',
-    },
     account: {
       signOut: 'Se déconnecter',
     },
@@ -51,12 +45,6 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       invalidEmail: 'Enter a valid email address.',
       sameAccount: 'Use the same account as in the AoSell app.',
     },
-    noSeller: {
-      title: 'This account does not sell yet',
-      body: 'Create your shop in the AoSell app, then come back here with the same account.',
-      autoUpdate: 'Your shop will show up here automatically as soon as it is created, no need to sign in again.',
-      signedInAs: 'Signed in as {email}',
-    },
     account: {
       signOut: 'Sign out',
     },
@@ -80,12 +68,6 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       socialError: 'Anmeldung abgebrochen oder abgelehnt.',
       invalidEmail: 'Geben Sie eine gültige E-Mail-Adresse ein.',
       sameAccount: 'Verwenden Sie dasselbe Konto wie in der AoSell-App.',
-    },
-    noSeller: {
-      title: 'Dieses Konto verkauft noch nicht',
-      body: 'Erstellen Sie Ihren Shop in der AoSell-App und kommen Sie dann mit demselben Konto zurück.',
-      autoUpdate: 'Ihr Shop erscheint hier automatisch, sobald er erstellt ist – ohne erneute Anmeldung.',
-      signedInAs: 'Angemeldet als {email}',
     },
     account: {
       signOut: 'Abmelden',

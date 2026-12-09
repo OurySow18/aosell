@@ -3,8 +3,19 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CatalogueScreen, LiveOrdersScreen, SalesScreen, SellerNav, ShopSetupScreen, fonts, useIsWide, type SellerSection } from '@aosell/seller';
-import { isSellerPublic } from '@aosell/core';
+import {
+  CatalogueScreen,
+  CreateShopScreen,
+  LiveOrdersScreen,
+  SalesScreen,
+  SellerNav,
+  SellerUiProvider,
+  ShopSetupScreen,
+  fonts,
+  useIsWide,
+  type SellerSection,
+} from '@aosell/seller';
+import { SellerWorkspaceRepository, isSellerPublic, type AppUser } from '@aosell/core';
 
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { SellerAppWorkspace } from '@/components/seller-app-workspace';
@@ -20,6 +31,7 @@ export default function SellerHome() {
   const theme = useAppTheme();
   const { isLoading, currentUser, sellerProfile, sellerLoaded } = useSellerAuth();
   const params = useLocalSearchParams<{ section?: string }>();
+  const [creatingShop, setCreatingShop] = useState(false);
 
   if (isLoading || (currentUser && !sellerLoaded)) {
     return (
@@ -29,7 +41,9 @@ export default function SellerHome() {
     );
   }
   if (!currentUser) return <SignIn theme={theme} />;
-  if (!sellerProfile) return <NoSeller theme={theme} email={currentUser.email} />;
+  if (!sellerProfile || creatingShop) {
+    return <CreateShop theme={theme} user={currentUser} onSubmitting={setCreatingShop} onFinish={() => setCreatingShop(false)} />;
+  }
 
   const requested = SECTIONS.find((section) => section === params.section);
   const active: SellerSection = requested ?? (isSellerPublic(sellerProfile) ? 'orders' : 'shop');
@@ -81,26 +95,29 @@ function NarrowAccountBar({ theme }: { theme: AppTheme }) {
   );
 }
 
-function NoSeller({ theme, email }: { theme: AppTheme; email: string }) {
-  const { t } = useLocale();
+/** An account without a seller profile creates its shop here (same rules as "Become a seller" in the customer app). */
+function CreateShop({ theme, user, onSubmitting, onFinish }: { theme: AppTheme; user: AppUser; onSubmitting: (busy: boolean) => void; onFinish: () => void }) {
+  const { locale } = useLocale();
   const { signOut } = useSellerAuth();
   return (
-    <SafeAreaView style={[styles.center, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.narrowBox}>
-        <View style={styles.langRow}>
-          <LanguageSwitcher theme={theme} />
-        </View>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.text }]}>
-          {t('noSeller.title')}
-        </Text>
-        <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('noSeller.body')}</Text>
-        <Text style={[styles.body, { color: theme.colors.text }]}>{t('noSeller.autoUpdate')}</Text>
-        <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('noSeller.signedInAs', { email })}</Text>
-        <Pressable accessibilityRole="button" onPress={() => void signOut()} style={[styles.secondary, { borderColor: theme.colors.borderStrong }]}>
-          <Text style={[styles.secondaryText, { color: theme.colors.text }]}>{t('account.signOut')}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+    <SellerUiProvider theme={theme} locale={locale}>
+      <CreateShopScreen
+        email={user.email}
+        languageSwitcher={(onDark) => <LanguageSwitcher theme={theme} onDark={onDark} />}
+        onSignOut={() => void signOut()}
+        onSubmit={async (application) => {
+          // Keep this screen up when the new profile arrives, so "application sent" stays visible.
+          onSubmitting(true);
+          try {
+            await SellerWorkspaceRepository.createSeller({ id: user.id, email: user.email }, application);
+          } catch (error) {
+            onSubmitting(false);
+            throw error;
+          }
+        }}
+        onFinish={onFinish}
+      />
+    </SellerUiProvider>
   );
 }
 
@@ -228,7 +245,6 @@ const styles = StyleSheet.create({
   signInScroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   langRow: { alignItems: 'flex-end' },
   brand: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 36 },
-  title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26 },
   body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
   label: { fontFamily: fonts.semi, fontSize: 14, lineHeight: 20, marginTop: 6 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 16 },

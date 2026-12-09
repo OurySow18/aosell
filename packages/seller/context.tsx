@@ -46,6 +46,22 @@ type Workspace = {
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
+type SellerUi = { theme: SellerTheme; locale: SellerLocale; t: Translate };
+
+const UiContext = createContext<SellerUi | null>(null);
+
+/** Theme and language only: enough for screens shown before a seller profile exists. */
+export function SellerUiProvider({ theme, locale, children }: { theme: SellerTheme; locale: SellerLocale; children: ReactNode }) {
+  const value = useMemo(() => ({ theme, locale, t: createTranslate(locale) }), [theme, locale]);
+  return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
+}
+
+export function useSellerUi() {
+  const value = useContext(UiContext);
+  if (!value) throw new Error('useSellerUi must be used within SellerUiProvider or SellerWorkspaceProvider');
+  return value;
+}
+
 export function SellerWorkspaceProvider({
   userId,
   seller,
@@ -109,7 +125,11 @@ export function SellerWorkspaceProvider({
     };
   }, [userId, seller, orders, listings, compliance, ordersLoaded, listingsLoaded, locale, theme, links]);
 
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return (
+    <SellerUiProvider theme={theme} locale={locale}>
+      <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
+    </SellerUiProvider>
+  );
 }
 
 export function useSellerWorkspace() {

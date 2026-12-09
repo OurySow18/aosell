@@ -9,6 +9,7 @@ export * from './product';
 export * from './shop';
 export * from './ingredient-basket';
 export * from './seller-orders';
+export * from './seller-onboarding';
 export * from './i18n';
 export * from './lib/firebase/config';
 export * from './lib/firebase/listener-errors';

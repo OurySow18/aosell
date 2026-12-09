@@ -1,10 +1,11 @@
-import { Timestamp, collection, doc, onSnapshot, orderBy, query, updateDoc, where } from 'firebase/firestore';
+import { Timestamp, collection, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import { COMPLIANCE_DOCUMENT_TYPES, type ComplianceDocument } from '../culinary';
 import { db } from '../lib/firebase/config';
 import { logFirestoreListenerError } from '../lib/firebase/listener-errors';
 import { createTimestamp, fromFirestoreOrderDoc, fromFirestoreSellerProfileDoc } from '../lib/firebase/mappers';
 import { SellerActionError, canListingGoLive, sellerOrderChange, type SellerOrderAction } from '../seller-orders';
+import { sellerProfileFromApplication, validateShopApplication, type ShopApplication } from '../seller-onboarding';
 import type { FirestoreOrderDoc, FirestoreSellerProfileDoc } from '../firestore_types';
 import type { Listing, Order, SellerProfile } from '../types';
 
@@ -115,6 +116,20 @@ export const SellerWorkspaceRepository = {
     if (change.estimatedReadyAt) update.estimatedReadyAt = Timestamp.fromDate(new Date(change.estimatedReadyAt));
     if (change.readyAt) update.readyAt = Timestamp.fromDate(new Date(change.readyAt));
     await updateDoc(doc(db, 'orders', order.id), update);
+  },
+
+  /** Creates the account's seller profile (one per account; rules fix the verification status). */
+  async createSeller(owner: { id: string; email: string }, input: ShopApplication): Promise<SellerProfile> {
+    if (validateShopApplication(input).length) throw new SellerActionError('Invalid shop application.');
+    const ref = doc(collection(db, 'seller_profiles'));
+    const profile = sellerProfileFromApplication(input, owner, ref.id);
+    const { id: _id, followerCount: _followers, createdAt, updatedAt, ...fields } = profile;
+    await setDoc(ref, {
+      ...fields,
+      createdAt: Timestamp.fromDate(new Date(createdAt)),
+      updatedAt: Timestamp.fromDate(new Date(updatedAt)),
+    });
+    return profile;
   },
 
   async setOpen(sellerId: string, isOpen: boolean) {
