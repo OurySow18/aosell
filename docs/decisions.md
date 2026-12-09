@@ -25,6 +25,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | « Prête » = `preparing` + `readyAt`, pas un nouveau statut |
 | Déc. 2026 | Un compte sans boutique crée sa boutique directement dans l'app vendeurs, en 3 étapes |
 | Déc. 2026 | Chaque article a un code public de 6 caractères (`DGT8MH`), attribué par le serveur, utilisable dans les publications, la recherche et les liens ; valable pour les plats et les produits |
+| Déc. 2026 | Sécurité : un livreur ne peut plus se déclarer vérifié ; profils livreurs (téléphone, position) lisibles seulement par le livreur et les admins ; vendeurs et livreurs ne peuvent plus marquer une commande payée ou remboursée |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 
@@ -32,10 +33,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 
 | Sujet | Risque | Piste |
 | --- | --- | --- |
-| Un livreur peut créer ou modifier son profil avec `verificationStatus: 'verified'` | Un livreur non contrôlé peut recevoir des courses | Imposer `unverified` / `pending` à la création et interdire au livreur de changer son statut, comme pour les vendeurs |
-| Profils livreurs lisibles par tout le monde (dont le téléphone) | Données personnelles exposées | Déplacer le téléphone dans une sous-collection privée, ou restreindre la lecture |
 | Total de commande calculé par l'app client | Un client modifié pourrait payer moins que le prix des articles | Recalculer le total côté serveur dans `createPaymentIntent` à partir des prix des articles |
-| Le vendeur peut passer une commande de `pending_payment` à `paid` | Une commande non payée peut être traitée comme payée | Réserver `paid` au webhook Stripe dans les règles |
 | Un compte peut créer plusieurs profils vendeurs | Les apps n'en montrent qu'un ; données en double | Bloquer côté serveur (document réservé par compte) ou l'accepter |
 | Notifications de commande en anglais seulement | Les clients francophones et germanophones reçoivent de l'anglais | Traduire selon la langue du compte |
 | Éditeurs absents de l'app vendeurs | Le vendeur doit passer par l'app client pour modifier ses fiches | Étape 2 prévue |

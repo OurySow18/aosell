@@ -262,6 +262,14 @@ service cloud.firestore {
       );
     }
 
+    // Sellers and couriers move an order forward but never mark it paid or
+    // refunded: 'paid' comes only from the Stripe webhook and 'refunded' only
+    // from refundCanceledOrder (both Cloud Functions, which bypass rules).
+    function isStaffOrderTransition(oldStatus, newStatus) {
+      return isValidOrderStatusTransition(oldStatus, newStatus)
+        && (newStatus == oldStatus || !(newStatus in ['pending_payment', 'paid', 'refunded']));
+    }
+
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId)
@@ -395,8 +403,12 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Couriers' phone number and position are personal data: only the courier
+    // and admins read the profile (Cloud Functions and rule lookups bypass
+    // this). Nobody verifies themselves: a new courier starts unverified or
+    // pending, and only an admin changes the status.
     match /courier_profiles/{courierId} {
-      allow read: if true;
+      allow read: if isSignedIn() && (resource.data.ownerUserId == request.auth.uid || isAdmin());
       allow create: if isSignedIn()
         && request.resource.data.ownerUserId == request.auth.uid
         && request.resource.data.displayName is string
@@ -404,13 +416,21 @@ service cloud.firestore {
         && request.resource.data.countryCode is string
         && request.resource.data.city is string
         && request.resource.data.availability in ['available', 'offline', 'on_delivery']
-        && request.resource.data.verificationStatus in ['unverified', 'pending', 'verified', 'rejected']
+        && request.resource.data.verificationStatus in ['unverified', 'pending']
+        && request.resource.data.get('totalEarnedCents', 0) == 0
         && isValidTimestamp(request.resource.data.createdAt)
         && isValidTimestamp(request.resource.data.updatedAt);
       // totalEarnedCents is only ever written by the assignment Cloud
       // Function (Admin SDK bypasses rules), same guard as followerCount above.
-      allow update: if (isCourierOwnerByCourierId(courierId) || isAdmin())
-        && request.resource.data.get('totalEarnedCents', 0) == resource.data.get('totalEarnedCents', 0);
+      allow update: if request.resource.data.get('totalEarnedCents', 0) == resource.data.get('totalEarnedCents', 0)
+        && (
+          isAdmin()
+          || (
+            isCourierOwnerByCourierId(courierId)
+            && request.resource.data.verificationStatus == resource.data.verificationStatus
+            && request.resource.data.ownerUserId == resource.data.ownerUserId
+          )
+        );
       allow delete: if isAdmin();
     }
 
@@ -515,7 +535,7 @@ service cloud.firestore {
           && request.resource.data.subtotalAmountCents == resource.data.subtotalAmountCents
           && request.resource.data.totalAmountCents == resource.data.totalAmountCents
           && (
-            isValidOrderStatusTransition(resource.data.status, request.resource.data.status)
+            isStaffOrderTransition(resource.data.status, request.resource.data.status)
             // Marking an order ready keeps it 'preparing' (see sellerOrderChange
             // in packages/core/seller-orders.ts): only readyAt may change.
             || (
@@ -537,7 +557,7 @@ service cloud.firestore {
           && request.resource.data.courierId == resource.data.courierId
           && (
             request.resource.data.status == resource.data.status
-            || isValidOrderStatusTransition(resource.data.status, request.resource.data.status)
+            || isStaffOrderTransition(resource.data.status, request.resource.data.status)
           )
         )
         || isAdmin()
