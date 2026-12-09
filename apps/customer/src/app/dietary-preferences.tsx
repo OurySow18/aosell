@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -13,6 +13,7 @@ import {
   type DietTag,
   type SpiceLevel,
 } from '@aosell/core/culinary';
+import { Chip, FormCard } from '@/components/food/form-controls';
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -23,7 +24,6 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { useAosell } from '@/providers/aosell-provider';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
 
 function toggle<T>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item];
@@ -80,7 +80,7 @@ export default function DietaryPreferencesScreen() {
         <Text style={[styles.small, { color: theme.colors.text }]}>{t('dietary.privacy')}</Text>
       </View>
 
-      <Section title={t('dietary.allergiesTitle')} hint={t('dietary.allergiesHint')} theme={theme}>
+      <FormCard title={t('dietary.allergiesTitle')} hint={t('dietary.allergiesHint')}>
         <View style={styles.list}>
           {ALLERGENS.map((allergen) => {
             const on = avoid.includes(allergen);
@@ -117,24 +117,24 @@ export default function DietaryPreferencesScreen() {
             );
           })}
         </View>
-      </Section>
+      </FormCard>
 
-      <Section title={t('dietary.dietsTitle')} theme={theme}>
+      <FormCard title={t('dietary.dietsTitle')}>
         <View style={styles.wrap}>
           {DIET_TAGS.map((diet) => (
-            <Chip key={diet} label={DIET_LABELS[diet][locale]} on={diets.includes(diet)} onPress={() => setDiets((current) => toggle(current, diet))} theme={theme} />
+            <Chip key={diet} label={DIET_LABELS[diet][locale]} on={diets.includes(diet)} onPress={() => setDiets((current) => toggle(current, diet))} />
           ))}
         </View>
-      </Section>
+      </FormCard>
 
-      <Section title={t('dietary.spiceTitle')} hint={t('dietary.spiceHint')} theme={theme}>
+      <FormCard title={t('dietary.spiceTitle')} hint={t('dietary.spiceHint')}>
         <View accessibilityRole="radiogroup" style={styles.wrap}>
-          <Chip label={t('dietary.noSpiceLimit')} on={maxSpice === undefined} onPress={() => setMaxSpice(undefined)} theme={theme} />
+          <Chip label={t('dietary.noSpiceLimit')} on={maxSpice === undefined} onPress={() => setMaxSpice(undefined)} />
           {SPICE_LEVELS.map((level) => (
-            <Chip key={level} label={`${'🌶'.repeat(level) || '○'} ${SPICE_LABELS[level][locale]}`} on={maxSpice === level} onPress={() => setMaxSpice(level)} theme={theme} />
+            <Chip key={level} label={`${'🌶'.repeat(level) || '○'} ${SPICE_LABELS[level][locale]}`} on={maxSpice === level} onPress={() => setMaxSpice(level)} />
           ))}
         </View>
-      </Section>
+      </FormCard>
 
       <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('dietary.disclaimer')}</Text>
 
@@ -156,35 +156,6 @@ export default function DietaryPreferencesScreen() {
         <AppButton disabled={isSaving} fullWidth variant="ghost" label={t('dietary.deleteAll')} onPress={() => void persist(null)} />
       ) : null}
     </AppScreen>
-  );
-}
-
-function Section({ title, hint, theme, children }: { title: string; hint?: string; theme: AppTheme; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{title}</Text>
-      {hint ? <Text style={[styles.small, { color: theme.colors.textMuted }]}>{hint}</Text> : null}
-      {children}
-    </View>
-  );
-}
-
-function Chip({ label, on, onPress, theme }: { label: string; on: boolean; onPress: () => void; theme: AppTheme }) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          borderRadius: theme.radii.pill,
-          borderColor: on ? theme.colors.accent : theme.colors.border,
-          backgroundColor: on ? theme.colors.accentTint : theme.colors.surface,
-        },
-      ]}>
-      <Text style={[styles.body, { color: theme.colors.text, fontFamily: on ? theme.typography.label.fontFamily : theme.typography.body.fontFamily }]}>{label}</Text>
-    </Pressable>
   );
 }
 

@@ -1,22 +1,25 @@
 import {
+  ComplianceAdminRepository,
   SELLER_TYPE_ORDER,
   SellerRepository,
   categoryOptions,
   initialVerificationStatus,
   sellerReviewGroup,
 } from '@aosell/core';
-import type { SellerProfile, SellerType } from '@aosell/core';
+import type { ComplianceDocument, SellerProfile, SellerType } from '@aosell/core';
 import { Redirect } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AdminScreen } from '@/components/admin-screen';
+import { ComplianceReview } from '@/components/compliance-review';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
 import { useAdminAuth } from '@/providers/admin-auth';
 import type { AppTheme } from '@/hooks/use-theme';
 
-type Tab = 'pending' | 'active' | 'rejected';
+type Tab = 'pending' | 'active' | 'rejected' | 'documents';
+type SellerTab = Exclude<Tab, 'documents'>;
 
 function Tabs({
   tab,
@@ -33,7 +36,7 @@ function Tabs({
 }) {
   return (
     <View style={[styles.tabs, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radii.md }]}>
-      {(['pending', 'active', 'rejected'] as Tab[]).map((t) => (
+      {(['pending', 'active', 'rejected', 'documents'] as Tab[]).map((t) => (
         <Text
           key={t}
           onPress={() => setTab(t)}
@@ -56,17 +59,26 @@ export default function SellersScreen() {
   const [sellers, setSellers] = useState<SellerProfile[]>([]);
   const [tab, setTab] = useState<Tab>('pending');
   const [typeFilter, setTypeFilter] = useState<SellerType | 'all'>('all');
+  const [documents, setDocuments] = useState<ComplianceDocument[]>([]);
+  const [pendingOnly, setPendingOnly] = useState(true);
 
   useEffect(() => {
     if (status !== 'admin') return;
     return SellerRepository.subscribeAll(setSellers);
   }, [status]);
 
+  useEffect(() => {
+    if (status !== 'admin') return;
+    return ComplianceAdminRepository.subscribeAll(setDocuments);
+  }, [status]);
+
+  const documentsToReview = documents.filter((document) => document.status === 'submitted').length;
+
   // Filing rules come from @aosell/core: only restaurants and shops are
   // reviewed, home cooks are live unless rejected.
   const grouped = useMemo(() => {
     const visible = typeFilter === 'all' ? sellers : sellers.filter((s) => s.type === typeFilter);
-    const groups: Record<Tab, SellerProfile[]> = { pending: [], active: [], rejected: [] };
+    const groups: Record<SellerTab, SellerProfile[]> = { pending: [], active: [], rejected: [] };
     visible.forEach((seller) => groups[sellerReviewGroup(seller)].push(seller));
     return groups;
   }, [sellers, typeFilter]);
@@ -78,8 +90,8 @@ export default function SellersScreen() {
   return (
     <AdminScreen subtitle={t('sellers.subtitle')} title={t('sellers.title', { count: sellers.length })}>
       <Tabs
-        counts={{ pending: grouped.pending.length, active: grouped.active.length, rejected: grouped.rejected.length }}
-        labels={{ pending: t('sellers.tabPending'), active: t('sellers.tabActive'), rejected: t('sellers.tabRejected') }}
+        counts={{ pending: grouped.pending.length, active: grouped.active.length, rejected: grouped.rejected.length, documents: documentsToReview }}
+        labels={{ pending: t('sellers.tabPending'), active: t('sellers.tabActive'), rejected: t('sellers.tabRejected'), documents: t('compliance.tab') }}
         setTab={setTab}
         tab={tab}
         theme={theme}
@@ -113,7 +125,32 @@ export default function SellersScreen() {
         <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('sellers.reviewHint')}</Text>
       ) : null}
 
-      {tab === 'pending' ? (
+      {tab === 'documents' ? (
+        <>
+          <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('compliance.hint')}</Text>
+          <Text
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: pendingOnly }}
+            onPress={() => setPendingOnly((value) => !value)}
+            style={[
+              styles.filterChip,
+              {
+                alignSelf: 'flex-start',
+                borderRadius: theme.radii.pill,
+                borderColor: pendingOnly ? theme.colors.text : theme.colors.border,
+                backgroundColor: pendingOnly ? theme.colors.text : theme.colors.surface,
+                color: pendingOnly ? theme.colors.background : theme.colors.text,
+              },
+            ]}>
+            {t('compliance.pendingOnly')}
+          </Text>
+          <ComplianceReview
+            sellers={typeFilter === 'all' ? sellers : sellers.filter((seller) => seller.type === typeFilter)}
+            documents={documents}
+            pendingOnly={pendingOnly}
+          />
+        </>
+      ) : tab === 'pending' ? (
         <View style={styles.grid}>
           {grouped.pending.map((seller) => (
             <View

@@ -10,6 +10,7 @@ import {
   cuisineLabels,
   deriveFromIngredients,
   dishFacts,
+  emptyCookProfile,
   emptyFoodDetails,
   foodDetailsFromDish,
   foodFit,
@@ -18,6 +19,7 @@ import {
   referenceDish,
   searchDishes,
   stripUndefined,
+  validateCookProfile,
   validateFoodDetails,
 } from '@aosell/core/culinary';
 import { listingNeedsFoodDetails } from '@aosell/core/seller-types';
@@ -122,10 +124,10 @@ describe('foodFit', () => {
 
 describe('cook compliance', () => {
   const now = new Date('2026-12-09T12:00:00.000Z');
-  const verified = (type: 'tradeRegistration' | 'foodBusinessRegistration') => ({ type, status: 'verified' as const });
+  const verified = (type: 'tradeRegistration' | 'foodBusinessRegistration') => ({ type, sellerId: 'seller-1', status: 'verified' as const });
 
   it('requires trade registration, food business registration and the IfSG briefing for home cooks', () => {
-    const states = checkCompliance({ kitchenType: 'home', compliance: [] }, now).map((check) => check.state);
+    const states = checkCompliance({ kitchenType: 'home', documents: [] }, now).map((check) => check.state);
     expect(states).toEqual(['missing', 'missing', 'missing']);
   });
 
@@ -133,12 +135,23 @@ describe('cook compliance', () => {
     const compliance = [
       verified('tradeRegistration'),
       verified('foodBusinessRegistration'),
-      { type: 'infectionProtectionBriefing' as const, status: 'verified' as const, issuedAt: '2024-11-01T00:00:00.000Z' },
+      { type: 'infectionProtectionBriefing' as const, sellerId: 'seller-1', status: 'verified' as const, issuedAt: '2024-11-01T00:00:00.000Z' },
     ];
-    expect(isCookCompliant({ kitchenType: 'home', compliance }, now)).toBe(false);
+    expect(isCookCompliant({ kitchenType: 'home', documents: compliance }, now)).toBe(false);
 
     const refreshed = [...compliance.slice(0, 2), { ...compliance[2], refreshedAt: '2026-06-01T00:00:00.000Z' }];
-    expect(isCookCompliant({ kitchenType: 'home', compliance: refreshed }, now)).toBe(true);
+    expect(isCookCompliant({ kitchenType: 'home', documents: refreshed }, now)).toBe(true);
+  });
+
+  it('never counts a document under review as valid', () => {
+    const pending = [verified('tradeRegistration'), verified('foodBusinessRegistration'), { type: 'infectionProtectionBriefing' as const, sellerId: 'seller-1', status: 'submitted' as const, issuedAt: '2026-11-01T00:00:00.000Z' }];
+    expect(isCookCompliant({ kitchenType: 'home', documents: pending }, now)).toBe(false);
+  });
+
+  it('flags malformed opening hours', () => {
+    const cook = emptyCookProfile({ schedule: [{ day: 'mon', opensAt: '18:00', closesAt: '12:00' }] });
+    expect(validateCookProfile(cook)).toContain('invalidSlot');
+    expect(validateCookProfile(emptyCookProfile({ schedule: [{ day: 'mon', opensAt: '11:30', closesAt: '21:00' }] }))).toEqual([]);
   });
 
   it('accepts a first briefing only if it is at most three months old', () => {

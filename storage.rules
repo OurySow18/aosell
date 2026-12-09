@@ -71,6 +71,17 @@ service firebase.storage {
       allow delete: if (isSignedIn() && request.auth.uid == ownerUserId) || isAdmin();
     }
 
+    // Cook proof documents (scans/PDFs): personal data — the uploader and
+    // admins only, never public. Keyed by uid for the same reason as
+    // post-media above.
+    match /compliance/{ownerUserId}/{docType}/{fileName} {
+      allow read: if (isSignedIn() && request.auth.uid == ownerUserId) || isAdmin();
+      allow write: if isSignedIn() && request.auth.uid == ownerUserId
+        && request.resource.size < 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow delete: if (isSignedIn() && request.auth.uid == ownerUserId) || isAdmin();
+    }
+
     // Written only by the onPostVideoUploaded/onPostVideoTranscoded Cloud
     // Functions (Admin SDK bypasses these rules entirely) — no client write
     // rule needed here, just public read for playback.

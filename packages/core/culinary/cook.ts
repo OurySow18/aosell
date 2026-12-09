@@ -47,8 +47,6 @@ export interface Capacity {
 
 export interface Fulfilment {
   pickup: boolean;
-  /** Shown to buyers and couriers once an order is confirmed — never public. */
-  pickupInstructions?: string;
   deliveryRadiusKm?: number;
 }
 
@@ -119,19 +117,42 @@ export const COMPLIANCE_DOCUMENT_LABELS: Record<ComplianceDocumentType, Localize
   organicCertificate: { en: 'Organic certificate', fr: 'Certificat bio', de: 'Bio-Zertifikat' },
 };
 
+export const COMPLIANCE_DOCUMENT_TYPES: readonly ComplianceDocumentType[] = [
+  'tradeRegistration',
+  'foodBusinessRegistration',
+  'infectionProtectionBriefing',
+  'haccpConcept',
+  'hygieneTraining',
+  'liabilityInsurance',
+  'halalCertificate',
+  'organicCertificate',
+];
+
+/** Documents whose validity ends on a date the seller must give. */
+export const COMPLIANCE_EXPIRING_TYPES: readonly ComplianceDocumentType[] = ['liabilityInsurance', 'halalCertificate', 'organicCertificate'];
+
 export type ComplianceStatus = 'missing' | 'submitted' | 'verified' | 'expired' | 'rejected';
 
+/**
+ * One proof document, stored at seller_profiles/{sellerId}/compliance/{type}
+ * — readable by the owner and admins only, never on the public seller
+ * profile. The owner can only ever write status 'submitted'; verifying and
+ * rejecting are admin-only (firestore.rules).
+ */
 export interface ComplianceDocument {
   type: ComplianceDocumentType;
+  sellerId: string;
   status: ComplianceStatus;
   /** ISO date the document was issued (briefing date for § 43 IfSG). */
   issuedAt?: string;
   /** ISO date of the last refresher (§ 43 IfSG). */
   refreshedAt?: string;
   expiresAt?: string;
-  /** Storage path of the uploaded scan — admin-only. */
-  fileUrl?: string;
+  /** Storage path of the uploaded scan: compliance/{sellerId}/{type}/… */
+  filePath?: string;
+  fileName?: string;
   reference?: string;
+  submittedAt?: string;
   verifiedAt?: string;
   verifiedByUserId?: string;
   rejectionReason?: string;
@@ -159,7 +180,6 @@ export interface CookProfile {
   fulfilment: Fulfilment;
   catering?: CateringOffer;
   packaging?: PackagingType;
-  compliance: ComplianceDocument[];
 }
 
 export function emptyCookProfile(overrides: Partial<CookProfile> = {}): CookProfile {
@@ -177,7 +197,6 @@ export function emptyCookProfile(overrides: Partial<CookProfile> = {}): CookProf
     schedule: [],
     closedDates: [],
     fulfilment: { pickup: true },
-    compliance: [],
     ...overrides,
   };
 }
@@ -219,26 +238,29 @@ export function complianceDueDate(document: ComplianceDocument): string | undefi
   return document.expiresAt;
 }
 
+export type ComplianceInput = { kitchenType: KitchenType; documents: readonly ComplianceDocument[] };
+
+/** State of one document (required or not), at `now`. */
+export function complianceState(document: ComplianceDocument | undefined, now: Date = new Date()): ComplianceCheck['state'] {
+  if (!document || document.status === 'missing') return 'missing';
+  if (document.status === 'rejected') return 'rejected';
+  const dueAt = complianceDueDate(document);
+  if (document.status === 'expired' || (dueAt && new Date(dueAt).getTime() < now.getTime())) return 'expired';
+  if (document.status === 'submitted') return 'pendingReview';
+  if (dueAt && new Date(dueAt).getTime() - now.getTime() < COMPLIANCE_WARNING_DAYS * DAY_MS) return 'expiringSoon';
+  return 'ok';
+}
+
 /** State of each required document for this kitchen, at `now`. */
-export function checkCompliance(cook: Pick<CookProfile, 'kitchenType' | 'compliance'>, now: Date = new Date()): ComplianceCheck[] {
-  return REQUIRED_COMPLIANCE[cook.kitchenType].map((type) => {
-    const document = cook.compliance.find((entry) => entry.type === type);
-    if (!document || document.status === 'missing') return { type, state: 'missing' };
-    if (document.status === 'rejected') return { type, state: 'rejected' };
-    const dueAt = complianceDueDate(document);
-    if (document.status === 'expired' || (dueAt && new Date(dueAt).getTime() < now.getTime())) {
-      return { type, state: 'expired', dueAt };
-    }
-    if (document.status === 'submitted') return { type, state: 'pendingReview', dueAt };
-    if (dueAt && new Date(dueAt).getTime() - now.getTime() < COMPLIANCE_WARNING_DAYS * DAY_MS) {
-      return { type, state: 'expiringSoon', dueAt };
-    }
-    return { type, state: 'ok', dueAt };
+export function checkCompliance({ kitchenType, documents }: ComplianceInput, now: Date = new Date()): ComplianceCheck[] {
+  return REQUIRED_COMPLIANCE[kitchenType].map((type) => {
+    const document = documents.find((entry) => entry.type === type);
+    return { type, state: complianceState(document, now), dueAt: document ? complianceDueDate(document) : undefined };
   });
 }
 
-export function isCookCompliant(cook: Pick<CookProfile, 'kitchenType' | 'compliance'>, now: Date = new Date()) {
-  return checkCompliance(cook, now).every((check) => check.state === 'ok' || check.state === 'expiringSoon');
+export function isCookCompliant(input: ComplianceInput, now: Date = new Date()) {
+  return checkCompliance(input, now).every((check) => check.state === 'ok' || check.state === 'expiringSoon');
 }
 
 /** § 43 IfSG: is this briefing recent enough to *start* selling on `startDate`? */
@@ -254,4 +276,71 @@ export function isOpenAt(cook: Pick<CookProfile, 'schedule' | 'closedDates'>, da
   const day = WEEKDAYS[(date.getDay() + 6) % 7];
   const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   return cook.schedule.some((slot) => slot.day === day && slot.opensAt <= time && time < slot.closesAt);
+}
+
+export const COMPLIANCE_STATE_LABELS: Record<ComplianceCheck['state'], Localized> = {
+  ok: { en: 'Verified', fr: 'Vérifié', de: 'Geprüft' },
+  missing: { en: 'Missing', fr: 'Manquant', de: 'Fehlt' },
+  pendingReview: { en: 'Under review', fr: 'En vérification', de: 'In Prüfung' },
+  expired: { en: 'Expired', fr: 'Expiré', de: 'Abgelaufen' },
+  expiringSoon: { en: 'Expires soon', fr: 'Expire bientôt', de: 'Läuft bald ab' },
+  rejected: { en: 'Rejected', fr: 'Refusé', de: 'Abgelehnt' },
+};
+
+export const WEEKDAY_LABELS: Record<Weekday, Localized> = {
+  mon: { en: 'Mon', fr: 'Lun', de: 'Mo' },
+  tue: { en: 'Tue', fr: 'Mar', de: 'Di' },
+  wed: { en: 'Wed', fr: 'Mer', de: 'Mi' },
+  thu: { en: 'Thu', fr: 'Jeu', de: 'Do' },
+  fri: { en: 'Fri', fr: 'Ven', de: 'Fr' },
+  sat: { en: 'Sat', fr: 'Sam', de: 'Sa' },
+  sun: { en: 'Sun', fr: 'Dim', de: 'So' },
+};
+
+export const ORDERING_MODE_LABELS: Record<OrderingMode, Localized> = {
+  onDemand: { en: 'Order now', fr: 'Commande immédiate', de: 'Sofort bestellen' },
+  preorder: { en: 'Pre-order only', fr: 'Sur précommande', de: 'Nur Vorbestellung' },
+  both: { en: 'Both', fr: 'Les deux', de: 'Beides' },
+};
+
+/** Languages cooks commonly speak, ISO 639-1/-3, with their own names. */
+export const COOK_LANGUAGES: readonly { code: string; label: string }[] = [
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'English' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'pt', label: 'Português' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'wo', label: 'Wolof' },
+  { code: 'ff', label: 'Pulaar / Fula' },
+  { code: 'bm', label: 'Bambara' },
+  { code: 'ln', label: 'Lingala' },
+  { code: 'sw', label: 'Kiswahili' },
+  { code: 'ha', label: 'Hausa' },
+  { code: 'yo', label: 'Yorùbá' },
+  { code: 'ig', label: 'Igbo' },
+  { code: 'tw', label: 'Twi' },
+  { code: 'am', label: 'አማርኛ' },
+  { code: 'so', label: 'Soomaali' },
+];
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function isValidTime(value: string) {
+  return TIME_PATTERN.test(value);
+}
+
+export type CookProfileIssue = 'invalidSlot' | 'noSchedule' | 'cateringRange';
+
+/** Consistency checks before saving a cook profile. */
+export function validateCookProfile(cook: CookProfile): CookProfileIssue[] {
+  const issues: CookProfileIssue[] = [];
+  if (cook.schedule.some((slot) => !isValidTime(slot.opensAt) || !isValidTime(slot.closesAt) || slot.opensAt >= slot.closesAt)) {
+    issues.push('invalidSlot');
+  }
+  if (!cook.schedule.length && cook.ordering.mode !== 'preorder') issues.push('noSchedule');
+  const { catering } = cook;
+  if (catering?.available && catering.minGuests && catering.maxGuests && catering.minGuests > catering.maxGuests) {
+    issues.push('cateringRange');
+  }
+  return issues;
 }

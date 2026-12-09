@@ -348,8 +348,36 @@ service cloud.firestore {
                 && request.resource.data.verificationStatus == 'pending')
             )
           )
-        );
+        )
+        // Proof documents never live on this public document (see the
+        // compliance subcollection below).
+        && !('compliance' in request.resource.data.get('cook', {}));
       allow delete: if isAdmin();
+
+      // Cook proof documents (trade registration, § 43 IfSG briefing…):
+      // personal data, owner + admins only. The owner can only ever submit;
+      // verifying or rejecting is admin-only. Mirrors ComplianceDocument in
+      // packages/core/culinary/cook.ts.
+      match /compliance/{docType} {
+        allow read: if isSellerOwnerBySellerId(sellerId) || isAdmin();
+        allow create, update: if isAdmin()
+          || (isSellerOwnerBySellerId(sellerId)
+            && docType in ['tradeRegistration', 'foodBusinessRegistration', 'infectionProtectionBriefing', 'hygieneTraining',
+                           'haccpConcept', 'liabilityInsurance', 'halalCertificate', 'organicCertificate']
+            && request.resource.data.type == docType
+            && request.resource.data.sellerId == sellerId
+            && request.resource.data.status == 'submitted'
+            && request.resource.data.keys().hasOnly(['type', 'sellerId', 'status', 'issuedAt', 'refreshedAt', 'expiresAt',
+                                                     'filePath', 'fileName', 'reference', 'submittedAt'])
+            && request.resource.data.get('filePath', 'compliance/' + request.auth.uid + '/').matches('compliance/' + request.auth.uid + '/.*'));
+        allow delete: if isAdmin() || (isSellerOwnerBySellerId(sellerId) && resource.data.status != 'verified');
+      }
+    }
+
+    // Admin review screen lists every proof document at once
+    // (collectionGroup('compliance')).
+    match /{path=**}/compliance/{docType} {
+      allow read: if isAdmin();
     }
 
     match /courier_profiles/{courierId} {

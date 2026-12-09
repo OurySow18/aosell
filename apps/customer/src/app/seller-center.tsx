@@ -10,7 +10,7 @@ import { computeDailyOrderStats } from '@/lib/orders';
 import { palette } from '@/constants/theme';
 import { getListingStatusLabel, getSellerTypeLabel } from '@/lib/i18n';
 import { getCategoryLabel, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
-import { canPublishFood } from '@aosell/core/culinary';
+import { canPublishFood, checkCompliance, type ComplianceDocument, type KitchenType } from '@aosell/core/culinary';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -24,7 +24,7 @@ export default function SellerCenterScreen() {
   const insets = useSafeAreaInsets();
   const breakpoint = useBreakpoint();
   const isWideLayout = Platform.OS === 'web' && breakpoint !== 'mobile';
-  const { currentUser, currentSellerProfile, listings, orders, advanceOrderStatus, saveListing, setSellerOpen } = useAosell();
+  const { currentUser, currentSellerProfile, listings, orders, advanceOrderStatus, saveListing, setSellerOpen, complianceDocuments } = useAosell();
 
   if (!currentUser || !currentSellerProfile) {
     return (
@@ -138,6 +138,16 @@ export default function SellerCenterScreen() {
             : { paddingHorizontal: 20, paddingBottom: 32 + insets.bottom, gap: 16 }
         }
         showsVerticalScrollIndicator={false}>
+        {currentSellerProfile.type !== 'shop' ? (
+          <CookProfileCard
+            kitchenType={currentSellerProfile.cook?.kitchenType ?? (currentSellerProfile.type === 'restaurant' ? 'professional' : 'home')}
+            hasProfile={Boolean(currentSellerProfile.cook)}
+            documents={complianceDocuments}
+            theme={theme}
+            t={t}
+          />
+        ) : null}
+
         {!isPublic ? (
           <>
             {isRejected ? (
@@ -452,6 +462,44 @@ function DraftRow({ listing, theme }: { listing: Listing; theme: AppTheme }) {
           {getListingStatusLabel(listing.status)}
         </Text>
       </View>
+    </Pressable>
+  );
+}
+
+function CookProfileCard({
+  kitchenType,
+  hasProfile,
+  documents,
+  theme,
+  t,
+}: {
+  kitchenType: KitchenType;
+  hasProfile: boolean;
+  documents: ComplianceDocument[];
+  theme: AppTheme;
+  t: Translate;
+}) {
+  const checks = checkCompliance({ kitchenType, documents });
+  const missing = checks.filter((check) => check.state === 'missing' || check.state === 'expired' || check.state === 'rejected').length;
+  const pending = checks.some((check) => check.state === 'pendingReview');
+  const status = missing ? t('cookProfile.docsMissing', { count: missing }) : pending ? t('cookProfile.docsPending') : t('cookProfile.docsOk');
+  const statusColor = missing ? theme.colors.error : pending ? theme.colors.warning : theme.colors.success;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/cook-profile')}
+      style={[styles.reviewBanner, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
+      <SymbolView tintColor={theme.colors.text} size={22} name={{ ios: 'frying.pan', android: 'skillet', web: 'skillet' }} />
+      <View style={styles.reviewBannerCopy}>
+        <Text style={[styles.reviewBannerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{t('cookProfile.cookCardTitle')}</Text>
+        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>{t('cookProfile.cookCardBody')}</Text>
+        <Text style={[styles.reviewBannerBody, { color: statusColor, fontFamily: theme.typography.label.fontFamily }]}>{status}</Text>
+      </View>
+      {!hasProfile || missing ? (
+        <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily, textDecorationLine: 'underline' }]}>
+          {t('cookProfile.cookCardCta')}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

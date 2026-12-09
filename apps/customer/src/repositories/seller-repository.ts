@@ -1,5 +1,6 @@
 import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
+import { stripUndefined, type CookProfile } from '@aosell/core/culinary';
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import {
@@ -121,5 +122,14 @@ export const SellerRepository = {
 
   async setOpenStatus(sellerId: string, isOpen: boolean) {
     await updateDoc(doc(db, 'seller_profiles', sellerId), { isOpen });
+  },
+
+  /** Public cook profile; cuisines stay mirrored in cuisineSpecialties for search. */
+  async updateCook(sellerId: string, cook: CookProfile) {
+    await updateDoc(doc(db, 'seller_profiles', sellerId), {
+      cook: stripUndefined(cook),
+      cuisineSpecialties: cook.cuisines,
+      updatedAt: createTimestamp(),
+    });
   },
 };

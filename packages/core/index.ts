@@ -13,3 +13,4 @@ export * from './repositories/courier-repository';
 export * from './repositories/notification-repository';
 export * from './repositories/order-repository';
 export * from './repositories/seller-repository';
+export * from './repositories/compliance-repository';

@@ -22,7 +22,8 @@ import type {
   SellerType,
   UserProfile,
 } from '@/types/domain';
-import type { DietaryPreferences, FoodDetails } from '@aosell/core/culinary';
+import type { ComplianceDocument, CookProfile, DietaryPreferences, FoodDetails } from '@aosell/core/culinary';
+import { ComplianceRepository, type ComplianceSubmission } from '@/repositories/compliance-repository';
 import { useLocale } from '@/hooks/use-locale';
 import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
 import { CartRepository } from '@/repositories/cart-repository';
@@ -124,6 +125,10 @@ type AosellContextValue = {
   createSellerProfile: (input: CreateSellerProfileInput) => Promise<SellerProfile | null>;
   ensureSellerProfile: () => Promise<SellerProfile | null>;
   setSellerOpen: (isOpen: boolean) => Promise<void>;
+  saveCookProfile: (cook: CookProfile) => Promise<void>;
+  /** Proof documents of the current seller (private to them and admins). */
+  complianceDocuments: ComplianceDocument[];
+  submitComplianceDocument: (input: ComplianceSubmission) => Promise<void>;
   saveListing: (input: SaveListingInput) => Promise<Listing | null>;
   getListingById: (id: string) => Listing | undefined;
   getSellerById: (id: string) => SellerProfile | undefined;
@@ -197,6 +202,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [dietaryPreferences, setDietaryPreferences] = useState<DietaryPreferences | null>(null);
+  const [complianceDocuments, setComplianceDocuments] = useState<ComplianceDocument[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [sellers, setSellers] = useState<SellerProfile[]>(demoSellers);
   const [currentSellerProfile, setCurrentSellerProfile] = useState<SellerProfile | null>(null);
@@ -309,6 +315,16 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       unsubscribeFollows();
     };
   }, [currentUser?.id]);
+
+  // Shops sell no cooked food, so they carry no cook proof documents.
+  const complianceSellerId = currentSellerProfile && currentSellerProfile.type !== 'shop' ? currentSellerProfile.id : undefined;
+  useEffect(() => {
+    if (!complianceSellerId) {
+      setComplianceDocuments([]);
+      return;
+    }
+    return ComplianceRepository.subscribe(complianceSellerId, setComplianceDocuments);
+  }, [complianceSellerId]);
 
   // Re-translates a still-default display name ("Buyer Member" / "Membre
   // Acheteur" / ...) when the user switches app language, since that text is
@@ -474,6 +490,25 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     await SellerRepository.setOpenStatus(currentSellerProfile.id, isOpen);
     setCurrentSellerProfile((current) => (current ? { ...current, isOpen } : current));
     setSellers((current) => current.map((seller) => (seller.id === currentSellerProfile.id ? { ...seller, isOpen } : seller)));
+  }
+
+  async function saveCookProfile(cook: CookProfile) {
+    if (!currentSellerProfile) {
+      return;
+    }
+    await SellerRepository.updateCook(currentSellerProfile.id, cook);
+    const apply = (seller: SellerProfile) => ({ ...seller, cook, cuisineSpecialties: cook.cuisines });
+    setCurrentSellerProfile((current) => (current ? apply(current) : current));
+    setSellers((current) => current.map((seller) => (seller.id === currentSellerProfile.id ? apply(seller) : seller)));
+  }
+
+  async function submitComplianceDocument(input: ComplianceSubmission) {
+    if (!currentSellerProfile || !currentUser) {
+      return;
+    }
+    const current = complianceDocuments.find((document) => document.type === input.type);
+    const saved = await ComplianceRepository.submit(currentSellerProfile.id, currentUser.id, input, current);
+    setComplianceDocuments((documents) => [...documents.filter((document) => document.type !== saved.type), saved]);
   }
 
   async function saveListing(input: SaveListingInput) {
@@ -834,6 +869,9 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         createSellerProfile,
         ensureSellerProfile,
         setSellerOpen,
+        saveCookProfile,
+        complianceDocuments,
+        submitComplianceDocument,
         saveListing,
         getListingById,
         getSellerById,

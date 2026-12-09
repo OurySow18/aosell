@@ -11,6 +11,7 @@ import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
+import { CookInfoPanel } from '@/components/food/cook-info-panel';
 import { getCuisineLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
@@ -137,6 +138,8 @@ export default function SellerProfileScreen() {
             <View style={[styles.infoDivider, { backgroundColor: theme.colors.border }]} />
             <InfoCell value={formatMoney({ amountCents: CART_DELIVERY_FEE_CENTS, currency: 'EUR' })} label={t('sellerProfileScreen.fees')} theme={theme} />
           </View>
+
+          {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} /></View> : null}
 
           <View style={styles.desktopColumns}>
             <View style={styles.desktopRail}>
@@ -290,6 +293,8 @@ export default function SellerProfileScreen() {
               <View style={[styles.infoDivider, { backgroundColor: theme.colors.border }]} />
               <InfoCell value={formatMoney({ amountCents: CART_DELIVERY_FEE_CENTS, currency: 'EUR' })} label={t('sellerProfileScreen.fees')} theme={theme} />
             </View>
+
+            {seller.cook ? <CookInfoPanel cook={seller.cook} /> : null}
 
             {isSearchOpen ? (
               <View style={[styles.searchInline, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>

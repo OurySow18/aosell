@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -26,6 +26,7 @@ import {
   type FoodIssue,
   type IngredientKey,
 } from '@aosell/core/culinary';
+import { CheckRow, Chip, FormGroup, RemovableChip } from '@/components/food/form-controls';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getCuisineLabel, getI18nLocale } from '@/lib/i18n';
@@ -119,7 +120,7 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
       </View>
 
       {/* Reference dish */}
-      <Group title={t('food.referenceDish')} hint={selectedDish ? undefined : t('food.referenceDishHint')} theme={theme}>
+      <FormGroup title={t('food.referenceDish')} hint={selectedDish ? undefined : t('food.referenceDishHint')}>
         {selectedDish ? (
           <View style={styles.inline}>
             <Text style={[styles.body, textStyle]}>{t('food.referenceDishSelected', { dish: selectedDish.name[locale] })}</Text>
@@ -147,13 +148,13 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
             })}
           </>
         )}
-      </Group>
+      </FormGroup>
 
       {/* Ingredients */}
-      <Group title={t('food.ingredientsTitle')} theme={theme}>
+      <FormGroup title={t('food.ingredientsTitle')}>
         <View style={styles.wrap}>
           {value.ingredientKeys.map((key) => (
-            <RemovableChip key={key} label={ingredientInfo(key).label[locale]} onRemove={() => removeIngredient(key)} removeLabel={t('food.remove', { item: ingredientInfo(key).label[locale] })} theme={theme} />
+            <RemovableChip key={key} label={ingredientInfo(key).label[locale]} onRemove={() => removeIngredient(key)} removeLabel={t('food.remove', { item: ingredientInfo(key).label[locale] })} />
           ))}
           {value.extraIngredients.map((name) => (
             <RemovableChip
@@ -161,7 +162,7 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
               label={name}
               onRemove={() => changeContent({ ...value, extraIngredients: value.extraIngredients.filter((entry) => entry !== name) })}
               removeLabel={t('food.remove', { item: name })}
-              theme={theme}
+             
             />
           ))}
         </View>
@@ -169,7 +170,7 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
         {ingredientMatches.length ? (
           <View style={styles.wrap}>
             {ingredientMatches.map((key) => (
-              <Chip key={key} label={`+ ${ingredientInfo(key).label[locale]}`} on={false} onPress={() => addIngredient(key)} theme={theme} />
+              <Chip key={key} label={`+ ${ingredientInfo(key).label[locale]}`} on={false} onPress={() => addIngredient(key)} />
             ))}
           </View>
         ) : null}
@@ -186,10 +187,10 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
             <Text style={[styles.body, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('food.add')}</Text>
           </Pressable>
         </View>
-      </Group>
+      </FormGroup>
 
       {/* Allergens */}
-      <Group title={t('food.allergensTitle')} hint={t('food.allergensHint')} theme={theme}>
+      <FormGroup title={t('food.allergensTitle')} hint={t('food.allergensHint')}>
         <View style={styles.wrap}>
           {ALLERGENS.map((allergen) => {
             const locked = derived.allergens.includes(allergen);
@@ -202,14 +203,14 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
                 on={value.allergens.includes(allergen)}
                 disabled={locked}
                 onPress={() => toggleAllergen(allergen)}
-                theme={theme}
+               
               />
             );
           })}
         </View>
-      </Group>
+      </FormGroup>
 
-      <Group title={t('food.mayContainTitle')} hint={t('food.mayContainHint')} theme={theme}>
+      <FormGroup title={t('food.mayContainTitle')} hint={t('food.mayContainHint')}>
         <View style={styles.wrap}>
           {ALLERGENS.filter((allergen) => !value.allergens.includes(allergen)).map((allergen) => (
             <Chip
@@ -218,13 +219,13 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
               label={ALLERGEN_INFO[allergen].label[locale]}
               on={value.mayContain.includes(allergen)}
               onPress={() => changeContent({ ...value, mayContain: toggle(value.mayContain, allergen) })}
-              theme={theme}
+             
             />
           ))}
         </View>
-      </Group>
+      </FormGroup>
 
-      <Group title={t('food.additivesTitle')} theme={theme}>
+      <FormGroup title={t('food.additivesTitle')}>
         <View style={styles.wrap}>
           {ADDITIVE_DECLARATIONS.map((additive: AdditiveDeclaration) => (
             <Chip
@@ -232,13 +233,13 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
               label={ADDITIVE_INFO[additive].label[locale]}
               on={value.additives.includes(additive)}
               onPress={() => onChange({ ...value, additives: toggle(value.additives, additive), allergensConfirmedAt: undefined })}
-              theme={theme}
+             
             />
           ))}
         </View>
-      </Group>
+      </FormGroup>
 
-      <Group title={t('food.dietsTitle')} hint={t('food.halalHint')} theme={theme}>
+      <FormGroup title={t('food.dietsTitle')} hint={t('food.halalHint')}>
         <View style={styles.wrap}>
           {DIET_TAGS.map((diet) => (
             <Chip
@@ -247,20 +248,20 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
               on={value.diets.includes(diet)}
               disabled={!dietsAllowed.has(diet) && !value.diets.includes(diet)}
               onPress={() => onChange({ ...value, diets: toggle(value.diets, diet) })}
-              theme={theme}
+             
             />
           ))}
         </View>
-      </Group>
+      </FormGroup>
 
-      <Group title={t('food.spiceTitle')} theme={theme}>
+      <FormGroup title={t('food.spiceTitle')}>
         <View accessibilityRole="radiogroup" style={styles.wrap}>
           {SPICE_LEVELS.map((level) => (
-            <Chip key={level} label={`${'🌶'.repeat(level) || '○'} ${SPICE_LABELS[level][locale]}`} on={value.spiceLevel === level} onPress={() => onChange({ ...value, spiceLevel: level })} theme={theme} />
+            <Chip key={level} label={`${'🌶'.repeat(level) || '○'} ${SPICE_LABELS[level][locale]}`} on={value.spiceLevel === level} onPress={() => onChange({ ...value, spiceLevel: level })} />
           ))}
         </View>
-        <CheckRow label={t('food.chiliOnSide')} checked={Boolean(value.chiliOnSide)} onPress={() => onChange({ ...value, chiliOnSide: !value.chiliOnSide })} theme={theme} />
-      </Group>
+        <CheckRow label={t('food.chiliOnSide')} checked={Boolean(value.chiliOnSide)} onPress={() => onChange({ ...value, chiliOnSide: !value.chiliOnSide })} />
+      </FormGroup>
 
       {issues.length ? <IssueList issues={issues} theme={theme} /> : null}
 
@@ -268,7 +269,6 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
         label={t('food.confirm')}
         checked={Boolean(value.allergensConfirmedAt)}
         onPress={() => onChange({ ...value, allergensConfirmedAt: value.allergensConfirmedAt ? undefined : new Date().toISOString() })}
-        theme={theme}
         strong
       />
     </View>
@@ -294,93 +294,10 @@ function IssueList({ issues, theme }: { issues: FoodIssue[]; theme: AppTheme }) 
   );
 }
 
-function Group({ title, hint, theme, children }: { title: string; hint?: string; theme: AppTheme; children: ReactNode }) {
-  return (
-    <View style={styles.group}>
-      <Text style={[styles.groupTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{title}</Text>
-      {hint ? <Text style={[styles.small, { color: theme.colors.textMuted }]}>{hint}</Text> : null}
-      {children}
-    </View>
-  );
-}
-
-function Chip({
-  label,
-  code,
-  note,
-  on,
-  disabled,
-  onPress,
-  theme,
-}: {
-  label: string;
-  code?: string;
-  note?: string;
-  on: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-  theme: AppTheme;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          borderRadius: theme.radii.pill,
-          borderColor: on ? theme.colors.accent : theme.colors.border,
-          backgroundColor: on ? theme.colors.accentTint : theme.colors.surface,
-          opacity: disabled && !on ? theme.motion.disabledOpacity : 1,
-        },
-      ]}>
-      {code ? (
-        <View style={[styles.code, { backgroundColor: on ? theme.colors.accent : theme.colors.surfaceMuted }]}>
-          <Text style={[styles.codeText, { color: on ? theme.colors.onAccent : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{code}</Text>
-        </View>
-      ) : null}
-      <Text style={[styles.chipText, { color: theme.colors.text, fontFamily: on ? theme.typography.label.fontFamily : theme.typography.body.fontFamily }]}>{label}</Text>
-      {note ? <Text style={[styles.chipNote, { color: theme.colors.textMuted }]}>{note}</Text> : null}
-    </Pressable>
-  );
-}
-
-function RemovableChip({ label, onRemove, removeLabel, theme }: { label: string; onRemove: () => void; removeLabel: string; theme: AppTheme }) {
-  return (
-    <View style={[styles.chip, { borderRadius: theme.radii.pill, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
-      <Text style={[styles.chipText, { color: theme.colors.text }]}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={removeLabel} hitSlop={8} onPress={onRemove}>
-        <Text style={[styles.chipText, { color: theme.colors.textMuted }]}>✕</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function CheckRow({ label, checked, onPress, theme, strong }: { label: string; checked: boolean; onPress: () => void; theme: AppTheme; strong?: boolean }) {
-  return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={styles.checkRow}>
-      <View
-        style={[
-          styles.checkBox,
-          { borderColor: checked ? theme.colors.accent : theme.colors.border, backgroundColor: checked ? theme.colors.accent : theme.colors.surface },
-        ]}>
-        {checked ? <Text style={[styles.checkMark, { color: theme.colors.onAccent }]}>✓</Text> : null}
-      </View>
-      <Text style={[styles.body, styles.grow, { color: theme.colors.text, fontFamily: strong ? theme.typography.label.fontFamily : theme.typography.body.fontFamily }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { borderWidth: 1, padding: 16, gap: 18 },
   header: { gap: 4 },
   title: { fontSize: 17, lineHeight: 22 },
-  group: { gap: 8 },
-  groupTitle: { fontSize: 14, lineHeight: 19 },
   hint: { fontSize: 13, lineHeight: 18 },
   small: { fontSize: 12, lineHeight: 17 },
   body: { fontSize: 14, lineHeight: 20 },
@@ -391,13 +308,5 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, minHeight: 44, paddingHorizontal: 12, fontSize: 14 },
   resultRow: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
   addButton: { borderWidth: 1.5, minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 7, minHeight: 36 },
-  chipText: { fontSize: 13, lineHeight: 18 },
-  chipNote: { fontSize: 11, lineHeight: 14 },
-  code: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  codeText: { fontSize: 11, lineHeight: 14 },
   issues: { gap: 4 },
-  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  checkBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  checkMark: { fontSize: 14, lineHeight: 16 },
 });
