@@ -87,10 +87,14 @@ function NoSeller({ theme, email }: { theme: AppTheme; email: string }) {
   return (
     <SafeAreaView style={[styles.center, { backgroundColor: theme.colors.background }]}>
       <View style={styles.narrowBox}>
+        <View style={styles.langRow}>
+          <LanguageSwitcher theme={theme} />
+        </View>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.colors.text }]}>
           {t('noSeller.title')}
         </Text>
         <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('noSeller.body')}</Text>
+        <Text style={[styles.body, { color: theme.colors.text }]}>{t('noSeller.autoUpdate')}</Text>
         <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('noSeller.signedInAs', { email })}</Text>
         <Pressable accessibilityRole="button" onPress={() => void signOut()} style={[styles.secondary, { borderColor: theme.colors.borderStrong }]}>
           <Text style={[styles.secondaryText, { color: theme.colors.text }]}>{t('account.signOut')}</Text>

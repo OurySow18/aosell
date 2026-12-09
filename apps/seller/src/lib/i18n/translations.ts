@@ -24,6 +24,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     noSeller: {
       title: 'Ce compte ne vend pas encore',
       body: 'Créez votre boutique depuis l’app AoSell, puis revenez ici avec le même compte.',
+      autoUpdate: 'Votre boutique apparaîtra ici automatiquement dès qu’elle sera créée, sans avoir à vous reconnecter.',
       signedInAs: 'Connecté avec {email}',
     },
     account: {
@@ -53,6 +54,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     noSeller: {
       title: 'This account does not sell yet',
       body: 'Create your shop in the AoSell app, then come back here with the same account.',
+      autoUpdate: 'Your shop will show up here automatically as soon as it is created, no need to sign in again.',
       signedInAs: 'Signed in as {email}',
     },
     account: {
@@ -82,6 +84,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     noSeller: {
       title: 'Dieses Konto verkauft noch nicht',
       body: 'Erstellen Sie Ihren Shop in der AoSell-App und kommen Sie dann mit demselben Konto zurück.',
+      autoUpdate: 'Ihr Shop erscheint hier automatisch, sobald er erstellt ist – ohne erneute Anmeldung.',
       signedInAs: 'Angemeldet als {email}',
     },
     account: {
