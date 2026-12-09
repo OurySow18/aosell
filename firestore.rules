@@ -502,7 +502,17 @@ service cloud.firestore {
           && request.resource.data.items == resource.data.items
           && request.resource.data.subtotalAmountCents == resource.data.subtotalAmountCents
           && request.resource.data.totalAmountCents == resource.data.totalAmountCents
-          && isValidOrderStatusTransition(resource.data.status, request.resource.data.status)
+          && (
+            isValidOrderStatusTransition(resource.data.status, request.resource.data.status)
+            // Marking an order ready keeps it 'preparing' (see sellerOrderChange
+            // in packages/core/seller-orders.ts): only readyAt may change.
+            || (
+              resource.data.status == 'preparing'
+              && request.resource.data.status == 'preparing'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readyAt', 'updatedAt'])
+              && request.resource.data.readyAt is timestamp
+            )
+          )
         )
         ||
         (

@@ -106,6 +106,8 @@ export const stripeWebhook = onRequest({ secrets: [stripeSecretKey, stripeWebhoo
       await db.collection('orders').doc(orderId).set(
         {
           status: 'paid',
+          // Kept so a refused order can be refunded (see refundCanceledOrder).
+          paymentIntentId: paymentIntent.id,
           updatedAt: new Date(),
         },
         { merge: true }
@@ -129,6 +131,58 @@ export const stripeWebhook = onRequest({ secrets: [stripeSecretKey, stripeWebhoo
   }
 
   res.status(200).send('ok');
+});
+
+// Statuses an order can only reach after the buyer paid.
+const PAID_STATUSES = new Set(['paid', 'confirmed', 'preparing', 'out_for_delivery', 'delivered']);
+
+// A seller refusing or cancelling a paid order refunds the buyer in full
+// (decided 2026-12-09). Idempotent: Stripe dedupes on the key, and the order
+// is marked 'refunded' so a second trigger does nothing.
+export const refundCanceledOrder = onDocumentUpdated({ document: 'orders/{orderId}', secrets: [stripeSecretKey] }, async (event) => {
+  const orderId = event.params.orderId;
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+
+  if (!before || !after || after.status !== 'canceled' || before.status === 'canceled') {
+    return;
+  }
+  if (!PAID_STATUSES.has(String(before.status))) {
+    return;
+  }
+
+  const stripe = getStripeClient();
+  // The stored id is checked against Stripe's own metadata: the buyer can
+  // write to their order, so it is never trusted on its own.
+  let paymentIntent: Stripe.PaymentIntent | null = null;
+  if (typeof after.paymentIntentId === 'string' && after.paymentIntentId) {
+    const candidate = await stripe.paymentIntents.retrieve(after.paymentIntentId);
+    if (candidate.metadata.orderId === orderId) paymentIntent = candidate;
+  }
+  if (!paymentIntent) {
+    const found = await stripe.paymentIntents.search({ query: `metadata['orderId']:'${orderId}' AND status:'succeeded'`, limit: 1 });
+    paymentIntent = found.data[0] ?? null;
+  }
+  if (!paymentIntent || paymentIntent.status !== 'succeeded') {
+    console.error(`refundCanceledOrder: no succeeded payment found for order ${orderId}`);
+    return;
+  }
+
+  await stripe.refunds.create(
+    { payment_intent: paymentIntent.id, reason: 'requested_by_customer', metadata: { orderId } },
+    { idempotencyKey: `refund-order-${orderId}` }
+  );
+
+  const timeline = Array.isArray(after.timeline) ? after.timeline : [];
+  await db.collection('orders').doc(orderId).set(
+    {
+      status: 'refunded',
+      refundedAt: new Date(),
+      updatedAt: new Date(),
+      timeline: [...timeline, { status: 'refunded', at: new Date() }],
+    },
+    { merge: true }
+  );
 });
 
 export const deleteAccount = onCall(async (request) => {

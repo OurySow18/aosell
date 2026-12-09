@@ -370,6 +370,10 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
       actorUserId: entry.actorUserId,
     })),
     notes: doc.notes,
+    prepMinutes: doc.prepMinutes,
+    estimatedReadyAt: doc.estimatedReadyAt ? toIsoDate(doc.estimatedReadyAt) : undefined,
+    readyAt: doc.readyAt ? toIsoDate(doc.readyAt) : undefined,
+    refundedAt: doc.refundedAt ? toIsoDate(doc.refundedAt) : undefined,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };

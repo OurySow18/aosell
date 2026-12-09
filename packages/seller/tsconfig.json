@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@aosell/core": ["../core/index.ts"],
+      "@aosell/core/*": ["../core/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

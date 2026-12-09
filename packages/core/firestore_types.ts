@@ -192,6 +192,11 @@ export interface FirestoreOrderDoc {
   courierAssignmentStatus?: Order["courierAssignmentStatus"];
   declinedCourierIds?: UUID[];
   courierCommissionAmountCents?: number;
+  prepMinutes?: number;
+  estimatedReadyAt?: FirestoreDate;
+  readyAt?: FirestoreDate;
+  paymentIntentId?: string;
+  refundedAt?: FirestoreDate;
   createdAt: FirestoreDate;
   updatedAt: FirestoreDate;
 }

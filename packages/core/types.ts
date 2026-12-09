@@ -361,6 +361,14 @@ export interface Order {
   courierAssignmentStatus?: CourierAssignmentStatus;
   declinedCourierIds?: UUID[];
   courierCommission?: Money;
+  /** Preparation time the seller promised when accepting. */
+  prepMinutes?: number;
+  /** When the seller expects the order to be ready (accept time + prepMinutes). */
+  estimatedReadyAt?: ISODateString;
+  /** Set when the seller marks the order ready; the status stays 'preparing'. */
+  readyAt?: ISODateString;
+  /** Set by the server once a refused/cancelled paid order is refunded. */
+  refundedAt?: ISODateString;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }

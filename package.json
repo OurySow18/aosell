@@ -10,6 +10,8 @@
     "android": "npm run android --workspace apps/customer",
     "ios": "npm run ios --workspace apps/customer",
     "web": "npm run web --workspace apps/customer",
+    "seller": "npm run start --workspace apps/seller",
+    "seller:web": "npm run web --workspace apps/seller",
     "lint": "npm run lint --workspace apps/customer",
     "test": "npm run test --workspace apps/customer",
     "typecheck": "npm run typecheck --workspace apps/customer"

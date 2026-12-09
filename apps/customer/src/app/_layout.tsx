@@ -107,6 +107,7 @@ function RootNavigator() {
         <Stack.Screen name="seller/[sellerId]" />
         <Stack.Screen name="seller-onboarding" />
         <Stack.Screen name="seller-center" />
+        <Stack.Screen name="seller-order/[orderId]" />
         <Stack.Screen name="notifications" />
       </Stack>
     </>
