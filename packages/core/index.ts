@@ -4,6 +4,7 @@ export * from './theme';
 export * from './constants';
 export * from './seller-types';
 export * from './culinary';
+export * from './business';
 export * from './i18n';
 export * from './lib/firebase/config';
 export * from './lib/firebase/listener-errors';

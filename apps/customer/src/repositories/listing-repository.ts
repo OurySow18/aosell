@@ -1,11 +1,11 @@
-import { collection, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
+import { collection, deleteField, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 
 import { buildSearchTokens } from '@/lib/firebase/search-tokens';
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import { fromFirestoreListingDoc, toFirestoreListingDoc } from '@/lib/firebase/mappers';
 import { demoListings } from '@/services/mock-data';
-import type { FoodDetails } from '@aosell/core/culinary';
+import type { FoodDetails, ListingAvailability, OptionGroup } from '@aosell/core/culinary';
 import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';
 import type { FirestoreListingDoc } from '@/types/firestore';
 
@@ -59,6 +59,8 @@ export const ListingRepository = {
       dishId?: string;
       condiments: ListingCondimentEntry[];
       food?: FoodDetails;
+      options?: OptionGroup[];
+      availability?: ListingAvailability;
     },
     existing?: Listing
   ) {
@@ -83,6 +85,8 @@ export const ListingRepository = {
       dishId: input.dishId,
       condiments: input.condiments,
       food: input.food,
+      options: input.options?.length ? input.options : undefined,
+      availability: input.availability,
       linkedVideoUrl: input.hasVideo ? existing?.linkedVideoUrl ?? 'https://example.com/listing-video.mp4' : undefined,
       isFeatured: existing?.isFeatured ?? false,
       publishedAt: input.status === 'active' ? existing?.publishedAt ?? new Date().toISOString() : undefined,
@@ -98,7 +102,13 @@ export const ListingRepository = {
       listing.city
     );
 
-    await setDoc(ref, toFirestoreListingDoc(listing, searchTokens), { merge: true });
+    // merge: true keeps fields that are simply absent, so anything the seller
+    // removed (all options, the availability window…) is deleted explicitly.
+    const document: Record<string, unknown> = { ...toFirestoreListingDoc(listing, searchTokens) };
+    for (const key of ['food', 'options', 'availability'] as const) {
+      if (listing[key] === undefined && existing?.[key] !== undefined) document[key] = deleteField();
+    }
+    await setDoc(ref, document, { merge: true });
     return listing;
   },
 };

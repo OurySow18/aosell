@@ -11,7 +11,8 @@ import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
-import { resolvePromoCode } from '@/lib/cart';
+import { cartLineKey, resolvePromoCode } from '@/lib/cart';
+import { describeOptions } from '@aosell/core/culinary';
 import { getDeliveryModeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
@@ -162,7 +163,7 @@ export default function CartScreen() {
             const lineTotal = { amountCents: item.quantity * item.unitPriceSnapshot.amountCents, currency: item.unitPriceSnapshot.currency };
 
             return (
-              <View key={item.listingId} style={styles.itemRow}>
+              <View key={cartLineKey(item)} style={styles.itemRow}>
                 <View style={[styles.itemThumb, { backgroundColor: theme.colors.accentTint }]}>
                   {previewUrl ? <Image contentFit="cover" source={{ uri: previewUrl }} style={StyleSheet.absoluteFillObject} transition={200} /> : null}
                 </View>
@@ -170,14 +171,19 @@ export default function CartScreen() {
                   <Text style={[styles.itemName, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={1}>
                     {item.titleSnapshot}
                   </Text>
+                  {item.selectedOptions?.length ? (
+                    <Text style={[styles.itemOptions, { color: theme.colors.textMuted }]} numberOfLines={2}>
+                      {describeOptions(item.selectedOptions)}
+                    </Text>
+                  ) : null}
                   <Text style={[styles.itemPrice, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
                     {formatMoney(lineTotal)}
                   </Text>
                 </View>
                 <QuantityStepper
                   value={item.quantity}
-                  onDecrease={() => void updateCartQuantity(item.listingId, item.quantity - 1)}
-                  onIncrease={() => void updateCartQuantity(item.listingId, item.quantity + 1)}
+                  onDecrease={() => void updateCartQuantity(cartLineKey(item), item.quantity - 1)}
+                  onIncrease={() => void updateCartQuantity(cartLineKey(item), item.quantity + 1)}
                 />
               </View>
             );
@@ -522,6 +528,7 @@ const styles = StyleSheet.create({
   itemThumb: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden' },
   itemInfo: { flex: 1, gap: 2 },
   itemName: { fontSize: 15, lineHeight: 20 },
+  itemOptions: { fontSize: 12, lineHeight: 16 },
   itemPrice: { fontSize: 15, lineHeight: 20 },
 
   sectionTitle: { fontSize: 17, lineHeight: 24, marginTop: 4 },

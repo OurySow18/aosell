@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +11,8 @@ import { computeDailyOrderStats } from '@/lib/orders';
 import { palette } from '@/constants/theme';
 import { getListingStatusLabel, getSellerTypeLabel } from '@/lib/i18n';
 import { getCategoryLabel, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
-import { canPublishFood, checkCompliance, type ComplianceDocument, type KitchenType } from '@aosell/core/culinary';
+import { canPublishFood, checkCompliance, complianceContextFor, orderLineLabel } from '@aosell/core/culinary';
+import { isBusinessInfoComplete } from '@aosell/core/business';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -54,6 +56,22 @@ export default function SellerCenterScreen() {
   const inProgress = sellerOrders.filter((order) => order.status === 'confirmed' || order.status === 'preparing');
   const outOfStock = sellerListings.filter((listing) => !listing.inventory.isUnlimited && (listing.inventory.quantity ?? 0) <= 0);
 
+  // Setup status: documents for every seller, legal info for businesses.
+  const complianceChecks = checkCompliance({ ...complianceContextFor(currentSellerProfile), documents: complianceDocuments });
+  const docsMissing = complianceChecks.filter((check) => check.state === 'missing' || check.state === 'expired' || check.state === 'rejected').length;
+  const docsPending = complianceChecks.some((check) => check.state === 'pendingReview');
+  const docsStatus: SetupStatus = docsMissing
+    ? { text: t('cookProfile.docsMissing', { count: docsMissing }), tone: 'error', needsAction: true }
+    : docsPending
+      ? { text: t('cookProfile.docsPending'), tone: 'warning', needsAction: false }
+      : { text: t('cookProfile.docsOk'), tone: 'success', needsAction: false };
+  const isBusiness = currentSellerProfile.type !== 'individual';
+  const businessComplete = isBusinessInfoComplete(currentSellerProfile.business);
+  const businessStatus: SetupStatus = businessComplete
+    ? { text: t('business.cardComplete'), tone: 'success', needsAction: false }
+    : { text: t(isBusiness ? 'business.cardIncomplete' : 'business.cardOptional'), tone: isBusiness ? 'error' : 'muted', needsAction: isBusiness };
+  const isShop = currentSellerProfile.type === 'shop';
+
   async function handleRestock(listing: Listing) {
     // Food without a valid allergen declaration stays offline until fixed.
     const canGoLive = !listingNeedsFoodDetails(listing.type, listing.categories) || (listing.food ? canPublishFood(listing.food) : false);
@@ -74,6 +92,8 @@ export default function SellerCenterScreen() {
       dishSelection: listing.dishId ? { kind: 'existing', dishId: listing.dishId } : { kind: 'none' },
       condimentInputs: listing.condiments.map((entry) => entry.nameSnapshot),
       food: listing.food,
+      options: listing.options,
+      availability: listing.availability,
     });
   }
 
@@ -138,22 +158,56 @@ export default function SellerCenterScreen() {
             : { paddingHorizontal: 20, paddingBottom: 32 + insets.bottom, gap: 16 }
         }
         showsVerticalScrollIndicator={false}>
-        {currentSellerProfile.type !== 'shop' ? (
-          <CookProfileCard
-            kitchenType={currentSellerProfile.cook?.kitchenType ?? (currentSellerProfile.type === 'restaurant' ? 'professional' : 'home')}
-            hasProfile={Boolean(currentSellerProfile.cook)}
-            documents={complianceDocuments}
+        {!isShop ? (
+          <SetupCard
+            href="/cook-profile"
+            icon={{ ios: 'frying.pan', android: 'skillet', web: 'skillet' }}
+            title={t('cookProfile.cookCardTitle')}
+            body={t('cookProfile.cookCardBody')}
+            status={currentSellerProfile.cook ? docsStatus : { ...docsStatus, needsAction: true }}
+            cta={t('cookProfile.cookCardCta')}
             theme={theme}
-            t={t}
           />
         ) : null}
+        {currentSellerProfile.type === 'restaurant' ? (
+          <SetupCard
+            href="/restaurant-profile"
+            icon={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
+            title={t('restaurant.cardTitle')}
+            body={t('restaurant.cardBody')}
+            status={
+              currentSellerProfile.restaurant
+                ? { text: t('restaurant.cardDone'), tone: 'success', needsAction: false }
+                : { text: t('restaurant.cardTodo'), tone: 'warning', needsAction: true }
+            }
+            cta={t('cookProfile.cookCardCta')}
+            theme={theme}
+          />
+        ) : null}
+        <SetupCard
+          href="/business-info"
+          icon={{ ios: 'building.2', android: 'domain', web: 'domain' }}
+          title={t('business.cardTitle')}
+          body={t(isShop ? 'business.cardBodyShop' : 'business.cardBody')}
+          status={isShop && businessComplete ? docsStatus : businessStatus}
+          cta={t('cookProfile.cookCardCta')}
+          theme={theme}
+        />
 
         {!isPublic ? (
           <>
             {isRejected ? (
               <ReviewBanner theme={theme} t={t} />
             ) : (
-              <PendingPanel listingCount={sellerListings.length} hasPhoto={Boolean(currentSellerProfile.logoUrl || currentSellerProfile.coverImageUrl)} theme={theme} t={t} />
+              <PendingPanel
+                listingCount={sellerListings.length}
+                hasPhoto={Boolean(currentSellerProfile.logoUrl || currentSellerProfile.coverImageUrl)}
+                businessInfo={isBusiness ? businessComplete : undefined}
+                documentsSent={docsMissing === 0}
+                documentsHref={isShop ? '/business-info' : '/cook-profile'}
+                theme={theme}
+                t={t}
+              />
             )}
 
             <View style={styles.sectionHeaderRow}>
@@ -356,21 +410,42 @@ function StatusPill({ rejected, theme, t }: { rejected: boolean; theme: AppTheme
   );
 }
 
-function PendingPanel({ listingCount, hasPhoto, theme, t }: { listingCount: number; hasPhoto: boolean; theme: AppTheme; t: Translate }) {
+function PendingPanel({
+  listingCount,
+  hasPhoto,
+  businessInfo,
+  documentsSent,
+  documentsHref,
+  theme,
+  t,
+}: {
+  listingCount: number;
+  hasPhoto: boolean;
+  /** Undefined when legal info is optional (home cooks). */
+  businessInfo?: boolean;
+  documentsSent: boolean;
+  documentsHref: '/business-info' | '/cook-profile';
+  theme: AppTheme;
+  t: Translate;
+}) {
   // The one dark block of the screen in light mode; a surface in dark mode,
   // where an ink background would disappear.
   const panel = theme.dark
     ? { bg: theme.colors.surface, text: theme.colors.text, muted: theme.colors.textMuted, track: theme.colors.surfaceMuted, border: theme.colors.border }
     : { bg: palette.ink, text: '#FFFFFF', muted: '#C9CEDA', track: 'rgba(255,255,255,0.15)', border: palette.ink };
   const listingsReady = Math.min(listingCount, LISTINGS_BEFORE_OPENING);
-  const items = [
+  const items: { done: boolean; title: string; sub: string; href?: '/listing/edit/new' | '/business-info' | '/cook-profile' }[] = [
     { done: true, title: t('sellerCenterScreen.checklistInfo'), sub: t('sellerCenterScreen.checklistInfoSub') },
+    ...(businessInfo === undefined
+      ? []
+      : [{ done: businessInfo, title: t('business.checklistTitle'), sub: t('business.checklistSub'), href: '/business-info' as const }]),
+    { done: documentsSent, title: t('sellerCenterScreen.checklistDocuments'), sub: t('sellerCenterScreen.checklistDocumentsSub'), href: documentsHref },
     { done: hasPhoto, title: t('sellerCenterScreen.checklistPhoto'), sub: t('sellerCenterScreen.checklistPhotoSub') },
     {
       done: listingCount >= LISTINGS_BEFORE_OPENING,
       title: t('sellerCenterScreen.checklistListings', { count: LISTINGS_BEFORE_OPENING }),
       sub: t('sellerCenterScreen.checklistListingsSub', { done: listingsReady, count: LISTINGS_BEFORE_OPENING }),
-      href: '/listing/edit/new' as const,
+      href: '/listing/edit/new',
     },
   ];
   const doneCount = items.filter((item) => item.done).length;
@@ -420,7 +495,7 @@ function PendingPanel({ listingCount, hasPhoto, theme, t }: { listingCount: numb
           );
           const rowStyle = [styles.checkRow, index < items.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.colors.surfaceMuted }];
           return item.href ? (
-            <Pressable key={item.title} accessibilityRole="link" onPress={() => router.push(item.href)} style={rowStyle}>
+            <Pressable key={item.title} accessibilityRole="link" onPress={() => router.push(item.href!)} style={rowStyle}>
               {row}
             </Pressable>
           ) : (
@@ -466,39 +541,40 @@ function DraftRow({ listing, theme }: { listing: Listing; theme: AppTheme }) {
   );
 }
 
-function CookProfileCard({
-  kitchenType,
-  hasProfile,
-  documents,
+type SetupStatus = { text: string; tone: 'error' | 'warning' | 'success' | 'muted'; needsAction: boolean };
+
+/** A setup step in the seller center: profile, legal info, documents. */
+function SetupCard({
+  href,
+  icon,
+  title,
+  body,
+  status,
+  cta,
   theme,
-  t,
 }: {
-  kitchenType: KitchenType;
-  hasProfile: boolean;
-  documents: ComplianceDocument[];
+  href: '/cook-profile' | '/restaurant-profile' | '/business-info';
+  icon: ComponentProps<typeof SymbolView>['name'];
+  title: string;
+  body: string;
+  status: SetupStatus;
+  cta: string;
   theme: AppTheme;
-  t: Translate;
 }) {
-  const checks = checkCompliance({ kitchenType, documents });
-  const missing = checks.filter((check) => check.state === 'missing' || check.state === 'expired' || check.state === 'rejected').length;
-  const pending = checks.some((check) => check.state === 'pendingReview');
-  const status = missing ? t('cookProfile.docsMissing', { count: missing }) : pending ? t('cookProfile.docsPending') : t('cookProfile.docsOk');
-  const statusColor = missing ? theme.colors.error : pending ? theme.colors.warning : theme.colors.success;
+  const statusColor = { error: theme.colors.error, warning: theme.colors.warning, success: theme.colors.success, muted: theme.colors.textMuted }[status.tone];
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => router.push('/cook-profile')}
+      onPress={() => router.push(href)}
       style={[styles.reviewBanner, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
-      <SymbolView tintColor={theme.colors.text} size={22} name={{ ios: 'frying.pan', android: 'skillet', web: 'skillet' }} />
+      <SymbolView tintColor={theme.colors.text} size={22} name={icon} />
       <View style={styles.reviewBannerCopy}>
-        <Text style={[styles.reviewBannerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{t('cookProfile.cookCardTitle')}</Text>
-        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>{t('cookProfile.cookCardBody')}</Text>
-        <Text style={[styles.reviewBannerBody, { color: statusColor, fontFamily: theme.typography.label.fontFamily }]}>{status}</Text>
+        <Text style={[styles.reviewBannerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{title}</Text>
+        <Text style={[styles.reviewBannerBody, { color: theme.colors.textMuted }]}>{body}</Text>
+        <Text style={[styles.reviewBannerBody, { color: statusColor, fontFamily: theme.typography.label.fontFamily }]}>{status.text}</Text>
       </View>
-      {!hasProfile || missing ? (
-        <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily, textDecorationLine: 'underline' }]}>
-          {t('cookProfile.cookCardCta')}
-        </Text>
+      {status.needsAction ? (
+        <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily, textDecorationLine: 'underline' }]}>{cta}</Text>
       ) : null}
     </Pressable>
   );
@@ -536,7 +612,7 @@ function NewOrderCard({
   theme: AppTheme;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
-  const summary = order.items.map((item) => `${item.quantity}× ${item.titleSnapshot}`).join(' · ');
+  const summary = order.items.map(orderLineLabel).join(' · ');
 
   return (
     <View style={[styles.orderCard, { borderColor: theme.colors.text, backgroundColor: theme.colors.surface, borderRadius: theme.radii.lg }]}>
@@ -568,7 +644,7 @@ function NewOrderCard({
 }
 
 function InProgressOrderCard({ order, theme }: { order: Order; theme: AppTheme }) {
-  const summary = order.items.map((item) => `${item.quantity}× ${item.titleSnapshot}`).join(' · ');
+  const summary = order.items.map(orderLineLabel).join(' · ');
 
   return (
     <Pressable

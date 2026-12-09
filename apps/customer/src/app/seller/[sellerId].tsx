@@ -6,13 +6,16 @@ import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CART_DELIVERY_FEE_CENTS } from '@/lib/cart';
+import { CART_DELIVERY_FEE_CENTS, cartLineKey } from '@/lib/cart';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
+import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
 import { CookInfoPanel } from '@/components/food/cook-info-panel';
-import { getCuisineLabel } from '@/lib/i18n';
+import { ImpressumPanel, RestaurantInfoPanel } from '@/components/food/restaurant-info-panel';
+import { getCategoryLabel, SELLER_TYPE_RULES } from '@/lib/seller-types';
+import { getCuisineLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { useAosell } from '@/providers/aosell-provider';
@@ -51,8 +54,12 @@ export default function SellerProfileScreen() {
   }
 
   const sellerListings = listings.filter((listing) => listing.sellerId === seller.id && listing.status === 'active');
-  const categories = Array.from(new Set(sellerListings.flatMap((listing) => listing.categories)));
+  // Menu sections: the restaurant's own order, then the default order of its
+  // seller type (starters → mains → sides → desserts → drinks…).
+  const sections = groupIntoSections(sellerListings, seller.restaurant?.sectionOrder ?? [], SELLER_TYPE_RULES[seller.type].categories);
+  const categories = sections.map((section) => section.key).filter((key) => key !== 'other');
   const tabs = [t('sellerProfileScreen.tabPopular'), ...categories];
+  const tabLabel = (index: number) => (index === 0 ? tabs[0] : getCategoryLabel(tabs[index]));
 
   const tabbedListings =
     activeTab === 0
@@ -70,6 +77,11 @@ export default function SellerProfileScreen() {
   const cartItemCount = cartBelongsHere ? cart.items.reduce((total, item) => total + item.quantity, 0) : 0;
 
   async function handleAdd(listing: Listing) {
+    // Dishes with options (side, size…) are chosen on the dish page.
+    if (listing.options?.length) {
+      router.push(`/listing/${listing.id}`);
+      return;
+    }
     const result = await addToCart(listing.id);
     if (result.requiresAuth) {
       router.push({ pathname: '/auth', params: { mode: 'signup', role: 'buyer' } });
@@ -139,6 +151,7 @@ export default function SellerProfileScreen() {
             <InfoCell value={formatMoney({ amountCents: CART_DELIVERY_FEE_CENTS, currency: 'EUR' })} label={t('sellerProfileScreen.fees')} theme={theme} />
           </View>
 
+          {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
           {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} /></View> : null}
 
           <View style={styles.desktopColumns}>
@@ -156,7 +169,7 @@ export default function SellerProfileScreen() {
                         fontFamily: activeTab === index ? theme.typography.label.fontFamily : theme.typography.body.fontFamily,
                       },
                     ]}>
-                    {label}
+                    {tabLabel(index)}
                   </Text>
                 </Pressable>
               ))}
@@ -166,6 +179,7 @@ export default function SellerProfileScreen() {
               {visibleListings.map((listing) => (
                 <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
               ))}
+              {seller.business ? <ImpressumPanel business={seller.business} /> : null}
             </View>
 
             <View style={[styles.desktopCartPanel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -176,14 +190,14 @@ export default function SellerProfileScreen() {
                 <>
                   <View style={styles.desktopCartItems}>
                     {cart.items.map((item) => (
-                      <View key={item.listingId} style={styles.desktopCartItemRow}>
-                        <Text style={[styles.desktopCartItemName, { color: theme.colors.text }]} numberOfLines={1}>
-                          {item.titleSnapshot}
+                      <View key={cartLineKey(item)} style={styles.desktopCartItemRow}>
+                        <Text style={[styles.desktopCartItemName, { color: theme.colors.text }]} numberOfLines={2}>
+                          {orderLineLabel({ ...item, quantity: 1 }).replace(/^1× /, '')}
                         </Text>
                         <QuantityStepper
                           value={item.quantity}
-                          onDecrease={() => void updateCartQuantity(item.listingId, item.quantity - 1)}
-                          onIncrease={() => void updateCartQuantity(item.listingId, item.quantity + 1)}
+                          onDecrease={() => void updateCartQuantity(cartLineKey(item), item.quantity - 1)}
+                          onIncrease={() => void updateCartQuantity(cartLineKey(item), item.quantity + 1)}
                         />
                       </View>
                     ))}
@@ -294,6 +308,7 @@ export default function SellerProfileScreen() {
               <InfoCell value={formatMoney({ amountCents: CART_DELIVERY_FEE_CENTS, currency: 'EUR' })} label={t('sellerProfileScreen.fees')} theme={theme} />
             </View>
 
+            {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
             {seller.cook ? <CookInfoPanel cook={seller.cook} /> : null}
 
             {isSearchOpen ? (
@@ -325,7 +340,7 @@ export default function SellerProfileScreen() {
                       fontFamily: activeTab === index ? theme.typography.label.fontFamily : theme.typography.caption.fontFamily,
                     },
                   ]}>
-                  {label}
+                  {tabLabel(index)}
                 </Text>
                 {activeTab === index ? <View style={[styles.tabUnderline, { backgroundColor: theme.colors.accent }]} /> : null}
               </Pressable>
@@ -338,6 +353,7 @@ export default function SellerProfileScreen() {
           {visibleListings.map((listing) => (
             <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
           ))}
+          {seller.business ? <ImpressumPanel business={seller.business} /> : null}
         </View>
       </ScrollView>
 
@@ -411,7 +427,11 @@ function MenuRow({
   t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
   const { cart, updateCartQuantity } = useAosell();
-  const cartItem = cart?.sellerId === listing.sellerId ? cart.items.find((item) => item.listingId === listing.id) : undefined;
+  const hasOptions = Boolean(listing.options?.length);
+  const availableNow = isAvailableAt(listing.availability);
+  // Lines with options are managed in the cart; only plain lines get a stepper here.
+  const cartItem =
+    cart?.sellerId === listing.sellerId && !hasOptions ? cart.items.find((item) => cartLineKey(item) === listing.id) : undefined;
   const image = getPrimaryListingImage(listing);
   const discountPct = listing.compareAtPrice
     ? Math.round((1 - listing.price.amountCents / listing.compareAtPrice.amountCents) * 100)
@@ -435,6 +455,11 @@ function MenuRow({
         <Text style={[styles.menuRowDescription, { color: theme.colors.textMuted }]} numberOfLines={2}>
           {listing.description}
         </Text>
+        {listing.availability?.days?.length ? (
+          <Text style={[styles.menuRowDescription, { color: availableNow ? theme.colors.textMuted : theme.colors.warning, fontFamily: theme.typography.label.fontFamily }]}>
+            {t('options.servedOn', { days: listing.availability.days.map((day) => WEEKDAY_LABELS[day][getI18nLocale()]).join(', ') })}
+          </Text>
+        ) : null}
         <View style={styles.menuRowPriceLine}>
           <Text
             style={[
@@ -464,10 +489,14 @@ function MenuRow({
           />
         ) : (
           <Pressable
+            disabled={!availableNow}
             onPress={onAdd}
-            style={[styles.addPill, { backgroundColor: theme.colors.surface, borderColor: theme.colors.text }]}>
+            style={[
+              styles.addPill,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.text, opacity: availableNow ? 1 : theme.motion.disabledOpacity },
+            ]}>
             <Text style={[styles.addPillText, { color: theme.colors.text, fontFamily: theme.typography.micro.fontFamily }]}>
-              + {t('common.addToCart')}
+              {hasOptions ? t('options.choose') : `+ ${t('common.addToCart')}`}
             </Text>
           </Pressable>
         )}

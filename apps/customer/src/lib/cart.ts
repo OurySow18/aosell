@@ -1,3 +1,4 @@
+import { optionsKey, optionsPriceCents, type SelectedOption } from '@aosell/core/culinary';
 import type { Cart, CartItem, Listing } from '@/types/domain';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 
@@ -46,8 +47,15 @@ export function computeCartTotals(
   };
 }
 
-export function addOrIncrementItem(items: CartItem[], listing: Listing): CartItem[] {
-  const existingIndex = items.findIndex((item) => item.listingId === listing.id);
+/** Identifies a cart line: same listing + same options = same line. */
+export function cartLineKey(item: Pick<CartItem, 'listingId' | 'selectedOptions'>) {
+  const options = optionsKey(item.selectedOptions);
+  return options ? `${item.listingId}#${options}` : item.listingId;
+}
+
+export function addOrIncrementItem(items: CartItem[], listing: Listing, selectedOptions: SelectedOption[] = []): CartItem[] {
+  const key = cartLineKey({ listingId: listing.id, selectedOptions });
+  const existingIndex = items.findIndex((item) => cartLineKey(item) === key);
 
   if (existingIndex === -1) {
     return [
@@ -55,9 +63,11 @@ export function addOrIncrementItem(items: CartItem[], listing: Listing): CartIte
       {
         listingId: listing.id,
         titleSnapshot: listing.title,
-        unitPriceSnapshot: listing.price,
+        // Options are priced into the unit price, so totals stay a simple sum.
+        unitPriceSnapshot: { ...listing.price, amountCents: listing.price.amountCents + optionsPriceCents(selectedOptions) },
         quantity: 1,
         imageUrl: getPrimaryListingImage(listing)?.url,
+        ...(selectedOptions.length ? { selectedOptions } : {}),
       },
     ];
   }
@@ -76,8 +86,9 @@ export function resolveAddToCart(params: {
   cart: Cart | null;
   listing: Listing | undefined;
   forceReplace: boolean;
+  selectedOptions?: SelectedOption[];
 }): AddToCartDecision {
-  const { cart, listing, forceReplace } = params;
+  const { cart, listing, forceReplace, selectedOptions = [] } = params;
 
   if (!listing) {
     return { kind: 'not-found' };
@@ -95,7 +106,7 @@ export function resolveAddToCart(params: {
 
   return {
     kind: 'add',
-    items: addOrIncrementItem(baseItems, listing),
+    items: addOrIncrementItem(baseItems, listing, selectedOptions),
     sellerId: listing.sellerId,
   };
 }

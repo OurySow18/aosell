@@ -1,4 +1,5 @@
-import type { Allergen, CookProfile, Cuisine, FoodDetails } from "./culinary";
+import type { BusinessInfo } from "./business";
+import type { Allergen, CookProfile, Cuisine, FoodDetails, ListingAvailability, OptionGroup, RestaurantProfile, SelectedOption } from "./culinary";
 
 export type { Cuisine } from "./culinary";
 
@@ -140,6 +141,10 @@ export interface SellerProfile {
   cuisineSpecialties: Cuisine[];
   /** Cooking side of the profile (home cooks and restaurants). */
   cook?: CookProfile;
+  /** Service modes, features and menu order — restaurants only. */
+  restaurant?: RestaurantProfile;
+  /** Public legal identity (Impressum) — required for restaurants and shops. */
+  business?: BusinessInfo;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -275,6 +280,10 @@ export interface Listing {
   condiments: ListingCondimentEntry[];
   /** Ingredients, allergens, diets, portion… for meals and food products. */
   food?: FoodDetails;
+  /** Sides, sizes, extras… the buyer picks before adding to cart. */
+  options?: OptionGroup[];
+  /** Days/hours the item is served (plat du jour, lunch only…). */
+  availability?: ListingAvailability;
   averageRating?: number;
   reviewCount?: number;
   linkedVideoUrl?: string;
@@ -290,6 +299,8 @@ export interface CartItem {
   unitPriceSnapshot: Money;
   quantity: number;
   imageUrl?: string;
+  /** Options chosen by the buyer; their price is included in unitPriceSnapshot. */
+  selectedOptions?: SelectedOption[];
 }
 
 export interface Cart {
@@ -313,6 +324,8 @@ export interface OrderItem {
   unitPriceSnapshot: Money;
   quantity: number;
   imageUrl?: string;
+  /** Options chosen by the buyer; their price is included in unitPriceSnapshot. */
+  selectedOptions?: SelectedOption[];
   /** Allergens declared when the order was placed (proof for both sides). */
   allergensSnapshot?: Allergen[];
 }

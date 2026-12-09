@@ -29,11 +29,14 @@ export function FoodFactsPanel({
   food,
   preferences,
   showPreferencesLink,
+  optionAllergens = [],
 }: {
   food?: FoodDetails;
   preferences?: DietaryPreferences;
   /** Signed-in buyer without saved allergies: offer to add them. */
   showPreferencesLink?: boolean;
+  /** Allergens some menu option could add (sides, extras…). */
+  optionAllergens?: Allergen[];
 }) {
   const theme = useAppTheme();
   const { t } = useLocale();
@@ -92,6 +95,18 @@ export function FoodFactsPanel({
           <Text style={[styles.body, { color: theme.colors.text }]}>{t('food.noAllergens')}</Text>
         )}
       </Section>
+
+      {optionAllergens.filter((allergen) => !food.allergens.includes(allergen)).length ? (
+        <Section label={t('food.optionsMayAdd')} theme={theme}>
+          <View style={styles.wrap}>
+            {optionAllergens
+              .filter((allergen) => !food.allergens.includes(allergen))
+              .map((allergen) => (
+                <AllergenBadge key={allergen} code={ALLERGEN_INFO[allergen].menuCode} label={allergenLabel(allergen)} theme={theme} />
+              ))}
+          </View>
+        </Section>
+      ) : null}
 
       {food.mayContain.length ? (
         <Section label={t('food.mayContain')} theme={theme}>

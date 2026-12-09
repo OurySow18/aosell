@@ -7,11 +7,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/cards/listing-card';
 import { SellerCard } from '@/components/cards/seller-card';
+import {
+  WEEKDAY_LABELS,
+  buildSelectedOptions,
+  defaultSelection,
+  isAvailableAt,
+  optionsPriceCents,
+  possibleOptionAllergens,
+  validateSelection,
+  type ListingAvailability,
+  type OptionSelection,
+  type SelectionIssue,
+} from '@aosell/core/culinary';
 import { FoodFactsPanel } from '@/components/food/food-facts-panel';
+import { OptionPicker } from '@/components/food/option-picker';
 import { ListingGallery } from '@/components/listings/listing-gallery';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
-import { getDeliveryModeLabel, getListingTypeLabel } from '@/lib/i18n';
+import { getDeliveryModeLabel, getI18nLocale, getListingTypeLabel } from '@/lib/i18n';
 import { getCategoryLabel, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { formatDate, formatMoney } from '@/lib/utils/format';
 import { useAosell } from '@/providers/aosell-provider';
@@ -31,13 +44,23 @@ export default function ListingDetailScreen() {
   const [isAdding, setIsAdding] = useState(false);
   const [didRecoverIntent, setDidRecoverIntent] = useState(false);
   const listing = getListingById(listingId);
+  const optionGroups = listing?.options ?? [];
+  const [selection, setSelection] = useState<OptionSelection>(() => defaultSelection(optionGroups));
+  const [selectionIssues, setSelectionIssues] = useState<SelectionIssue[]>();
+  const availableNow = isAvailableAt(listing?.availability);
 
   async function handleAddToCart(forceReplace = false) {
-    if (!listing) {
+    if (!listing || !availableNow) {
       return;
     }
+    const issues = validateSelection(optionGroups, selection);
+    if (issues.length) {
+      setSelectionIssues(issues);
+      return;
+    }
+    setSelectionIssues(undefined);
     setIsAdding(true);
-    const result = await addToCart(listing.id, forceReplace);
+    const result = await addToCart(listing.id, forceReplace, buildSelectedOptions(optionGroups, selection));
     setIsAdding(false);
 
     if (result.requiresAuth) {
@@ -62,7 +85,7 @@ export default function ListingDetailScreen() {
   }
 
   useEffect(() => {
-    if (!currentUser || !listing || intent !== 'cart' || didRecoverIntent) {
+    if (!currentUser || !listing || intent !== 'cart' || didRecoverIntent || optionGroups.some((group) => group.minSelect > 0)) {
       return;
     }
     setDidRecoverIntent(true);
@@ -140,8 +163,13 @@ export default function ListingDetailScreen() {
 
           <Text style={[styles.title, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>{listing.title}</Text>
           <Text style={[styles.price, { color: theme.colors.success, fontFamily: theme.typography.title.fontFamily }]}>
-            {formatMoney(listing.price)}
+            {formatMoney({ ...listing.price, amountCents: listing.price.amountCents + optionsPriceCents(buildSelectedOptions(optionGroups, selection)) })}
           </Text>
+          {listing.availability ? (
+            <Text style={[styles.description, { color: availableNow ? theme.colors.textMuted : theme.colors.warning, fontFamily: theme.typography.label.fontFamily }]}>
+              {availabilityText(listing.availability, t)}
+            </Text>
+          ) : null}
           <Text style={[styles.description, { color: theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]}>
             {listing.description}
           </Text>
@@ -160,8 +188,15 @@ export default function ListingDetailScreen() {
         </View>
 
         {listingNeedsFoodDetails(listing.type, listing.categories) ? (
-          <FoodFactsPanel food={listing.food} preferences={dietaryPreferences ?? undefined} showPreferencesLink={Boolean(currentUser) && !dietaryPreferences} />
+          <FoodFactsPanel
+            food={listing.food}
+            preferences={dietaryPreferences ?? undefined}
+            showPreferencesLink={Boolean(currentUser) && !dietaryPreferences}
+            optionAllergens={possibleOptionAllergens(optionGroups)}
+          />
         ) : null}
+
+        {optionGroups.length ? <OptionPicker groups={optionGroups} selection={selection} onChange={setSelection} issues={selectionIssues} /> : null}
 
         <View style={[styles.buyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
           <View style={styles.buyCopy}>
@@ -171,22 +206,22 @@ export default function ListingDetailScreen() {
             <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>{t('listingDetail.readyDescription')}</Text>
           </View>
           <Pressable
-            disabled={isAdding}
+            disabled={isAdding || !availableNow}
             onPress={() => void handleAddToCart()}
             style={[
               styles.primaryButton,
-              { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding ? theme.motion.disabledOpacity : 1 },
+              { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
             ]}>
             <Text style={[styles.primaryButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
               {t('common.addToCart')}
             </Text>
           </Pressable>
           <Pressable
-            disabled={isAdding}
+            disabled={isAdding || !availableNow}
             onPress={() => void handleAddToCart()}
             style={[
               styles.secondaryButton,
-              { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding ? theme.motion.disabledOpacity : 1 },
+              { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
             ]}>
             <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
               {t('common.orderNow')}
@@ -278,6 +313,13 @@ export default function ListingDetailScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function availabilityText(availability: ListingAvailability, t: ReturnType<typeof useLocale>['t']) {
+  const locale = getI18nLocale();
+  const days = availability.days?.length ? availability.days.map((day) => WEEKDAY_LABELS[day][locale]).join(', ') : t('options.everyDay');
+  const hours = availability.from || availability.until ? ` · ${availability.from ?? ''}–${availability.until ?? ''}` : '';
+  return t('options.servedOn', { days: `${days}${hours}` });
 }
 
 function Pill({ label, tone, theme }: { label: string; tone: 'accent' | 'neutral' | 'warning'; theme: AppTheme }) {

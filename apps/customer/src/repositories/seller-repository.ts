@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
-import { stripUndefined, type CookProfile } from '@aosell/core/culinary';
+import type { BusinessInfo } from '@aosell/core/business';
+import { stripUndefined, type CookProfile, type RestaurantProfile } from '@aosell/core/culinary';
 import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import {
@@ -129,6 +130,21 @@ export const SellerRepository = {
     await updateDoc(doc(db, 'seller_profiles', sellerId), {
       cook: stripUndefined(cook),
       cuisineSpecialties: cook.cuisines,
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  async updateRestaurant(sellerId: string, restaurant: RestaurantProfile) {
+    await updateDoc(doc(db, 'seller_profiles', sellerId), {
+      restaurant: stripUndefined(restaurant),
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  /** Public Impressum data; private papers go to compliance documents. */
+  async updateBusiness(sellerId: string, business: BusinessInfo) {
+    await updateDoc(doc(db, 'seller_profiles', sellerId), {
+      business: stripUndefined({ ...business, representatives: business.representatives.map((name) => name.trim()).filter(Boolean) }),
       updatedAt: createTimestamp(),
     });
   },

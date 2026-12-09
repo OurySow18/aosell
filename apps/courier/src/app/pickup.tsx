@@ -1,4 +1,4 @@
-import { OrderRepository, SellerRepository, palette } from '@aosell/core';
+import { OrderRepository, SellerRepository, orderLineLabel, palette } from '@aosell/core';
 import type { SellerProfile } from '@aosell/core';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -81,7 +81,7 @@ export default function PickupScreen() {
                 {on ? <Icon color={theme.colors.onAccent} name="check" size={14} /> : null}
               </View>
               <Text style={[styles.itemLabel, { color: theme.colors.text }]}>
-                {item.quantity}× {item.titleSnapshot}
+                {orderLineLabel(item)}
               </Text>
             </Pressable>
           );

@@ -11,4 +11,6 @@ export * from './ingredients';
 export * from './food';
 export * from './dishes';
 export * from './cook';
+export * from './options';
+export * from './restaurant';
 export * from './serialize';

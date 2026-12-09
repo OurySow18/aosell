@@ -2,6 +2,7 @@ import type { Allergen } from './allergens';
 import type { Cuisine } from './cuisines';
 import type { DietTag, SpiceLevel } from './diets';
 import type { Localized } from './labels';
+import { registerTypeFor, type LegalForm } from '../business';
 
 // The "cook" side of a seller profile (`SellerProfile.cook`): who cooks,
 // what, when, how much, under which rules. Used by home cooks and
@@ -96,7 +97,9 @@ export type ComplianceDocumentType =
   | 'haccpConcept'
   | 'liabilityInsurance'
   | 'halalCertificate'
-  | 'organicCertificate';
+  | 'organicCertificate'
+  | 'commercialRegisterExtract'
+  | 'restaurantLicense';
 
 export const COMPLIANCE_DOCUMENT_LABELS: Record<ComplianceDocumentType, Localized> = {
   tradeRegistration: { en: 'Trade registration (Gewerbeanmeldung)', fr: 'Déclaration d’activité (Gewerbeanmeldung)', de: 'Gewerbeanmeldung' },
@@ -115,6 +118,16 @@ export const COMPLIANCE_DOCUMENT_LABELS: Record<ComplianceDocumentType, Localize
   liabilityInsurance: { en: 'Business liability insurance', fr: 'Assurance responsabilité civile pro', de: 'Betriebshaftpflichtversicherung' },
   halalCertificate: { en: 'Halal certificate', fr: 'Certificat halal', de: 'Halal-Zertifikat' },
   organicCertificate: { en: 'Organic certificate', fr: 'Certificat bio', de: 'Bio-Zertifikat' },
+  commercialRegisterExtract: {
+    en: 'Commercial register extract (Handelsregisterauszug)',
+    fr: 'Extrait du registre du commerce (Handelsregisterauszug)',
+    de: 'Handelsregisterauszug',
+  },
+  restaurantLicense: {
+    en: 'Restaurant licence for alcohol (Gaststättenerlaubnis)',
+    fr: 'Licence de débit de boissons (Gaststättenerlaubnis)',
+    de: 'Gaststättenerlaubnis (Alkoholausschank)',
+  },
 };
 
 export const COMPLIANCE_DOCUMENT_TYPES: readonly ComplianceDocumentType[] = [
@@ -126,6 +139,8 @@ export const COMPLIANCE_DOCUMENT_TYPES: readonly ComplianceDocumentType[] = [
   'liabilityInsurance',
   'halalCertificate',
   'organicCertificate',
+  'commercialRegisterExtract',
+  'restaurantLicense',
 ];
 
 /** Documents whose validity ends on a date the seller must give. */
@@ -238,7 +253,42 @@ export function complianceDueDate(document: ComplianceDocument): string | undefi
   return document.expiresAt;
 }
 
-export type ComplianceInput = { kitchenType: KitchenType; documents: readonly ComplianceDocument[] };
+export type ComplianceInput = {
+  kitchenType: KitchenType;
+  documents: readonly ComplianceDocument[];
+  /** Business context — adds the register extract and alcohol licence when they apply. */
+  sellerType?: 'individual' | 'restaurant' | 'shop';
+  /** Legal form needs a commercial register entry (see registerTypeFor in business.ts). */
+  isRegistered?: boolean;
+  servesAlcohol?: boolean;
+};
+
+/** Required documents for a seller in context. Shops sell packaged food: no IfSG/HACCP by default. */
+export function requiredComplianceFor(input: Omit<ComplianceInput, 'documents'>): ComplianceDocumentType[] {
+  const base: ComplianceDocumentType[] =
+    input.sellerType === 'shop' ? ['tradeRegistration', 'foodBusinessRegistration'] : [...REQUIRED_COMPLIANCE[input.kitchenType]];
+  if (input.isRegistered && input.sellerType !== 'individual') base.push('commercialRegisterExtract');
+  if (input.servesAlcohol && input.sellerType === 'restaurant') base.push('restaurantLicense');
+  return base;
+}
+
+/** The parts of a seller profile that decide which documents are required. */
+export interface ComplianceSellerContext {
+  type: 'individual' | 'restaurant' | 'shop';
+  cook?: { kitchenType: KitchenType };
+  business?: { legalForm: LegalForm };
+  restaurant?: { servesAlcohol: boolean };
+}
+
+/** Compliance context for a seller profile; restaurants default to a professional kitchen. */
+export function complianceContextFor(seller: ComplianceSellerContext): Omit<ComplianceInput, 'documents'> {
+  return {
+    kitchenType: seller.cook?.kitchenType ?? (seller.type === 'individual' ? 'home' : 'professional'),
+    sellerType: seller.type,
+    isRegistered: Boolean(seller.business && registerTypeFor(seller.business.legalForm)),
+    servesAlcohol: Boolean(seller.restaurant?.servesAlcohol),
+  };
+}
 
 /** State of one document (required or not), at `now`. */
 export function complianceState(document: ComplianceDocument | undefined, now: Date = new Date()): ComplianceCheck['state'] {
@@ -252,8 +302,9 @@ export function complianceState(document: ComplianceDocument | undefined, now: D
 }
 
 /** State of each required document for this kitchen, at `now`. */
-export function checkCompliance({ kitchenType, documents }: ComplianceInput, now: Date = new Date()): ComplianceCheck[] {
-  return REQUIRED_COMPLIANCE[kitchenType].map((type) => {
+export function checkCompliance(input: ComplianceInput, now: Date = new Date()): ComplianceCheck[] {
+  const { documents } = input;
+  return requiredComplianceFor(input).map((type) => {
     const document = documents.find((entry) => entry.type === type);
     return { type, state: complianceState(document, now), dueAt: document ? complianceDueDate(document) : undefined };
   });

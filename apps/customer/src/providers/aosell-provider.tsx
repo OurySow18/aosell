@@ -22,7 +22,8 @@ import type {
   SellerType,
   UserProfile,
 } from '@/types/domain';
-import type { ComplianceDocument, CookProfile, DietaryPreferences, FoodDetails } from '@aosell/core/culinary';
+import type { BusinessInfo } from '@aosell/core/business';
+import { selectionAllergens, sortAllergens, type ListingAvailability, type OptionGroup, type ComplianceDocument, type CookProfile, type DietaryPreferences, type RestaurantProfile, type FoodDetails, type SelectedOption } from '@aosell/core/culinary';
 import { ComplianceRepository, type ComplianceSubmission } from '@/repositories/compliance-repository';
 import { useLocale } from '@/hooks/use-locale';
 import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
@@ -40,7 +41,7 @@ import { demoCondiments, demoDishes, demoListings, demoPosts, demoSellers } from
 import { translate } from '@/lib/i18n';
 import { isSellerPublic } from '@/lib/seller-types';
 import { getNextStatuses } from '@/lib/utils/order';
-import { computeCartTotals, resolveAddToCart, resolvePromoCode } from '@/lib/cart';
+import { cartLineKey, computeCartTotals, resolveAddToCart, resolvePromoCode } from '@/lib/cart';
 import { resolveCondimentEntries } from '@/lib/condiments';
 import { slugifyDishName } from '@/lib/dishes';
 import { searchListings as filterListings, type ListingSearchFilters } from '@/lib/search';
@@ -50,6 +51,11 @@ type DishSelection =
   | { kind: 'none' }
   | { kind: 'existing'; dishId: string }
   | { kind: 'new'; cuisine: Cuisine; name: string; description: string; imageUrl?: string };
+
+function orderLineAllergens(listing: Listing | undefined, selectedOptions: SelectedOption[] = []) {
+  if (!listing?.food) return undefined;
+  return sortAllergens([...listing.food.allergens, ...selectionAllergens(listing.options ?? [], selectedOptions)]);
+}
 
 type SaveListingInput = {
   id?: string;
@@ -69,6 +75,8 @@ type SaveListingInput = {
   condimentInputs: string[];
   /** Allergen & ingredient declaration — required for food listings. */
   food?: FoodDetails;
+  options?: OptionGroup[];
+  availability?: ListingAvailability;
 };
 
 type CreateSellerProfileInput = {
@@ -126,6 +134,8 @@ type AosellContextValue = {
   ensureSellerProfile: () => Promise<SellerProfile | null>;
   setSellerOpen: (isOpen: boolean) => Promise<void>;
   saveCookProfile: (cook: CookProfile) => Promise<void>;
+  saveRestaurantProfile: (restaurant: RestaurantProfile) => Promise<void>;
+  saveBusinessInfo: (business: BusinessInfo) => Promise<void>;
   /** Proof documents of the current seller (private to them and admins). */
   complianceDocuments: ComplianceDocument[];
   submitComplianceDocument: (input: ComplianceSubmission) => Promise<void>;
@@ -154,8 +164,9 @@ type AosellContextValue = {
   addPostComment: (postId: string, body: string) => Promise<PostComment | null>;
   editPost: (postId: string, input: { caption: string; linkTarget?: PostLinkTarget }) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
-  addToCart: (listingId: string, forceReplace?: boolean) => Promise<AddToCartResult>;
-  updateCartQuantity: (listingId: string, quantity: number) => Promise<void>;
+  addToCart: (listingId: string, forceReplace?: boolean, selectedOptions?: SelectedOption[]) => Promise<AddToCartResult>;
+  /** `lineKey` from cartLineKey(item): the same listing with other options is another line. */
+  updateCartQuantity: (lineKey: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
   applyPromoCode: (code: string) => Promise<{ ok: boolean }>;
   followedSellerIds: string[];
@@ -316,8 +327,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     };
   }, [currentUser?.id]);
 
-  // Shops sell no cooked food, so they carry no cook proof documents.
-  const complianceSellerId = currentSellerProfile && currentSellerProfile.type !== 'shop' ? currentSellerProfile.id : undefined;
+  // Every seller has proof documents; which ones depends on the type (requiredComplianceFor).
+  const complianceSellerId = currentSellerProfile?.id;
   useEffect(() => {
     if (!complianceSellerId) {
       setComplianceDocuments([]);
@@ -502,6 +513,28 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     setSellers((current) => current.map((seller) => (seller.id === currentSellerProfile.id ? apply(seller) : seller)));
   }
 
+  async function patchCurrentSeller(patch: Partial<SellerProfile>) {
+    const sellerId = currentSellerProfile?.id;
+    setCurrentSellerProfile((current) => (current ? { ...current, ...patch } : current));
+    setSellers((current) => current.map((seller) => (seller.id === sellerId ? { ...seller, ...patch } : seller)));
+  }
+
+  async function saveRestaurantProfile(restaurant: RestaurantProfile) {
+    if (!currentSellerProfile) {
+      return;
+    }
+    await SellerRepository.updateRestaurant(currentSellerProfile.id, restaurant);
+    await patchCurrentSeller({ restaurant });
+  }
+
+  async function saveBusinessInfo(business: BusinessInfo) {
+    if (!currentSellerProfile) {
+      return;
+    }
+    await SellerRepository.updateBusiness(currentSellerProfile.id, business);
+    await patchCurrentSeller({ business });
+  }
+
   async function submitComplianceDocument(input: ComplianceSubmission) {
     if (!currentSellerProfile || !currentUser) {
       return;
@@ -647,13 +680,13 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     setFeedPosts((current) => current.filter((post) => post.id !== postId));
   }
 
-  async function addToCart(listingId: string, forceReplace = false): Promise<AddToCartResult> {
+  async function addToCart(listingId: string, forceReplace = false, selectedOptions: SelectedOption[] = []): Promise<AddToCartResult> {
     if (!currentUser) {
       return { ok: false, requiresReplace: false, requiresAuth: true };
     }
 
     const listing = getListingById(listingId);
-    const decision = resolveAddToCart({ cart, listing, forceReplace });
+    const decision = resolveAddToCart({ cart, listing, forceReplace, selectedOptions });
 
     if (decision.kind === 'not-found') {
       return { ok: false, requiresReplace: false };
@@ -673,13 +706,13 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     return { ok: true, requiresReplace: false };
   }
 
-  async function updateCartQuantity(listingId: string, quantity: number) {
+  async function updateCartQuantity(lineKey: string, quantity: number) {
     if (!currentUser || !cart) {
       return;
     }
 
     const nextItems = cart.items
-      .map((item) => (item.listingId === listingId ? { ...item, quantity } : item))
+      .map((item) => (cartLineKey(item) === lineKey ? { ...item, quantity } : item))
       .filter((item) => item.quantity > 0);
 
     if (!nextItems.length) {
@@ -780,9 +813,10 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         unitPriceSnapshot: item.unitPriceSnapshot,
         quantity: item.quantity,
         imageUrl: item.imageUrl,
-        // What the buyer was shown at purchase time, kept even if the
-        // listing's declaration changes later.
-        allergensSnapshot: getListingById(item.listingId)?.food?.allergens,
+        selectedOptions: item.selectedOptions,
+        // What the buyer was shown at purchase time (dish + chosen options),
+        // kept even if the listing's declaration changes later.
+        allergensSnapshot: orderLineAllergens(getListingById(item.listingId), item.selectedOptions),
       })),
       subtotal: cart.subtotal,
       deliveryFee: cart.deliveryFee,
@@ -870,6 +904,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         ensureSellerProfile,
         setSellerOpen,
         saveCookProfile,
+        saveRestaurantProfile,
+        saveBusinessInfo,
         complianceDocuments,
         submitComplianceDocument,
         saveListing,

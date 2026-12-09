@@ -184,6 +184,8 @@ export function fromFirestoreSellerProfileDoc(
     tags: doc.tags ?? [],
     cuisineSpecialties: doc.cuisineSpecialties ?? [],
     cook: doc.cook,
+    restaurant: doc.restaurant,
+    business: doc.business,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -194,11 +196,13 @@ export function toFirestoreSellerProfileDoc(profile: SellerProfile): FirestoreSe
   // null) — address is optional and absent on most profiles (e.g. every
   // lazily-created "individual" seller profile), so addressId must be
   // omitted entirely rather than written as undefined.
-  const { address, cook, ...rest } = profile;
+  const { address, cook, restaurant, business, ...rest } = profile;
   return {
     ...rest,
     ...(address?.id !== undefined && { addressId: address.id }),
     ...(cook !== undefined && { cook: stripUndefined(cook) }),
+    ...(restaurant !== undefined && { restaurant: stripUndefined(restaurant) }),
+    ...(business !== undefined && { business: stripUndefined(business) }),
     createdAt: toTimestamp(profile.createdAt),
     updatedAt: toTimestamp(profile.updatedAt),
   };
@@ -227,6 +231,8 @@ export function fromFirestoreListingDoc(id: string, doc: FirestoreListingDoc): L
     dishId: doc.dishId,
     condiments: doc.condiments ?? [],
     food: doc.food,
+    options: doc.options,
+    availability: doc.availability,
     averageRating: doc.averageRating,
     reviewCount: doc.reviewCount,
     linkedVideoUrl: doc.linkedVideoUrl,
@@ -244,12 +250,14 @@ export function toFirestoreListingDoc(
   // Several of these are routinely undefined in practice (no video, not yet
   // published, no dish linked, no photos) — setDoc() rejects a literal
   // undefined field value, so each one is only included when actually set.
-  const { dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, food, ...rest } = listing;
+  const { dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, food, options, availability, ...rest } = listing;
   const primaryImageUrl = listing.media[0]?.url;
   return {
     ...rest,
     ...(dishId !== undefined && { dishId }),
     ...(food !== undefined && { food: stripUndefined(food) }),
+    ...(options && options.length ? { options: stripUndefined(options) } : {}),
+    ...(availability !== undefined && { availability: stripUndefined(availability) }),
     ...(linkedVideoUrl !== undefined && { linkedVideoUrl }),
     ...(compareAtPrice !== undefined && { compareAtPrice }),
     ...(averageRating !== undefined && { averageRating }),
@@ -277,6 +285,7 @@ export function fromFirestoreCartDoc(id: string, doc: FirestoreCartDoc): Cart {
         currency: item.currency,
       },
       imageUrl: item.imageUrl,
+      selectedOptions: item.selectedOptions,
     })),
     subtotal: { amountCents: doc.subtotalAmountCents, currency: doc.currency },
     deliveryFee: { amountCents: doc.deliveryFeeAmountCents, currency: doc.currency },
@@ -298,7 +307,8 @@ export function toFirestoreCartDoc(cart: Cart): FirestoreCartDoc {
       quantity: item.quantity,
       unitAmountCents: item.unitPriceSnapshot.amountCents,
       currency: item.unitPriceSnapshot.currency,
-      imageUrl: item.imageUrl,
+      ...(item.imageUrl !== undefined && { imageUrl: item.imageUrl }),
+      ...(item.selectedOptions && item.selectedOptions.length ? { selectedOptions: item.selectedOptions } : {}),
     })),
     subtotalAmountCents: cart.subtotal.amountCents,
     deliveryFeeAmountCents: cart.deliveryFee.amountCents,
@@ -327,6 +337,7 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
         currency: item.currency,
       },
       imageUrl: item.imageUrl,
+      selectedOptions: item.selectedOptions,
       allergensSnapshot: item.allergensSnapshot,
     })),
     subtotal: { amountCents: doc.subtotalAmountCents, currency: doc.currency },
@@ -377,6 +388,7 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
       unitAmountCents: item.unitPriceSnapshot.amountCents,
       currency: item.unitPriceSnapshot.currency,
       ...(item.imageUrl !== undefined && { imageUrl: item.imageUrl }),
+      ...(item.selectedOptions && item.selectedOptions.length ? { selectedOptions: item.selectedOptions } : {}),
       ...(item.allergensSnapshot !== undefined && { allergensSnapshot: item.allergensSnapshot }),
     })),
     subtotalAmountCents: order.subtotal.amountCents,

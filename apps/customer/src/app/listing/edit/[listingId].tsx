@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, type FoodDetails } from '@aosell/core/culinary';
+import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
 import { FoodDeclarationEditor } from '@/components/food/food-declaration-editor';
+import { AvailabilityEditor, OptionGroupsEditor } from '@/components/food/option-groups-editor';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { AppScreen } from '@/components/ui/app-screen';
@@ -70,6 +71,8 @@ export default function ListingEditorScreen() {
   const [condimentInputs, setCondimentInputs] = useState<string[]>(existing?.condiments.map((entry) => entry.nameSnapshot) ?? []);
   const [food, setFood] = useState<FoodDetails>(existing?.food ?? emptyFoodDetails());
   const needsFood = listingNeedsFoodDetails(type, categories);
+  const [options, setOptions] = useState<OptionGroup[]>(existing?.options ?? []);
+  const [availability, setAvailability] = useState<ListingAvailability | undefined>(existing?.availability);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -122,6 +125,11 @@ export default function ListingEditorScreen() {
       return;
     }
 
+    if (type === 'meal' && validateOptionGroups(options).length) {
+      setError(t('options.fixBeforeSaving'));
+      return;
+    }
+
     // Food can't go live without a confirmed, consistent allergen declaration.
     if (needsFood && parsed.data.status === 'active' && !canPublishFood(food)) {
       setError(t('food.publishBlocked'));
@@ -142,7 +150,11 @@ export default function ListingEditorScreen() {
 
     setIsSubmitting(true);
     try {
-      const result = await saveListing({ id: existing?.id, ...parsed.data, dishSelection, condimentInputs, food: needsFood ? food : undefined });
+      const result = await saveListing({ id: existing?.id, ...parsed.data, dishSelection, condimentInputs,
+        food: needsFood ? food : undefined,
+        options: type === 'meal' ? options : [],
+        availability: type === 'meal' ? availability : undefined,
+      });
 
       if (result) {
         router.replace('/seller-center');
@@ -250,6 +262,13 @@ export default function ListingEditorScreen() {
         ) : null}
 
         {needsFood ? <FoodDeclarationEditor value={food} onChange={setFood} /> : null}
+
+        {type === 'meal' ? (
+          <>
+            <OptionGroupsEditor value={options} onChange={setOptions} />
+            <AvailabilityEditor value={availability} onChange={setAvailability} />
+          </>
+        ) : null}
 
         <View style={styles.row}>
           {deliveryModes.map((option) => (

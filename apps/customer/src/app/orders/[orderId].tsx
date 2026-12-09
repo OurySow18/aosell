@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { orderLineLabel } from '@aosell/core/culinary';
 import { SymbolView } from 'expo-symbols';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { useState } from 'react';
@@ -183,7 +184,7 @@ export default function OrderDetailScreen() {
           {order.items.map((item) => (
             <View key={item.id} style={styles.itemRow}>
               <Text style={[styles.itemName, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={1}>
-                {item.quantity}× {item.titleSnapshot}
+                {orderLineLabel(item)}
               </Text>
               <Text style={[styles.itemPrice, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
                 {formatMoney({ amountCents: item.quantity * item.unitPriceSnapshot.amountCents, currency: item.unitPriceSnapshot.currency })}

@@ -1,10 +1,15 @@
 import {
   ComplianceAdminRepository,
+  LEGAL_FORM_LABELS,
   SELLER_TYPE_ORDER,
   SellerRepository,
   categoryOptions,
+  checkCompliance,
+  complianceContextFor,
+  impressumLines,
   initialVerificationStatus,
   sellerReviewGroup,
+  validateBusinessInfo,
 } from '@aosell/core';
 import type { ComplianceDocument, SellerProfile, SellerType } from '@aosell/core';
 import { Redirect } from 'expo-router';
@@ -54,13 +59,15 @@ function Tabs({
 
 export default function SellersScreen() {
   const theme = useAppTheme();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { status } = useAdminAuth();
   const [sellers, setSellers] = useState<SellerProfile[]>([]);
   const [tab, setTab] = useState<Tab>('pending');
   const [typeFilter, setTypeFilter] = useState<SellerType | 'all'>('all');
   const [documents, setDocuments] = useState<ComplianceDocument[]>([]);
   const [pendingOnly, setPendingOnly] = useState(true);
+  // Approving a seller with missing legal info or documents takes a second tap.
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (status !== 'admin') return;
@@ -152,7 +159,15 @@ export default function SellersScreen() {
         </>
       ) : tab === 'pending' ? (
         <View style={styles.grid}>
-          {grouped.pending.map((seller) => (
+          {grouped.pending.map((seller) => {
+            const businessIssues = seller.business ? validateBusinessInfo(seller.business) : null;
+            const sellerDocuments = documents.filter((document) => document.sellerId === seller.id);
+            const checks = checkCompliance({ ...complianceContextFor(seller), documents: sellerDocuments });
+            const docsVerified = checks.filter((check) => check.state === 'ok' || check.state === 'expiringSoon').length;
+            const docsToReview = checks.filter((check) => check.state === 'pendingReview').length;
+            const ready = businessIssues !== null && businessIssues.length === 0 && docsVerified === checks.length;
+            const confirming = confirmingId === seller.id;
+            return (
             <View
               key={seller.id}
               style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -182,11 +197,49 @@ export default function SellersScreen() {
                   ))}
                 </View>
               </View>
+              <View style={styles.sells}>
+                <Text style={[styles.sellsLabel, { color: theme.colors.textMuted }]}>{t('sellers.legalInfo')}</Text>
+                {seller.business ? (
+                  <>
+                    <Text style={[styles.cardMeta, { color: theme.colors.textMuted }]}>{LEGAL_FORM_LABELS[seller.business.legalForm][locale]}</Text>
+                    {impressumLines(seller.business, locale).map((line, index) => (
+                      <Text key={index} style={[styles.cardDescription, { color: theme.colors.text }]}>
+                        {line.label ? `${line.label}: ` : ''}
+                        {line.value}
+                      </Text>
+                    ))}
+                    {businessIssues?.length ? (
+                      <Text style={[styles.cardMeta, { color: theme.colors.error }]}>{t('sellers.legalIssues', { count: businessIssues.length })}</Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={[styles.cardMeta, { color: theme.colors.error }]}>{t('sellers.legalMissing')}</Text>
+                )}
+              </View>
+              <View style={styles.sells}>
+                <Text style={[styles.sellsLabel, { color: theme.colors.textMuted }]}>{t('compliance.tab')}</Text>
+                <Text style={[styles.cardMeta, { color: docsVerified === checks.length ? theme.colors.success : theme.colors.textMuted }]}>
+                  {t('sellers.docsStatus', { verified: docsVerified, total: checks.length, pending: docsToReview })}
+                </Text>
+                {docsToReview ? (
+                  <Text accessibilityRole="link" onPress={() => setTab('documents')} style={[styles.link, { color: theme.colors.text }]}>
+                    {t('sellers.openDocuments')}
+                  </Text>
+                ) : null}
+              </View>
+              {confirming ? <Text style={[styles.cardMeta, { color: theme.colors.warning }]}>{t('sellers.approveIncomplete')}</Text> : null}
               <View style={styles.actions}>
                 <Text
-                  onPress={() => void SellerRepository.setVerificationStatus(seller.id, 'verified')}
+                  onPress={() => {
+                    if (!ready && !confirming) {
+                      setConfirmingId(seller.id);
+                      return;
+                    }
+                    setConfirmingId(null);
+                    void SellerRepository.setVerificationStatus(seller.id, 'verified');
+                  }}
                   style={[styles.actionBtn, { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, color: theme.colors.onAccent }]}>
-                  {t('sellers.approve')}
+                  {confirming ? t('sellers.approveAnyway') : t('sellers.approve')}
                 </Text>
                 <Text
                   onPress={() => void SellerRepository.setVerificationStatus(seller.id, 'rejected')}
@@ -195,7 +248,8 @@ export default function SellersScreen() {
                 </Text>
               </View>
             </View>
-          ))}
+            );
+          })}
           {!grouped.pending.length ? (
             <Text style={[styles.empty, { color: theme.colors.textMuted }]}>{t('sellers.emptyPending')}</Text>
           ) : null}

@@ -17,12 +17,14 @@ import {
   SPICE_LEVELS,
   WEEKDAYS,
   WEEKDAY_LABELS,
+  complianceContextFor,
   cuisinesByRegion,
   dishesForCuisine,
   emptyCookProfile,
   isDishKey,
   isValidTime,
   referenceDish,
+  requiredComplianceFor,
   searchDishes,
   validateCookProfile,
   type AfricanRegion,
@@ -334,7 +336,9 @@ export default function CookProfileScreen() {
       {saved ? <Text style={[styles.body, { color: theme.colors.success }]}>{t('cookProfile.saved')}</Text> : null}
       <AppButton fullWidth disabled={isSaving} loading={isSaving} loadingLabel={t('cookProfile.saving')} label={t('cookProfile.save')} onPress={() => void handleSave()} />
 
-      <ComplianceSection kitchenType={cook.kitchenType} documents={complianceDocuments} onSubmit={submitComplianceDocument} />
+      <ComplianceSection
+        required={requiredComplianceFor({ ...complianceContextFor(currentSellerProfile), kitchenType: cook.kitchenType })}
+        documents={complianceDocuments} onSubmit={submitComplianceDocument} />
 
       <AppButton fullWidth variant="ghost" label={t('cookProfile.backToSellerCenter')} onPress={() => router.replace('/seller-center')} />
       <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('cookProfile.legalNote')}</Text>

@@ -4,21 +4,18 @@ import {
   ComplianceAdminRepository,
   KITCHEN_TYPE_LABELS,
   checkCompliance,
+  complianceContextFor,
   complianceDueDate,
   complianceState,
   isBriefingValidForStart,
 } from '@aosell/core';
-import type { ComplianceCheck, ComplianceDocument, KitchenType, SellerProfile } from '@aosell/core';
+import type { ComplianceCheck, ComplianceDocument, SellerProfile } from '@aosell/core';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { AppTheme } from '@/hooks/use-theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
-
-function kitchenTypeOf(seller: SellerProfile): KitchenType {
-  return seller.cook?.kitchenType ?? (seller.type === 'restaurant' ? 'professional' : 'home');
-}
 
 function day(iso?: string) {
   return iso ? iso.slice(0, 10) : '—';
@@ -32,8 +29,8 @@ function toneColor(state: ComplianceCheck['state'], theme: AppTheme) {
 }
 
 /**
- * Proof documents of cooks (home cooks and restaurants), sellers with
- * documents waiting for review first.
+ * Proof documents of every seller (which ones depends on type, legal form
+ * and alcohol licence), sellers with documents waiting for review first.
  */
 export function ComplianceReview({ sellers, documents, pendingOnly }: { sellers: SellerProfile[]; documents: ComplianceDocument[]; pendingOnly: boolean }) {
   const theme = useAppTheme();
@@ -44,7 +41,6 @@ export function ComplianceReview({ sellers, documents, pendingOnly }: { sellers:
   const hasPending = (seller: SellerProfile) => (bySeller.get(seller.id) ?? []).some((document) => document.status === 'submitted');
 
   const cooks = sellers
-    .filter((seller) => seller.type !== 'shop')
     .filter((seller) => !pendingOnly || hasPending(seller))
     .sort((a, b) => Number(hasPending(b)) - Number(hasPending(a)) || a.brandName.localeCompare(b.brandName));
 
@@ -64,8 +60,8 @@ export function ComplianceReview({ sellers, documents, pendingOnly }: { sellers:
 function SellerBlock({ seller, documents }: { seller: SellerProfile; documents: ComplianceDocument[] }) {
   const theme = useAppTheme();
   const { t, locale } = useLocale();
-  const kitchenType = kitchenTypeOf(seller);
-  const checks = checkCompliance({ kitchenType, documents });
+  const context = complianceContextFor(seller);
+  const checks = checkCompliance({ ...context, documents });
   const missing = checks.filter((check) => check.state !== 'ok' && check.state !== 'expiringSoon' && check.state !== 'pendingReview').length;
   const requiredTypes = new Set(checks.map((check) => check.type));
   const extra = documents.filter((document) => !requiredTypes.has(document.type));
@@ -76,7 +72,8 @@ function SellerBlock({ seller, documents }: { seller: SellerProfile; documents: 
         <View style={{ flex: 1 }}>
           <Text style={[styles.name, { color: theme.colors.text }]}>{seller.brandName}</Text>
           <Text style={[styles.meta, { color: theme.colors.textMuted }]}>
-            {t(`domain.sellerType.${seller.type}`)} · {KITCHEN_TYPE_LABELS[kitchenType][locale]} · {seller.city}
+            {t(`domain.sellerType.${seller.type}`)}
+            {seller.type === 'shop' ? '' : ` · ${KITCHEN_TYPE_LABELS[context.kitchenType][locale]}`} · {seller.city}
           </Text>
         </View>
         <Text style={[styles.summary, { color: missing ? theme.colors.error : theme.colors.success }]}>

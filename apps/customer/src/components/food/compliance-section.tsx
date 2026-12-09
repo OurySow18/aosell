@@ -7,14 +7,12 @@ import {
   COMPLIANCE_DOCUMENT_TYPES,
   COMPLIANCE_EXPIRING_TYPES,
   COMPLIANCE_STATE_LABELS,
-  REQUIRED_COMPLIANCE,
   complianceDueDate,
   complianceState,
   isBriefingValidForStart,
   type ComplianceCheck,
   type ComplianceDocument,
   type ComplianceDocumentType,
-  type KitchenType,
 } from '@aosell/core/culinary';
 import { FormCard, TextField, formStyles } from '@/components/food/form-controls';
 import { AppButton } from '@/components/ui/app-button';
@@ -36,7 +34,8 @@ function toInputDate(iso?: string) {
 }
 
 type Props = {
-  kitchenType: KitchenType;
+  /** From requiredComplianceFor(complianceContextFor(seller)). */
+  required: readonly ComplianceDocumentType[];
   documents: ComplianceDocument[];
   onSubmit: (input: ComplianceSubmission) => Promise<void>;
 };
@@ -45,9 +44,8 @@ type Props = {
  * Proof documents a cook must hold in Germany. Each one is uploaded
  * separately, goes to "under review", and only an admin can verify it.
  */
-export function ComplianceSection({ kitchenType, documents, onSubmit }: Props) {
+export function ComplianceSection({ required, documents, onSubmit }: Props) {
   const { t } = useLocale();
-  const required = REQUIRED_COMPLIANCE[kitchenType];
   const optional = COMPLIANCE_DOCUMENT_TYPES.filter((type) => !required.includes(type));
   const [showOptional, setShowOptional] = useState(optional.some((type) => documents.some((document) => document.type === type)));
 

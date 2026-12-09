@@ -18,6 +18,7 @@ import type {
     UUID,
 } from "./types";
 import type { Allergen } from "./culinary/allergens";
+import type { SelectedOption } from "./culinary/options";
 
 /**
  * Firestore primitive conventions used in the app layer.
@@ -126,6 +127,7 @@ export interface FirestoreCartItemDoc {
   unitAmountCents: number;
   currency: "EUR";
   imageUrl?: string;
+  selectedOptions?: SelectedOption[];
 }
 
 export interface FirestoreCartDoc {
@@ -150,6 +152,7 @@ export interface FirestoreOrderItemDoc {
   unitAmountCents: number;
   currency: "EUR";
   imageUrl?: string;
+  selectedOptions?: SelectedOption[];
   allergensSnapshot?: Allergen[];
 }
 

@@ -354,7 +354,8 @@ service cloud.firestore {
         && !('compliance' in request.resource.data.get('cook', {}));
       allow delete: if isAdmin();
 
-      // Cook proof documents (trade registration, § 43 IfSG briefing…):
+      // Proof documents (trade registration, § 43 IfSG briefing, register
+      // extract, Gaststättenerlaubnis…):
       // personal data, owner + admins only. The owner can only ever submit;
       // verifying or rejecting is admin-only. Mirrors ComplianceDocument in
       // packages/core/culinary/cook.ts.
@@ -363,7 +364,8 @@ service cloud.firestore {
         allow create, update: if isAdmin()
           || (isSellerOwnerBySellerId(sellerId)
             && docType in ['tradeRegistration', 'foodBusinessRegistration', 'infectionProtectionBriefing', 'hygieneTraining',
-                           'haccpConcept', 'liabilityInsurance', 'halalCertificate', 'organicCertificate']
+                           'haccpConcept', 'liabilityInsurance', 'halalCertificate', 'organicCertificate',
+                           'commercialRegisterExtract', 'restaurantLicense']
             && request.resource.data.type == docType
             && request.resource.data.sellerId == sellerId
             && request.resource.data.status == 'submitted'
