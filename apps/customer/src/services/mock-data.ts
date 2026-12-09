@@ -13,6 +13,22 @@ import type {
   UserProfile,
 } from '@/types/domain';
 
+import { applyDerivedFacts, deriveFromIngredients, foodDetailsFromDish, type DishKey, type FoodDetails, type IngredientKey } from '@aosell/core/culinary';
+
+// Demo allergen declarations built from the shared reference dishes.
+function demoFood(dish: DishKey, extra: IngredientKey[], overrides: Partial<FoodDetails>): FoodDetails {
+  const base = foodDetailsFromDish(dish);
+  const ingredientKeys = [...base.ingredientKeys, ...extra];
+  const fits = deriveFromIngredients(ingredientKeys).diets;
+  return applyDerivedFacts({
+    ...base,
+    ...overrides,
+    ingredientKeys,
+    diets: base.diets.filter((diet) => fits.includes(diet)),
+    allergensConfirmedAt: '2026-11-20T09:00:00.000Z',
+  });
+}
+
 const now = new Date();
 
 function iso(offsetDays = 0) {
@@ -491,6 +507,7 @@ export const demoListings: Listing[] = [
     sellerId: 'seller-1',
     type: 'meal',
     title: 'Jollof Dinner Box',
+    food: demoFood('jollofRice', ['chicken', 'bouillonCube'], { portion: { servings: 1, weightGrams: 550 }, chiliOnSide: true }),
     slug: 'jollof-dinner-box',
     description: 'Smoky jollof rice, grilled chicken, plantains, and fresh salad.',
     price: { amountCents: 1890, currency: 'EUR' },
@@ -548,7 +565,7 @@ export const demoListings: Listing[] = [
     countryCode: 'DE',
     city: 'Hamburg',
     tags: ['home', 'craft'],
-    categories: ['Decor'],
+    categories: ['fabrics'],
     media: [
       {
         id: 'listing-2-image-1',
@@ -588,6 +605,7 @@ export const demoListings: Listing[] = [
     sellerId: 'seller-3',
     type: 'product',
     title: 'Homemade Pepper Sauce (250 ml)',
+    food: demoFood('pepperSauceJar', ['groundCrayfish'], { portion: { volumeMl: 250 }, storage: 'refrigerated', shelfLifeDays: 21 }),
     slug: 'homemade-pepper-sauce-250ml',
     description: 'Scotch bonnet, onion and garlic slow-cooked in oil. Keeps three weeks in the fridge.',
     price: { amountCents: 650, currency: 'EUR' },

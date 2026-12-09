@@ -7,10 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/cards/listing-card';
 import { SellerCard } from '@/components/cards/seller-card';
+import { FoodFactsPanel } from '@/components/food/food-facts-panel';
 import { ListingGallery } from '@/components/listings/listing-gallery';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getDeliveryModeLabel, getListingTypeLabel } from '@/lib/i18n';
+import { getCategoryLabel, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { formatDate, formatMoney } from '@/lib/utils/format';
 import { useAosell } from '@/providers/aosell-provider';
 
@@ -25,7 +27,7 @@ export default function ListingDetailScreen() {
   const intent = Array.isArray(params.intent) ? params.intent[0] : params.intent;
   const theme = useAppTheme();
   const { t } = useLocale();
-  const { currentUser, getListingById, getSellerById, addToCart, listings } = useAosell();
+  const { currentUser, userProfile, getListingById, getSellerById, addToCart, listings } = useAosell();
   const [isAdding, setIsAdding] = useState(false);
   const [didRecoverIntent, setDidRecoverIntent] = useState(false);
   const listing = getListingById(listingId);
@@ -82,7 +84,7 @@ export default function ListingDetailScreen() {
   const moreFromSeller = listings
     .filter((item) => item.sellerId === listing.sellerId && item.id !== listing.id && item.status === 'active')
     .slice(0, 3);
-  const categoryText = listing.categories.length ? listing.categories.join(', ') : t('listingDetail.general');
+  const categoryText = listing.categories.length ? listing.categories.map(getCategoryLabel).join(', ') : t('listingDetail.general');
   const tagText = listing.tags.length ? listing.tags.join(', ') : t('listingDetail.noTags');
   const stockLabel = listing.inventory.isUnlimited
     ? t('listingDetail.availableOnDemand')
@@ -132,7 +134,7 @@ export default function ListingDetailScreen() {
         <View style={styles.summarySection}>
           <View style={styles.tags}>
             <Pill label={getListingTypeLabel(listing.type)} tone="neutral" theme={theme} />
-            {listing.categories[0] ? <Pill label={listing.categories[0]} tone="neutral" theme={theme} /> : null}
+            {listing.categories[0] ? <Pill label={getCategoryLabel(listing.categories[0])} tone="neutral" theme={theme} /> : null}
             {listing.linkedVideoUrl ? <Pill label={t('listingDetail.videoIncluded')} tone="warning" theme={theme} /> : null}
           </View>
 
@@ -156,6 +158,10 @@ export default function ListingDetailScreen() {
           <View style={[styles.quickMetaDivider, { backgroundColor: theme.colors.border }]} />
           <QuickMetaCell label={t('listingDetail.rating')} value={ratingLabel} theme={theme} />
         </View>
+
+        {listingNeedsFoodDetails(listing.type, listing.categories) ? (
+          <FoodFactsPanel food={listing.food} preferences={userProfile?.dietaryPreferences} />
+        ) : null}
 
         <View style={[styles.buyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
           <View style={styles.buyCopy}>

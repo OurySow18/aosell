@@ -263,3 +263,19 @@ export function isIngredientKey(value: string): value is IngredientKey {
 export function ingredientInfo(key: IngredientKey): IngredientInfo {
   return INGREDIENTS[key];
 }
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+/** Accent-insensitive search over the ingredient labels in every locale. */
+export function searchIngredients(query: string, limit = 12): IngredientKey[] {
+  const needle = normalizeSearch(query.trim());
+  if (!needle) return [];
+  return INGREDIENT_KEYS.filter((key) =>
+    Object.values(ingredientInfo(key).label).some((label) => normalizeSearch(label).includes(needle)),
+  ).slice(0, limit);
+}

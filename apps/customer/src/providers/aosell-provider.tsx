@@ -22,6 +22,7 @@ import type {
   SellerType,
   UserProfile,
 } from '@/types/domain';
+import type { FoodDetails } from '@aosell/core/culinary';
 import { useLocale } from '@/hooks/use-locale';
 import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
 import { CartRepository } from '@/repositories/cart-repository';
@@ -65,6 +66,8 @@ type SaveListingInput = {
   hasVideo: boolean;
   dishSelection: DishSelection;
   condimentInputs: string[];
+  /** Allergen & ingredient declaration — required for food listings. */
+  food?: FoodDetails;
 };
 
 type CreateSellerProfileInput = {
@@ -720,6 +723,9 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         unitPriceSnapshot: item.unitPriceSnapshot,
         quantity: item.quantity,
         imageUrl: item.imageUrl,
+        // What the buyer was shown at purchase time, kept even if the
+        // listing's declaration changes later.
+        allergensSnapshot: getListingById(item.listingId)?.food?.allergens,
       })),
       subtotal: cart.subtotal,
       deliveryFee: cart.deliveryFee,

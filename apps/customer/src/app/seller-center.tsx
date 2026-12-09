@@ -9,7 +9,8 @@ import { useLocale } from '@/hooks/use-locale';
 import { computeDailyOrderStats } from '@/lib/orders';
 import { palette } from '@/constants/theme';
 import { getListingStatusLabel, getSellerTypeLabel } from '@/lib/i18n';
-import { getCategoryLabel, isSellerPublic } from '@/lib/seller-types';
+import { getCategoryLabel, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
+import { canPublishFood } from '@aosell/core/culinary';
 import { formatMoney } from '@/lib/utils/format';
 import { getOrderStatusLabel } from '@/lib/utils/order-status';
 import { useAosell } from '@/providers/aosell-provider';
@@ -54,6 +55,8 @@ export default function SellerCenterScreen() {
   const outOfStock = sellerListings.filter((listing) => !listing.inventory.isUnlimited && (listing.inventory.quantity ?? 0) <= 0);
 
   async function handleRestock(listing: Listing) {
+    // Food without a valid allergen declaration stays offline until fixed.
+    const canGoLive = !listingNeedsFoodDetails(listing.type, listing.categories) || (listing.food ? canPublishFood(listing.food) : false);
     await saveListing({
       id: listing.id,
       title: listing.title,
@@ -64,12 +67,13 @@ export default function SellerCenterScreen() {
       deliveryMode: listing.deliveryMode,
       city: listing.city,
       countryCode: listing.countryCode,
-      status: isPublic ? 'active' : listing.status,
+      status: isPublic && canGoLive ? 'active' : listing.status,
       tags: listing.tags,
       categories: listing.categories,
       hasVideo: Boolean(listing.linkedVideoUrl),
-      dishSelection: { kind: 'none' },
+      dishSelection: listing.dishId ? { kind: 'existing', dishId: listing.dishId } : { kind: 'none' },
       condimentInputs: listing.condiments.map((entry) => entry.nameSnapshot),
+      food: listing.food,
     });
   }
 

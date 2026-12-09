@@ -123,6 +123,15 @@ export function isNonFoodCategory(category: string) {
   return NON_FOOD_CATEGORIES.has(category);
 }
 
+/**
+ * Food sold online in the EU must show its allergens before purchase
+ * (Reg. 1169/2011 Art. 14), so every meal and every product outside a
+ * non-food aisle carries `Listing.food`.
+ */
+export function listingNeedsFoodDetails(type: ListingType, categories: readonly string[]) {
+  return type === 'meal' || !categories.some(isNonFoodCategory);
+}
+
 const KNOWN_CATEGORIES = new Set<string>(Object.values(SELLER_TYPE_RULES).flatMap((rules) => rules.categories));
 
 export function isKnownCategory(category: string): category is SellerCategory {

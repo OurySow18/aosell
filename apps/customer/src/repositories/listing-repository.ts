@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase/config';
 import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
 import { fromFirestoreListingDoc, toFirestoreListingDoc } from '@/lib/firebase/mappers';
 import { demoListings } from '@/services/mock-data';
+import type { FoodDetails } from '@aosell/core/culinary';
 import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';
 import type { FirestoreListingDoc } from '@/types/firestore';
 
@@ -57,6 +58,7 @@ export const ListingRepository = {
       hasVideo: boolean;
       dishId?: string;
       condiments: ListingCondimentEntry[];
+      food?: FoodDetails;
     },
     existing?: Listing
   ) {
@@ -80,6 +82,7 @@ export const ListingRepository = {
       inventory: existing?.inventory ?? { isUnlimited: false, quantity: 10 },
       dishId: input.dishId,
       condiments: input.condiments,
+      food: input.food,
       linkedVideoUrl: input.hasVideo ? existing?.linkedVideoUrl ?? 'https://example.com/listing-video.mp4' : undefined,
       isFeatured: existing?.isFeatured ?? false,
       publishedAt: input.status === 'active' ? existing?.publishedAt ?? new Date().toISOString() : undefined,

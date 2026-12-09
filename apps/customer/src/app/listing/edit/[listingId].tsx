@@ -2,7 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, type FoodDetails } from '@aosell/core/culinary';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
+import { FoodDeclarationEditor } from '@/components/food/food-declaration-editor';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { AppScreen } from '@/components/ui/app-screen';
@@ -15,7 +17,7 @@ import { getCuisineLabel, getDeliveryModeLabel, getListingStatusLabel, getListin
 import { useLocale } from '@/hooks/use-locale';
 import { cuisineOptions } from '@/lib/validations/seller-profile';
 import { listingSchema } from '@/lib/validations/listing';
-import { allowedListingTypes, categoryOptions, getCategoryLabel, isNonFoodCategory, isSellerPublic } from '@/lib/seller-types';
+import { allowedListingTypes, categoryOptions, getCategoryLabel, isNonFoodCategory, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Cuisine, Dish, ListingStatus, ListingType } from '@/types/domain';
@@ -66,6 +68,8 @@ export default function ListingEditorScreen() {
   const [selectedDishId, setSelectedDishId] = useState<string | undefined>(existing?.dishId);
   const [newDishCuisine, setNewDishCuisine] = useState<Cuisine | undefined>(currentSellerProfile?.cuisineSpecialties[0]);
   const [condimentInputs, setCondimentInputs] = useState<string[]>(existing?.condiments.map((entry) => entry.nameSnapshot) ?? []);
+  const [food, setFood] = useState<FoodDetails>(existing?.food ?? emptyFoodDetails());
+  const needsFood = listingNeedsFoodDetails(type, categories);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,6 +78,11 @@ export default function ListingEditorScreen() {
     setSelectedDishId(dish.id);
     setTitle(dish.name);
     setDescription(dish.description);
+    // A catalog dish linked to a reference dish pre-fills the allergen
+    // declaration, unless the seller already wrote one.
+    if (dish.referenceDishKey && isDishKey(dish.referenceDishKey) && !food.ingredientKeys.length && !food.extraIngredients.length) {
+      setFood({ ...foodDetailsFromDish(dish.referenceDishKey), portion: food.portion, preparation: food.preparation });
+    }
     setCondimentInputs(
       dish.defaultCondimentIds.map((id) => condiments.find((condiment) => condiment.id === id)?.name).filter((name): name is string => Boolean(name)),
     );
@@ -113,6 +122,12 @@ export default function ListingEditorScreen() {
       return;
     }
 
+    // Food can't go live without a confirmed, consistent allergen declaration.
+    if (needsFood && parsed.data.status === 'active' && !canPublishFood(food)) {
+      setError(t('food.publishBlocked'));
+      return;
+    }
+
     if (dishMode === 'creating-new' && !newDishCuisine) {
       setError(t('listingEditor.invalid'));
       return;
@@ -127,7 +142,7 @@ export default function ListingEditorScreen() {
 
     setIsSubmitting(true);
     try {
-      const result = await saveListing({ id: existing?.id, ...parsed.data, dishSelection, condimentInputs });
+      const result = await saveListing({ id: existing?.id, ...parsed.data, dishSelection, condimentInputs, food: needsFood ? food : undefined });
 
       if (result) {
         router.replace('/seller-center');
@@ -233,6 +248,8 @@ export default function ListingEditorScreen() {
             ) : null}
           </View>
         ) : null}
+
+        {needsFood ? <FoodDeclarationEditor value={food} onChange={setFood} /> : null}
 
         <View style={styles.row}>
           {deliveryModes.map((option) => (

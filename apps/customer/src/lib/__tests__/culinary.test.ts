@@ -20,6 +20,8 @@ import {
   stripUndefined,
   validateFoodDetails,
 } from '@aosell/core/culinary';
+import { listingNeedsFoodDetails } from '@aosell/core/seller-types';
+import { demoListings } from '@/services/mock-data';
 
 describe('allergen catalog', () => {
   it('lists the 14 EU allergens of Regulation 1169/2011 Annex II', () => {
@@ -157,5 +159,23 @@ describe('helpers', () => {
 
   it('removes nested undefined values before Firestore writes', () => {
     expect(stripUndefined({ a: 1, b: undefined, c: { d: undefined, e: [1, undefined] } })).toEqual({ a: 1, c: { e: [1] } });
+  });
+});
+
+describe('demo listings', () => {
+  it('ship valid, publishable allergen declarations', () => {
+    const declared = demoListings.filter((listing) => listing.food);
+    expect(declared.length).toBeGreaterThan(0);
+    for (const listing of declared) {
+      expect(canPublishFood(listing.food!)).toBe(true);
+    }
+  });
+});
+
+describe('listingNeedsFoodDetails', () => {
+  it('requires a declaration for meals and food aisles, not for fabrics', () => {
+    expect(listingNeedsFoodDetails('meal', [])).toBe(true);
+    expect(listingNeedsFoodDetails('product', ['sauces'])).toBe(true);
+    expect(listingNeedsFoodDetails('product', ['fabrics'])).toBe(false);
   });
 });
