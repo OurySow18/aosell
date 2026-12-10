@@ -14,6 +14,7 @@ import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
 import { AosellProvider } from '@/providers/aosell-provider';
+import { DialogProvider } from '@/providers/dialog-provider';
 import { LocaleProvider } from '@/providers/locale-provider';
 import { ThemeModeProvider } from '@/providers/theme-mode-provider';
 import { VideoSoundProvider } from '@/providers/video-sound-provider';
@@ -142,9 +143,11 @@ export default function RootLayout() {
         <LocaleProvider>
           <AosellProvider>
             <VideoSoundProvider>
-              <PaymentsProvider>
-                <RootNavigator />
-              </PaymentsProvider>
+              <DialogProvider>
+                <PaymentsProvider>
+                  <RootNavigator />
+                </PaymentsProvider>
+              </DialogProvider>
             </VideoSoundProvider>
           </AosellProvider>
         </LocaleProvider>

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -75,7 +75,7 @@ export default function EditPostScreen() {
       await editPost(post.id, { caption, linkTarget });
       router.back();
     } catch (submitError) {
-      Alert.alert(t('editPost.errorTitle'), getFriendlyAuthError(submitError));
+      setError(getFriendlyAuthError(submitError));
     } finally {
       setIsSubmitting(false);
     }

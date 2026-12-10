@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { PostMedia } from '@/components/feed/post-media';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -14,6 +14,7 @@ import { formatMoney, formatRelativeTime } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { PostRepository } from '@/repositories/post-repository';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 import type { Post } from '@/types/domain';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
@@ -22,6 +23,7 @@ type SymbolName = ComponentProps<typeof SymbolView>['name'];
 export function PostCard({ post, isActive = false }: { post: Post; isActive?: boolean }) {
   const theme = useAppTheme();
   const { t } = useLocale();
+  const dialog = useDialog();
   const { currentUser, currentSellerProfile, getSellerById, getListingById, toggleLike, toggleFollow, followedSellerIds, deletePost } =
     useAosell();
   const seller = getSellerById(post.sellerId);
@@ -92,14 +94,14 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
   }
 
   function handleDeletePress() {
-    Alert.alert(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
+    dialog.show(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: () => void deletePost(post.id) },
     ]);
   }
 
   function handleMorePress() {
-    Alert.alert(t('postCard.moreAction'), undefined, [
+    dialog.show(t('postCard.moreAction'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.modify'), onPress: () => router.push(`/post/edit/${post.id}`) },
       { text: t('common.delete'), style: 'destructive', onPress: handleDeletePress },

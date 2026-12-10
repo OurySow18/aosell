@@ -1,7 +1,7 @@
 import { CaptionText } from '@/components/feed/caption-text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { PostMedia } from '@/components/feed/post-media';
 import { AppButton } from '@/components/ui/app-button';
@@ -14,6 +14,7 @@ import { buildPostShareMessage } from '@/lib/posts';
 import { formatDate } from '@/lib/utils/format';
 import { PostRepository } from '@/repositories/post-repository';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 import type { PostComment } from '@/types/domain';
 
 export default function PostDetailScreen() {
@@ -21,6 +22,7 @@ export default function PostDetailScreen() {
   const postId = Array.isArray(params.postId) ? params.postId[0] : params.postId ?? '';
   const theme = useAppTheme();
   const { t } = useLocale();
+  const dialog = useDialog();
   const { currentUser, currentSellerProfile, getPostById, getSellerById, addPostComment, deletePost } = useAosell();
   const post = getPostById(postId);
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -67,7 +69,7 @@ export default function PostDetailScreen() {
   }
 
   function handleDelete() {
-    Alert.alert(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
+    dialog.show(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),

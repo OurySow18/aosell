@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CART_DELIVERY_FEE_CENTS, cartLineKey } from '@/lib/cart';
@@ -20,6 +20,7 @@ import { getCuisineLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 import type { Listing } from '@/types/domain';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
@@ -32,6 +33,7 @@ export default function SellerProfileScreen() {
   const sellerId = Array.isArray(params.sellerId) ? params.sellerId[0] : params.sellerId ?? '';
   const theme = useAppTheme();
   const { t } = useLocale();
+  const dialog = useDialog();
   const insets = useSafeAreaInsets();
   const breakpoint = useBreakpoint();
   const isDesktop = Platform.OS === 'web' && breakpoint === 'desktop';
@@ -89,7 +91,7 @@ export default function SellerProfileScreen() {
       return;
     }
     if (result.requiresReplace) {
-      Alert.alert(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
+      dialog.show(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('common.replace'), style: 'destructive', onPress: () => void addToCart(listing.id, true) },
       ]);

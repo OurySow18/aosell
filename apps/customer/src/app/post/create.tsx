@@ -9,7 +9,6 @@ import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -142,7 +141,7 @@ export default function CreatePostScreen() {
   async function handlePickMedia() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(t('createPost.errorTitle'), t('createPost.errorDescription'));
+      setError(t('createPost.errorDescription'));
       return;
     }
 
@@ -268,7 +267,7 @@ export default function CreatePostScreen() {
         router.replace('/(tabs)/home');
       }
     } catch (submitError) {
-      Alert.alert(t('createPost.errorTitle'), getFriendlyAuthError(submitError));
+      setError(getFriendlyAuthError(submitError));
     } finally {
       setIsSubmitting(false);
       setUploadProgress(null);

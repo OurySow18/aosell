@@ -6,7 +6,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ListRenderItemInfo, ViewToken } from 'react-native';
-import { Alert, Animated, FlatList, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -15,6 +15,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { buildPostShareMessage } from '@/lib/posts';
 import { PostRepository } from '@/repositories/post-repository';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 import { useVideoSound } from '@/providers/video-sound-provider';
 import type { Post, SellerProfile } from '@/types/domain';
 
@@ -195,6 +196,7 @@ function ReelItem({
   seller: SellerProfile | undefined;
 }) {
   const { t } = useLocale();
+  const dialog = useDialog();
   const insets = useSafeAreaInsets();
   const { currentUser } = useAosell();
   const { soundOn, toggleSound } = useVideoSound();
@@ -292,14 +294,14 @@ function ReelItem({
   }
 
   function handleMore() {
-    Alert.alert(t('postCard.moreAction'), undefined, [
+    dialog.show(t('postCard.moreAction'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.modify'), onPress: () => router.push(`/post/edit/${post.id}`) },
       {
         text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
-          Alert.alert(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
+          dialog.show(t('postDetail.deleteTitle'), t('postDetail.deleteDescription'), [
             { text: t('common.cancel'), style: 'cancel' },
             { text: t('common.delete'), style: 'destructive', onPress: onDelete },
           ]);

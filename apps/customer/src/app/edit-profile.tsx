@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -39,9 +39,10 @@ export default function EditProfileScreen() {
   async function handlePickAvatar() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(t('editProfile.errorTitle'), t('editProfile.errorDescription'));
+      setError(t('editProfile.errorDescription'));
       return;
     }
+    setError('');
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],

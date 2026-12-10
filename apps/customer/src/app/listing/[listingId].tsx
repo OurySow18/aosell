@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ListingCard } from '@/components/cards/listing-card';
@@ -33,6 +33,7 @@ import { getDeliveryModeLabel, getI18nLocale, getListingTypeLabel } from '@/lib/
 import { getCategoryLabel, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { formatDate, formatMoney } from '@/lib/utils/format';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -45,6 +46,7 @@ export default function ListingDetailScreen() {
   const intent = Array.isArray(params.intent) ? params.intent[0] : params.intent;
   const theme = useAppTheme();
   const { t } = useLocale();
+  const dialog = useDialog();
   const { currentUser, dietaryPreferences, getListingById, getSellerById, addToCart, listings } = useAosell();
   const [isAdding, setIsAdding] = useState(false);
   const [didRecoverIntent, setDidRecoverIntent] = useState(false);
@@ -90,7 +92,7 @@ export default function ListingDetailScreen() {
     }
 
     if (result.requiresReplace) {
-      Alert.alert(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
+      dialog.show(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('common.replace'), style: 'destructive', onPress: () => void handleAddToCart(true) },
       ]);

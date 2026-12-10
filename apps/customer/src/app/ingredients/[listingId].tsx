@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { buildShopBaskets, dishIngredients, type BasketIngredient, type BasketLine } from '@aosell/core/ingredient-basket';
 import { ingredientInfo } from '@aosell/core/culinary';
@@ -16,6 +16,7 @@ import { getI18nLocale } from '@/lib/i18n';
 import { isSellerPublic } from '@/lib/seller-types';
 import { formatMoney } from '@/lib/utils/format';
 import { useAosell } from '@/providers/aosell-provider';
+import { useDialog } from '@/providers/dialog-provider';
 
 const euros = (amountCents: number) => formatMoney({ amountCents, currency: 'EUR' });
 
@@ -29,6 +30,7 @@ export default function DishIngredientsScreen() {
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId ?? '';
   const theme = useAppTheme();
   const { t } = useLocale();
+  const dialog = useDialog();
   const locale = getI18nLocale();
   const { getListingById, sellers, listings, addManyToCart } = useAosell();
   const [chosenShopId, setChosenShopId] = useState<string>();
@@ -90,7 +92,7 @@ export default function DishIngredientsScreen() {
       return;
     }
     if (result.requiresReplace) {
-      Alert.alert(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
+      dialog.show(t('listingDetail.replaceCartTitle'), t('listingDetail.replaceCartDescription'), [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('common.replace'), style: 'destructive', onPress: () => void handleAdd(true) },
       ]);
