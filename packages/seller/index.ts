@@ -17,5 +17,5 @@ export { OrderDetailScreen } from './screens/order-detail';
 export { CatalogueScreen } from './screens/catalogue';
 export { SalesScreen } from './screens/sales';
 export { ShopSetupScreen } from './screens/shop-setup';
-export { CreateShopScreen } from './screens/create-shop';
+export { CityField, CreateShopScreen } from './screens/create-shop';
 export { SellerNav, type SellerSection } from './nav';

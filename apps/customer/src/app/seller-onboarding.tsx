@@ -7,7 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
-import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
+import { DEFAULT_CITY } from '@/constants/location';
+import { CityField, SellerUiProvider } from '@aosell/seller';
+import { SUPPORTED_COUNTRY_CODE } from '@aosell/core/places';
 import { MaxContentWidth } from '@/constants/theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
 import { cuisinesByRegion, REGION_LABELS, type AfricanRegion } from '@aosell/core/culinary/cuisines';
@@ -48,7 +50,6 @@ export default function SellerOnboardingScreen() {
   const [brandName, setBrandName] = useState('');
   const [description, setDescription] = useState('');
   const [city, setCity] = useState(currentSellerProfile?.city ?? DEFAULT_CITY);
-  const [countryCode, setCountryCode] = useState(currentSellerProfile?.countryCode ?? DEFAULT_COUNTRY_CODE);
   const [selectedDeliveryModes, setSelectedDeliveryModes] = useState<DeliveryMode[]>(currentSellerProfile?.deliveryModes ?? ['aosell']);
   const [cuisineSpecialties, setCuisineSpecialties] = useState<Cuisine[]>(currentSellerProfile?.cuisineSpecialties ?? []);
   const [error, setError] = useState('');
@@ -105,15 +106,17 @@ export default function SellerOnboardingScreen() {
       brandName: brandName.trim(),
       description: description.trim(),
       city: city.trim(),
-      countryCode: countryCode.trim(),
+      countryCode: SUPPORTED_COUNTRY_CODE,
       deliveryModes: selectedDeliveryModes,
       // Cuisine origins only make sense for sellers who cook.
       cuisineSpecialties: sellsFood ? cuisineSpecialties : [],
     });
 
     if (!parsed.success) {
-      const field = String(parsed.error.issues[0]?.path[0] ?? '');
-      setError(t(FIELD_ERRORS[field] ?? 'sellerOnboarding.invalid'));
+      const issue = parsed.error.issues[0];
+      const field = String(issue?.path[0] ?? '');
+      const key = field === 'city' && issue?.code === 'custom' ? 'sellerOnboarding.errors.cityUnknown' : FIELD_ERRORS[field];
+      setError(t(key ?? 'sellerOnboarding.invalid'));
       return;
     }
 
@@ -214,8 +217,6 @@ export default function SellerOnboardingScreen() {
                 setDescription={setDescription}
                 city={city}
                 setCity={setCity}
-                countryCode={countryCode}
-                setCountryCode={setCountryCode}
                 cuisineSpecialties={cuisineSpecialties}
                 toggleCuisine={toggleCuisine}
                 selectedDeliveryModes={selectedDeliveryModes}
@@ -349,8 +350,6 @@ function DetailsStep(props: {
   setDescription: (value: string) => void;
   city: string;
   setCity: (value: string) => void;
-  countryCode: string;
-  setCountryCode: (value: string) => void;
   cuisineSpecialties: Cuisine[];
   toggleCuisine: (cuisine: Cuisine) => void;
   selectedDeliveryModes: DeliveryMode[];
@@ -359,6 +358,7 @@ function DetailsStep(props: {
   t: Translate;
 }) {
   const { type, theme, t } = props;
+  const { locale } = useLocale();
   const sectionStyle = [styles.section, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.sheet }];
   const sectionTitleStyle = [styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }];
 
@@ -392,14 +392,10 @@ function DetailsStep(props: {
           multiline
           theme={theme}
         />
-        <View style={styles.fieldRow}>
-          <View style={styles.fieldWide}>
-            <Field label={t('common.city')} value={props.city} onChangeText={props.setCity} theme={theme} />
-          </View>
-          <View style={styles.fieldNarrow}>
-            <Field label={t('common.countryCode')} value={props.countryCode} onChangeText={props.setCountryCode} autoCapitalize="characters" maxLength={2} theme={theme} />
-          </View>
-        </View>
+        {/* Same city picker as the seller app (packages/seller): German big cities only. */}
+        <SellerUiProvider theme={theme} locale={locale}>
+          <CityField value={props.city} onChange={props.setCity} />
+        </SellerUiProvider>
       </View>
 
       {props.sellsFood ? (

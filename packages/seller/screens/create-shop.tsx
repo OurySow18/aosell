@@ -15,6 +15,7 @@ import {
   type ShopApplication,
   type ShopApplicationIssue,
 } from '@aosell/core/seller-onboarding';
+import { findGermanCity, isGermanCity, searchGermanCities } from '@aosell/core/places';
 import { SELLER_TYPE_RULES } from '@aosell/core/seller-types';
 import type { DeliveryMode, SellerType } from '@aosell/core/types';
 
@@ -337,6 +338,68 @@ function Field({
   );
 }
 
+/**
+ * City picked from the German big-city list (packages/core/places.ts): typing
+ * filters the list, a tap fills the official spelling. The list stays open
+ * until the value is a city from it (no blur logic: on the web, blur fires
+ * before the tap on a suggestion).
+ */
+export function CityField({ value, onChange, error }: { value: string; onChange: (city: string) => void; error?: string }) {
+  const { theme, t } = useSellerUi();
+  const picked = isGermanCity(value);
+  const suggestions = picked ? [] : searchGermanCities(value, 6);
+  const label = t('create.city');
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.label, { color: theme.colors.text }]}>{label}</Text>
+      <View
+        style={[
+          styles.input,
+          styles.cityInput,
+          { backgroundColor: theme.colors.surface, borderColor: error ? theme.colors.error : picked ? theme.colors.success : theme.colors.border },
+        ]}>
+        <Icon name="search" size={18} color={theme.colors.textMuted} />
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error ?? t('create.cityHint')}
+          autoCapitalize="words"
+          autoCorrect={false}
+          onBlur={() => {
+            const found = findGermanCity(value);
+            if (found && found !== value) onChange(found);
+          }}
+          onChangeText={onChange}
+          placeholder={t('create.cityPlaceholder')}
+          placeholderTextColor={theme.colors.textMuted}
+          style={[styles.cityText, { color: theme.colors.text }]}
+          value={value}
+        />
+        {picked ? <Icon name="check" size={18} color={theme.colors.success} /> : null}
+      </View>
+      {suggestions.length ? (
+        <View style={[styles.suggestions, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+          {suggestions.map((city, index) => (
+            <Pressable
+              key={city}
+              accessibilityRole="button"
+              onPress={() => onChange(city)}
+              style={({ pressed }) => [
+                styles.suggestion,
+                index > 0 && { borderTopWidth: 1, borderTopColor: theme.colors.surfaceMuted },
+                pressed && { backgroundColor: theme.colors.surfaceMuted },
+              ]}>
+              <Text style={[styles.suggestionText, { color: theme.colors.text }]}>{city}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : value.trim() && !picked ? (
+        <Muted>{t('create.cityNoMatch')}</Muted>
+      ) : null}
+      {error ? <Text style={[styles.fieldError, { color: theme.colors.error }]}>{error}</Text> : <Muted>{t('create.cityHint')}</Muted>}
+    </View>
+  );
+}
+
 function DetailsStep({
   form,
   update,
@@ -376,22 +439,7 @@ function DetailsStep({
         hint={`${t('create.descriptionHint')} ${t('create.characters', { count: descriptionLength, max: DESCRIPTION_MAX })}`}
         error={fieldIssue('descriptionTooShort', 'descriptionTooLong')}
       />
-      <View style={styles.row}>
-        <View style={{ flex: 2 }}>
-          <Field label={t('create.city')} value={form.city} onChange={(city) => update({ city })} autoCapitalize="words" error={fieldIssue('cityTooShort')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label={t('create.country')}
-            value={form.countryCode}
-            onChange={(countryCode) => update({ countryCode: countryCode.toUpperCase() })}
-            maxLength={2}
-            autoCapitalize="characters"
-            hint={t('create.countryHint')}
-            error={fieldIssue('countryCodeInvalid')}
-          />
-        </View>
-      </View>
+      <CityField value={form.city} onChange={(city) => update({ city })} error={fieldIssue('cityTooShort', 'cityUnknown')} />
       {sellerCooks(form.type) ? (
         <View style={{ gap: 10 }}>
           <Text style={[styles.label, { color: theme.colors.text }]}>{t('create.cuisines')}</Text>
@@ -428,7 +476,7 @@ function DeliveryStep({
   const summary: [string, string][] = [
     [t('create.summaryType'), typeLabel],
     [t('create.summaryName'), form.brandName.trim()],
-    [t('create.summaryCity'), `${form.city.trim()}, ${form.countryCode.trim().toUpperCase()}`],
+    [t('create.summaryCity'), `${findGermanCity(form.city) ?? form.city.trim()}, ${t('create.countryName')}`],
   ];
   return (
     <View style={styles.section}>
@@ -553,7 +601,11 @@ const styles = StyleSheet.create({
   input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 16 },
   textarea: { minHeight: 110, paddingTop: 12, paddingBottom: 12 },
   fieldError: { fontFamily: fonts.semi, fontSize: 13, lineHeight: 18 },
-  row: { flexDirection: 'row', gap: 12 },
+  cityInput: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cityText: { flex: 1, minHeight: 50, fontFamily: fonts.body, fontSize: 16 },
+  suggestions: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  suggestion: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
+  suggestionText: { fontFamily: fonts.medium, fontSize: 15 },
   region: { fontFamily: fonts.semi, fontSize: 12, lineHeight: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   modeCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, borderRadius: 16, padding: 16 },

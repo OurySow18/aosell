@@ -18,8 +18,10 @@ La règle de visibilité est `isSellerPublic`. Les statuts possibles sont `unver
 
 Deux chemins créent le même profil, avec les mêmes règles (`packages/core/seller-onboarding.ts`) :
 
-- **App vendeurs** : un compte sans profil arrive directement sur « Créez votre boutique », en 3 étapes : type, informations (nom 2–80 caractères, présentation 10–300, ville, pays sur 2 lettres, cuisines pour ceux qui cuisinent), livraison (livreurs AoSell et/ou livraison par le vendeur). Restaurant et shop terminent sur « Demande envoyée » ; le cuisinier entre directement.
+- **App vendeurs** : un compte sans profil arrive directement sur « Créez votre boutique », en 3 étapes : type, informations (nom 2–80 caractères, présentation 10–300, ville choisie dans la liste, cuisines pour ceux qui cuisinent), livraison (livreurs AoSell et/ou livraison par le vendeur). Restaurant et shop terminent sur « Demande envoyée » ; le cuisinier entre directement.
 - **App client** : « Devenir vendeur » (`/seller-onboarding`).
+
+**Villes** : la ville se choisit dans la liste des grandes villes d'Allemagne (plus de 100 000 habitants, `packages/core/places.ts`) avec un champ de recherche ; « munich », « Muenchen » ou « MÜNCHEN » donnent tous « München ». Le pays est toujours l'Allemagne (`DE`). Une ville manquante s'ajoute en une ligne dans `GERMAN_CITIES`. Les adresses de livraison des clients restent libres.
 
 Le profil est écrit par `SellerWorkspaceRepository.createSeller`. Les règles Firestore imposent le statut de départ selon le type : personne ne peut se déclarer `verified`.
 

@@ -11,6 +11,7 @@ export * from './ingredient-basket';
 export * from './seller-orders';
 export * from './seller-onboarding';
 export * from './listing-codes';
+export * from './places';
 export * from './i18n';
 export * from './lib/firebase/config';
 export * from './lib/firebase/listener-errors';

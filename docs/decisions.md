@@ -26,6 +26,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Un compte sans boutique crée sa boutique directement dans l'app vendeurs, en 3 étapes |
 | Déc. 2026 | Chaque article a un code public de 6 caractères (`DGT8MH`), attribué par le serveur, utilisable dans les publications, la recherche et les liens ; valable pour les plats et les produits |
 | Déc. 2026 | Sécurité : un livreur ne peut plus se déclarer vérifié ; profils livreurs (téléphone, position) lisibles seulement par le livreur et les admins ; vendeurs et livreurs ne peuvent plus marquer une commande payée ou remboursée |
+| Déc. 2026 | Boutiques en Allemagne seulement, dans les villes de plus de 100 000 habitants, choisies dans une liste (pas de saisie libre) |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

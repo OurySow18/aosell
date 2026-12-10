@@ -26,7 +26,7 @@ const toggleOptions = {
   sellerType: ['all', 'individual', 'restaurant', 'shop'],
 } as const;
 
-const quickCities = [DEFAULT_CITY, 'Berlin', 'Hamburg', 'Munich'];
+const quickCities = [DEFAULT_CITY, 'Berlin', 'Hamburg', 'München'];
 
 export default function SearchScreen() {
   const theme = useAppTheme();

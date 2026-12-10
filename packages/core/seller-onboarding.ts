@@ -1,4 +1,5 @@
 import type { Cuisine } from './culinary/cuisines';
+import { findGermanCity, SUPPORTED_COUNTRY_CODE } from './places';
 import { SELLER_TYPE_RULES, initialVerificationStatus } from './seller-types';
 import type { DeliveryMode, SellerProfile, SellerType } from './types';
 
@@ -27,11 +28,12 @@ export type ShopApplicationIssue =
   | 'descriptionTooShort'
   | 'descriptionTooLong'
   | 'cityTooShort'
+  | 'cityUnknown'
   | 'countryCodeInvalid'
   | 'deliveryRequired';
 
 export function emptyShopApplication(type: SellerType = 'restaurant'): ShopApplication {
-  return { type, brandName: '', description: '', city: '', countryCode: 'DE', deliveryModes: ['aosell'], cuisineSpecialties: [] };
+  return { type, brandName: '', description: '', city: '', countryCode: SUPPORTED_COUNTRY_CODE, deliveryModes: ['aosell'], cuisineSpecialties: [] };
 }
 
 /** Cuisine origins only make sense for sellers who cook. */
@@ -47,7 +49,8 @@ export function validateShopDetails(input: Pick<ShopApplication, 'brandName' | '
   if (brand.length > BRAND_NAME_MAX) issues.push('brandTooLong');
   if (description.length < DESCRIPTION_MIN) issues.push('descriptionTooShort');
   if (description.length > DESCRIPTION_MAX) issues.push('descriptionTooLong');
-  if (input.city.trim().length < 2) issues.push('cityTooShort');
+  if (!input.city.trim()) issues.push('cityTooShort');
+  else if (!findGermanCity(input.city)) issues.push('cityUnknown');
   if (!/^[A-Za-z]{2}$/.test(input.countryCode.trim())) issues.push('countryCodeInvalid');
   return issues;
 }
@@ -65,7 +68,8 @@ export function sellerProfileFromApplication(
   id: string,
   now: Date = new Date()
 ): SellerProfile {
-  const city = input.city.trim();
+  // Always the official spelling from the list ("munich" → "München").
+  const city = findGermanCity(input.city) ?? input.city.trim();
   return {
     id,
     ownerUserId: owner.id,
