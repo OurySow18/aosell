@@ -1,7 +1,7 @@
 import { collection, doc, setDoc } from 'firebase/firestore';
 
-import { db } from '@/lib/firebase/config';
-import { toFirestorePartnerLeadDoc } from '@/lib/firebase/mappers';
+import { db } from '@aosell/core/lib/firebase/config';
+import { toFirestorePartnerLeadDoc } from '@aosell/core/lib/firebase/mappers';
 import type { PartnerLead } from '@/types/domain';
 
 export const PartnerLeadRepository = {

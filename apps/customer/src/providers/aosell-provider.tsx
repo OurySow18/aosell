@@ -26,7 +26,7 @@ import type { BusinessInfo } from '@aosell/core/business';
 import type { ProductDetails } from '@aosell/core/product';
 import type { ShopProfile } from '@aosell/core/shop';
 import { selectionAllergens, sortAllergens, type ListingAvailability, type OptionGroup, type ComplianceDocument, type CookProfile, type DietaryPreferences, type RestaurantProfile, type FoodDetails, type SelectedOption } from '@aosell/core/culinary';
-import { ComplianceRepository, type ComplianceSubmission } from '@/repositories/compliance-repository';
+import { ComplianceRepository, type ComplianceSubmission } from '@aosell/core/repositories/compliance-repository';
 import { useLocale } from '@/hooks/use-locale';
 import { AuthRepository, type ProviderName } from '@/repositories/auth-repository';
 import { CartRepository } from '@/repositories/cart-repository';
@@ -34,10 +34,10 @@ import { CondimentRepository } from '@/repositories/condiment-repository';
 import { DishRepository } from '@/repositories/dish-repository';
 import { FollowRepository } from '@/repositories/follow-repository';
 import { ListingRepository } from '@/repositories/listing-repository';
-import { NotificationRepository } from '@/repositories/notification-repository';
-import { OrderRepository } from '@/repositories/order-repository';
+import { NotificationRepository } from '@aosell/core/repositories/notification-repository';
+import { OrderRepository } from '@aosell/core/repositories/order-repository';
 import { PostRepository } from '@/repositories/post-repository';
-import { SellerRepository } from '@/repositories/seller-repository';
+import { SellerRepository } from '@aosell/core/repositories/seller-repository';
 import { DietaryRepository, isPlaceholderDisplayName, UserProfileSeed, UserRepository } from '@/repositories/user-repository';
 import { demoCondiments, demoDishes, demoListings, demoPosts, demoSellers } from '@/services/mock-data';
 import { translate } from '@/lib/i18n';
@@ -270,7 +270,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    const unsubscribeSellers = SellerRepository.subscribePublic(setSellers);
+    const unsubscribeSellers = SellerRepository.subscribeAll(setSellers, demoSellers);
     const unsubscribeListings = ListingRepository.subscribePublicActive(setPublicListings);
     const unsubscribeDishes = DishRepository.subscribeCatalog(setDishes);
     const unsubscribeCondiments = CondimentRepository.subscribeCatalog(setCondiments);

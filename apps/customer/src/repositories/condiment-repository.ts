@@ -1,9 +1,9 @@
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
 import { buildSearchTokens } from '@/lib/firebase/search-tokens';
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
-import { fromFirestoreCondimentDoc, toFirestoreCondimentDoc } from '@/lib/firebase/mappers';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
+import { fromFirestoreCondimentDoc, toFirestoreCondimentDoc } from '@aosell/core/lib/firebase/mappers';
 import { demoCondiments } from '@/services/mock-data';
 import type { Condiment, SellerProfile } from '@/types/domain';
 import type { FirestoreCondimentDoc } from '@/types/firestore';

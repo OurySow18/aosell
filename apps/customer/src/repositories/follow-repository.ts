@@ -1,8 +1,8 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
-import { db } from '@/lib/firebase/config';
-import { createTimestamp } from '@/lib/firebase/mappers';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
+import { db } from '@aosell/core/lib/firebase/config';
+import { createTimestamp } from '@aosell/core/lib/firebase/mappers';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
 
 export const FollowRepository = {
   subscribeFollowedSellerIds(userId: string, onChange: (sellerIds: string[]) => void) {

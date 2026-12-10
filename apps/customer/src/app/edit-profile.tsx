@@ -12,7 +12,7 @@ import { AppInput } from '@/components/ui/app-input';
 import { AppScreen } from '@/components/ui/app-screen';
 import { SectionTitle } from '@/components/ui/section-title';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
-import { storage } from '@/lib/firebase/config';
+import { storage } from '@aosell/core/lib/firebase/config';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { useAosell } from '@/providers/aosell-provider';

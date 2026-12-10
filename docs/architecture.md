@@ -31,6 +31,8 @@ Exemples dans `packages/core` : `seller-orders.ts` (étapes d'une commande côt�
 ## Packages partagés
 
 - **`@aosell/core`** : types de domaine (`types.ts`) et types Firestore (`firestore_types.ts`) séparés, mappers, dépôts (`repositories/`), thème, traductions communes. Les apps l'importent par `@aosell/core` ou un sous-chemin (`@aosell/core/seller-orders`).
+  - Config Firebase (`lib/firebase/config.ts`), mappers et dépôts des commandes, notifications, justificatifs et vendeurs existent une seule fois, dans `core`. Toutes les apps s'en servent, l'app client comprise.
+  - L'app client garde ses propres dépôts pour ce qu'elle seule utilise (panier, adresses, posts, plats…) et son `AuthRepository` : celui-ci charge les SDK natifs Apple et Google, dont admin et livreur n'ont pas besoin. Ces dépôts importent la config et les mappers de `core`.
 - **`@aosell/seller`** : `SellerWorkspaceProvider` (profil, commandes, articles et justificatifs du vendeur, en direct), écrans `LiveOrdersScreen`, `OrderDetailScreen`, `CatalogueScreen`, `SalesScreen`, `ShopSetupScreen`, `CreateShopScreen`, navigation `SellerNav`. Chaque app fournit ses liens de navigation (`SellerLinks`) ; un lien absent masque son bouton.
 
 Après l'ajout d'un package ou d'une dépendance de workspace, relancer `npm install` à la racine (les workspaces sont liés dans `node_modules`).

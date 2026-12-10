@@ -12,8 +12,8 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { Platform } from 'react-native';
 
-import { auth, db, functions } from '@/lib/firebase/config';
-import { fromFirestoreUserDoc, toFirestoreUserDoc } from '@/lib/firebase/mappers';
+import { auth, db, functions } from '@aosell/core/lib/firebase/config';
+import { fromFirestoreUserDoc, toFirestoreUserDoc } from '@aosell/core/lib/firebase/mappers';
 import type { AppUser } from '@/types/domain';
 import type { FirestoreUserDoc } from '@/types/firestore';
 

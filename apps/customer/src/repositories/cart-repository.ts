@@ -1,8 +1,8 @@
 import { deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
-import { fromFirestoreCartDoc, toFirestoreCartDoc } from '@/lib/firebase/mappers';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
+import { fromFirestoreCartDoc, toFirestoreCartDoc } from '@aosell/core/lib/firebase/mappers';
 import type { Cart } from '@/types/domain';
 import type { FirestoreCartDoc } from '@/types/firestore';
 

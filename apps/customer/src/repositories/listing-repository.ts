@@ -1,9 +1,9 @@
 import { collection, deleteField, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 
 import { buildSearchTokens } from '@/lib/firebase/search-tokens';
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
-import { fromFirestoreListingDoc, toFirestoreListingDoc } from '@/lib/firebase/mappers';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
+import { fromFirestoreListingDoc, toFirestoreListingDoc } from '@aosell/core/lib/firebase/mappers';
 import { demoListings } from '@/services/mock-data';
 import type { FoodDetails, ListingAvailability, OptionGroup } from '@aosell/core/culinary';
 import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';

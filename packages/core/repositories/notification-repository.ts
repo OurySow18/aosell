@@ -1,8 +1,11 @@
-import { collection, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, orderBy, query, setDoc, updateDoc } from 'firebase/firestore';
 
 import { db } from '../lib/firebase/config';
 import { logFirestoreListenerError } from '../lib/firebase/listener-errors';
-import { fromFirestoreNotificationDoc } from '../lib/firebase/mappers';
+import {
+  fromFirestoreNotificationDoc,
+  toFirestoreNotificationDoc,
+} from '../lib/firebase/mappers';
 import type { Notification } from '../types';
 import type { FirestoreNotificationDoc } from '../firestore_types';
 
@@ -22,6 +25,22 @@ export const NotificationRepository = {
         onChange([]);
       }
     );
+  },
+
+  async create(
+    userId: string,
+    input: Omit<Notification, 'id' | 'createdAt' | 'userId'>
+  ) {
+    const ref = doc(collection(db, 'notifications', userId, 'items'));
+    const notification: Notification = {
+      id: ref.id,
+      userId,
+      createdAt: new Date().toISOString(),
+      ...input,
+    };
+
+    await setDoc(ref, toFirestoreNotificationDoc(notification));
+    return notification;
   },
 
   async markRead(userId: string, notificationId: string) {

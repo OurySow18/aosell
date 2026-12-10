@@ -24,7 +24,7 @@ import { POST_CAPTION_MAX_LENGTH } from '@/constants/post';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
-import { storage } from '@/lib/firebase/config';
+import { storage } from '@aosell/core/lib/firebase/config';
 import { useAosell } from '@/providers/aosell-provider';
 import type { PostLinkTarget, PostMediaType } from '@/types/domain';
 

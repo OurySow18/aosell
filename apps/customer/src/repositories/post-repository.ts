@@ -12,15 +12,15 @@ import {
   where,
 } from 'firebase/firestore';
 
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
 import {
   createTimestamp,
   fromFirestorePostCommentDoc,
   fromFirestorePostDoc,
   toFirestorePostCommentDoc,
   toFirestorePostDoc,
-} from '@/lib/firebase/mappers';
+} from '@aosell/core/lib/firebase/mappers';
 import { demoPosts } from '@/services/mock-data';
 import type { Post, PostComment, PostLinkTarget, PostMediaType, SellerProfile } from '@/types/domain';
 import type { FirestorePostCommentDoc, FirestorePostDoc } from '@/types/firestore';

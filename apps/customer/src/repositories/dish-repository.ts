@@ -1,9 +1,9 @@
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
 import { buildSearchTokens } from '@/lib/firebase/search-tokens';
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
-import { fromFirestoreDishDoc, toFirestoreDishDoc } from '@/lib/firebase/mappers';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
+import { fromFirestoreDishDoc, toFirestoreDishDoc } from '@aosell/core/lib/firebase/mappers';
 import { demoDishes } from '@/services/mock-data';
 import type { Cuisine, Dish, SellerProfile } from '@/types/domain';
 import type { FirestoreDishDoc } from '@/types/firestore';

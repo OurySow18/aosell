@@ -12,15 +12,15 @@ import {
 } from 'firebase/firestore';
 
 import { ALLERGENS, DIET_TAGS, SPICE_LEVELS, type DietaryPreferences, type SpiceLevel } from '@aosell/core/culinary';
-import { db } from '@/lib/firebase/config';
-import { logFirestoreListenerError } from '@/lib/firebase/listener-errors';
+import { db } from '@aosell/core/lib/firebase/config';
+import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-errors';
 import {
   createTimestamp,
   fromFirestoreAddressDoc,
   fromFirestoreUserProfileDoc,
   toFirestoreAddressDoc,
   toFirestoreUserProfileDoc,
-} from '@/lib/firebase/mappers';
+} from '@aosell/core/lib/firebase/mappers';
 import type { Address, AppUser, UserProfile } from '@/types/domain';
 import type { FirestoreAddressDoc, FirestoreUserProfileDoc } from '@/types/firestore';
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';

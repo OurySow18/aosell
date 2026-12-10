@@ -21,7 +21,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
 import { getI18nLocale } from '@/lib/i18n';
 import { formatDate } from '@/lib/utils/format';
-import type { ComplianceSubmission } from '@/repositories/compliance-repository';
+import type { ComplianceSubmission } from '@aosell/core/repositories/compliance-repository';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 

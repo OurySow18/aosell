@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 
-import { functions } from '@/lib/firebase/config';
+import { functions } from '@aosell/core/lib/firebase/config';
 
 type CreatePaymentIntentResponse = {
   clientSecret: string;
