@@ -35,4 +35,5 @@ Chaque app a son propre `.env` (voir [docs/apps.md](docs/apps.md)). Les commande
 | Données Firestore et règles de sécurité | [docs/securite.md](docs/securite.md) |
 | Déployer et scripts d'administration | [docs/deploiement.md](docs/deploiement.md) |
 | Tests | [docs/tests.md](docs/tests.md) |
+| Obligations légales (droit allemand et UE) | [docs/juridique.md](docs/juridique.md) |
 | Décisions prises et points ouverts | [docs/decisions.md](docs/decisions.md) |

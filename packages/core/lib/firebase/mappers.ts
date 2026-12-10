@@ -348,6 +348,7 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
       imageUrl: item.imageUrl,
       selectedOptions: item.selectedOptions,
       allergensSnapshot: item.allergensSnapshot,
+      withdrawalRight: item.withdrawalRight,
     })),
     subtotal: { amountCents: doc.subtotalAmountCents, currency: doc.currency },
     deliveryFee: { amountCents: doc.deliveryFeeAmountCents, currency: doc.currency },
@@ -386,6 +387,17 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
     estimatedReadyAt: doc.estimatedReadyAt ? toIsoDate(doc.estimatedReadyAt) : undefined,
     readyAt: doc.readyAt ? toIsoDate(doc.readyAt) : undefined,
     refundedAt: doc.refundedAt ? toIsoDate(doc.refundedAt) : undefined,
+    sellerTraderStatus: doc.sellerTraderStatus,
+    termsVersion: doc.termsVersion,
+    withdrawal: doc.withdrawal
+      ? {
+          declaredAt: toIsoDate(doc.withdrawal.declaredAt),
+          itemIds: doc.withdrawal.itemIds ?? [],
+          name: doc.withdrawal.name,
+          email: doc.withdrawal.email,
+          message: doc.withdrawal.message,
+        }
+      : undefined,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -409,6 +421,7 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
       ...(item.imageUrl !== undefined && { imageUrl: item.imageUrl }),
       ...(item.selectedOptions && item.selectedOptions.length ? { selectedOptions: item.selectedOptions } : {}),
       ...(item.allergensSnapshot !== undefined && { allergensSnapshot: item.allergensSnapshot }),
+      ...(item.withdrawalRight !== undefined && { withdrawalRight: item.withdrawalRight }),
     })),
     subtotalAmountCents: order.subtotal.amountCents,
     deliveryFeeAmountCents: order.deliveryFee.amountCents,
@@ -437,6 +450,8 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
     ...(order.courierAssignmentStatus !== undefined && { courierAssignmentStatus: order.courierAssignmentStatus }),
     ...(order.declinedCourierIds !== undefined && { declinedCourierIds: order.declinedCourierIds }),
     ...(order.courierCommission !== undefined && { courierCommissionAmountCents: order.courierCommission.amountCents }),
+    ...(order.sellerTraderStatus !== undefined && { sellerTraderStatus: order.sellerTraderStatus }),
+    ...(order.termsVersion !== undefined && { termsVersion: order.termsVersion }),
     createdAt: toTimestamp(order.createdAt),
     updatedAt: toTimestamp(order.updatedAt),
   };

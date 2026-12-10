@@ -83,4 +83,6 @@ function createAuth() {
 export const auth: Auth = createAuth();
 export const db = getFirestore(firebaseApp);
 export const storage = getStorage(firebaseApp);
-export const functions = getFunctions(firebaseApp);
+/** Cloud Functions run in Belgium, next to Firestore (eur3). Mirrors setGlobalOptions in functions/src/index.ts. */
+export const FUNCTIONS_REGION = 'europe-west1';
+export const functions = getFunctions(firebaseApp, FUNCTIONS_REGION);

@@ -27,6 +27,10 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Chaque article a un code public de 6 caractères (`DGT8MH`), attribué par le serveur, utilisable dans les publications, la recherche et les liens ; valable pour les plats et les produits |
 | Déc. 2026 | Sécurité : un livreur ne peut plus se déclarer vérifié ; profils livreurs (téléphone, position) lisibles seulement par le livreur et les admins ; vendeurs et livreurs ne peuvent plus marquer une commande payée ou remboursée |
 | Déc. 2026 | Boutiques en Allemagne seulement, dans les villes de plus de 100 000 habitants, choisies dans une liste (pas de saisie libre) |
+| Déc. 2026 | Notifications de commande dans la langue du compte (fr, en, de) |
+| Déc. 2026 | Produits soumis à un âge minimum (alcool > 1,2 %, `minimumAge`) bloqués tant qu'aucune vérification de l'âge n'existe |
+| Déc. 2026 | Fonctions Cloud en `europe-west1`, sauf les deux déclencheurs Storage qui restent dans la région du bucket (`us-central1`) |
+| Déc. 2026 | Conformité au droit allemand : Impressum, AGB, confidentialité, droit de rétractation avec bouton de rétractation, signalements DSA traités par les admins, e-mails de confirmation (voir [juridique.md](juridique.md)) |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 
@@ -36,8 +40,8 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | --- | --- | --- |
 | Total de commande calculé par l'app client | Un client modifié pourrait payer moins que le prix des articles | Recalculer le total côté serveur dans `createPaymentIntent` à partir des prix des articles |
 | Un compte peut créer plusieurs profils vendeurs | Les apps n'en montrent qu'un ; données en double | Bloquer côté serveur (document réservé par compte) ou l'accepter |
-| Notifications de commande en anglais seulement | Les clients francophones et germanophones reçoivent de l'anglais | Traduire selon la langue du compte |
 | Éditeurs absents de l'app vendeurs | Le vendeur doit passer par l'app client pour modifier ses fiches | Étape 2 prévue |
 | Identifiant EAS de l'app vendeurs et client OAuth Google iOS | Pas de build mobile ni de connexion Google sur iPhone | `eas init` dans `apps/seller` ; créer le client OAuth pour `com.amasow.aosellseller` |
-| Vérification de l'âge pour les produits réglementés | — | À définir |
-| Fonctions dans `us-central1` alors que Firestore est en Europe | Latence | Déplacer les fonctions concernées en `europe-west1` |
+| Bucket Storage par défaut en `US-CENTRAL1` | Photos et justificatifs stockés aux États-Unis (indiqué dans la politique de confidentialité) | Créer un bucket en Europe et migrer les fichiers, ou accepter et garder la mention |
+| Argent des ventes encaissé sur le compte Stripe de la plateforme | Risque de service de paiement soumis à agrément (ZAG / BaFin) | Passer à Stripe Connect avant le lancement public |
+| Adresse postale et téléphone de l'exploitant absents de l'Impressum | Impressum incomplet (§ 5 DDG) | Remplir les constantes dans `apps/customer/src/lib/legal/types.ts` |

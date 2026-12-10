@@ -106,7 +106,8 @@ service cloud.firestore {
         && request.resource.data.isFeatured is bool
         && (!('dishId' in request.resource.data) || request.resource.data.dishId is string)
         && request.resource.data.condiments is list
-        && !isPublishedBannedCosmetic();
+        && !isPublishedBannedCosmetic()
+        && !isPublishedAgeRestricted();
     }
 
     // EU cosmetics law (Reg. 1223/2009 Annex II) bans these skin-lightening
@@ -116,6 +117,17 @@ service cloud.firestore {
       return request.resource.data.status == 'active'
         && request.resource.data.get('product', {}).get('cosmetic', {}).get('inci', '').lower()
           .matches('(?s).*(hydroquinone|mercur|hydrargyr|calomel|clobetasol|betamethasone|dexamethasone|hydrocortisone|fluocino|tretinoin|retinoic acid|lead acetate).*');
+    }
+
+    // Alcohol and other age-restricted goods need an age check at handover
+    // (JuSchG § 9); AoSell has none yet, so they cannot go live.
+    // Mirrors 'ageRestrictedUnavailable' in packages/core/product.ts.
+    function isPublishedAgeRestricted() {
+      return request.resource.data.status == 'active'
+        && (
+          request.resource.data.get('product', {}).get('minimumAge', 0) > 0
+          || request.resource.data.get('product', {}).get('packagedFood', {}).get('alcoholPercent', 0) > 1.2
+        );
     }
 
     // shortCode ("DGT8MH") is assigned by the assignListingCode Cloud Function
@@ -238,6 +250,16 @@ service cloud.firestore {
         && request.resource.data.city.size() <= 80
         && request.resource.data.status == 'new'
         && isValidTimestamp(request.resource.data.createdAt);
+    }
+
+    function isValidWithdrawal(withdrawal) {
+      return withdrawal is map
+        && withdrawal.keys().hasOnly(['declaredAt', 'itemIds', 'name', 'email', 'message'])
+        && withdrawal.declaredAt is timestamp
+        && withdrawal.itemIds is list && withdrawal.itemIds.size() > 0
+        && withdrawal.name is string && withdrawal.name.size() > 0 && withdrawal.name.size() <= 200
+        && withdrawal.email is string && withdrawal.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('message' in withdrawal) || (withdrawal.message is string && withdrawal.message.size() <= 2000));
     }
 
     function isValidOrderStatusTransition(oldStatus, newStatus) {
@@ -517,18 +539,22 @@ service cloud.firestore {
         && isValidTimestamp(request.resource.data.updatedAt);
 
       allow update: if isSignedIn() && (
+        // The buyer only ever writes one thing: a withdrawal through the
+        // withdrawal button (§ 356a BGB), once, on a paid order from a business
+        // seller. The 14-day deadline is checked in the app (legal.ts).
         (
           resource.data.buyerUserId == request.auth.uid
-          && request.resource.data.buyerUserId == resource.data.buyerUserId
-          && request.resource.data.sellerId == resource.data.sellerId
-          && request.resource.data.items == resource.data.items
-          && request.resource.data.subtotalAmountCents == resource.data.subtotalAmountCents
-          && request.resource.data.totalAmountCents == resource.data.totalAmountCents
-          && request.resource.data.status == resource.data.status
+          && !('withdrawal' in resource.data)
+          && resource.data.get('sellerTraderStatus', '') == 'trader'
+          && resource.data.status in ['paid', 'confirmed', 'preparing', 'out_for_delivery', 'delivered']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawal', 'updatedAt'])
+          && isValidWithdrawal(request.resource.data.withdrawal)
+          && isValidTimestamp(request.resource.data.updatedAt)
         )
         ||
         (
           isSellerOwnerBySellerId(resource.data.sellerId)
+          && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items
@@ -549,6 +575,7 @@ service cloud.firestore {
         ||
         (
           isCourierOwnerByCourierId(resource.data.get('courierId', null))
+          && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items
@@ -636,6 +663,35 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isSignedIn() && (resource.data.authorUserId == request.auth.uid || isAdmin());
       }
+    }
+
+    // Notices of illegal content (Digital Services Act Art. 16). Anyone can
+    // file one; signed-out reporters leave an e-mail. Only admins read and
+    // decide (packages/core/repositories/report-repository.ts).
+    match /reports/{reportId} {
+      allow read, update: if isAdmin();
+      allow delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['targetType', 'targetId', 'parentId', 'sellerId', 'reason', 'explanation', 'reporterUserId', 'reporterName', 'reporterEmail', 'goodFaith', 'status', 'createdAt'])
+        && request.resource.data.targetType in ['post', 'comment', 'listing', 'seller']
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() > 0
+        && request.resource.data.reason in ['illegalProduct', 'foodSafety', 'productSafety', 'intellectualProperty', 'fraud', 'hate', 'violence', 'minors', 'privacy', 'other']
+        && request.resource.data.explanation is string
+        && request.resource.data.explanation.size() >= 10 && request.resource.data.explanation.size() <= 2000
+        && request.resource.data.goodFaith == true
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && (
+          isSignedIn()
+            ? request.resource.data.get('reporterUserId', '') == request.auth.uid
+            : (!('reporterUserId' in request.resource.data) && request.resource.data.get('reporterEmail', '').size() > 3)
+        );
+    }
+
+    // Outgoing e-mails (order confirmations, withdrawal receipts, report
+    // decisions) queued by Cloud Functions for the "Trigger Email" extension.
+    // Never readable or writable from an app.
+    match /mail/{mailId} {
+      allow read, write: if false;
     }
 
     match /partner_leads/{leadId} {

@@ -4,12 +4,31 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { defineSecret, projectID } from 'firebase-functions/params';
 import { onCall } from 'firebase-functions/v2/https';
-import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { setGlobalOptions } from 'firebase-functions/v2';
+import { getStorage } from 'firebase-admin/storage';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
+import {
+  contentRemovedText,
+  mailLocale,
+  orderConfirmationMail,
+  queueMail,
+  reportDecisionMail,
+  reportReceiptMail,
+  sellerIdentity,
+  withdrawalReceiptMail,
+  type MailLocale,
+} from './mail';
+
+// Firestore lives in eur3 (Europe): functions run next to it, in Belgium.
+// Exception: the two Storage triggers stay in us-central1 because the
+// default Storage bucket was created there and a trigger must sit in its
+// bucket's region (see docs/juridique.md to move the bucket).
+setGlobalOptions({ region: 'europe-west1' });
 
 initializeApp();
 
@@ -210,10 +229,34 @@ export const deleteAccount = onCall(async (request) => {
   batch.delete(db.collection('carts').doc(uid));
   await batch.commit();
 
-  // Seller profiles, listings and past orders are intentionally left
-  // untouched: deleting them would also erase other users' (buyers',
-  // sellers') own order history and break the marketplace's integrity.
-  // A seller wanting a full data wipe is handled as a manual request for now.
+  // Seller side: proof documents (IDs, health certificates) and their files
+  // are erased, listings are archived and posts deleted. The seller profile
+  // and past orders stay: other users' order history and the 10-year
+  // accounting duty (§ 147 AO, § 257 HGB) need them.
+  const ownedSellers = await db.collection('seller_profiles').where('ownerUserId', '==', uid).get();
+  for (const seller of ownedSellers.docs) {
+    const [compliance, listings, posts] = await Promise.all([
+      seller.ref.collection('compliance').get(),
+      db.collection('listings').where('sellerId', '==', seller.id).get(),
+      db.collection('posts').where('sellerId', '==', seller.id).get(),
+    ]);
+    const sellerBatch = db.batch();
+    compliance.forEach((doc) => sellerBatch.delete(doc.ref));
+    listings.forEach((doc) => sellerBatch.update(doc.ref, { status: 'archived', updatedAt: new Date() }));
+    posts.forEach((doc) => sellerBatch.delete(doc.ref));
+    sellerBatch.update(seller.ref, { isOpen: false, accountDeletedAt: new Date() });
+    await sellerBatch.commit();
+  }
+  await getStorage().bucket().deleteFiles({ prefix: `compliance/${uid}/` }).catch(() => undefined);
+  await getStorage().bucket().deleteFiles({ prefix: `avatars/${uid}/` }).catch(() => undefined);
+
+  // Comments written by this user under any post.
+  const comments = await db.collectionGroup('comments').where('authorUserId', '==', uid).get();
+  for (let start = 0; start < comments.docs.length; start += 400) {
+    const commentBatch = db.batch();
+    comments.docs.slice(start, start + 400).forEach((doc) => commentBatch.delete(doc.ref));
+    await commentBatch.commit();
+  }
 
   await getAuth().deleteUser(uid);
 
@@ -233,15 +276,72 @@ export const sendOrderNotification = onDocumentUpdated('orders/{orderId}', async
     return;
   }
 
+  const locale = await userLocale(buyerUserId);
+  const text = ORDER_STATUS_TEXT[locale];
+  const status = String(after.status);
   await db.collection('notifications').doc(buyerUserId).collection('items').add({
     userId: buyerUserId,
     type: 'order_status_changed',
-    title: 'Order updated',
-    body: `Your order is now ${String(after.status).replaceAll('_', ' ')}.`,
+    title: text.title,
+    body: text.statuses[status] ?? text.fallback.replace('{status}', status.replaceAll('_', ' ')),
     isRead: false,
+    data: { orderId: event.params.orderId },
     createdAt: new Date(),
   });
 });
+
+const ORDER_STATUS_TEXT: Record<MailLocale, { title: string; fallback: string; statuses: Record<string, string> }> = {
+  de: {
+    title: 'Bestellung aktualisiert',
+    fallback: 'Deine Bestellung hat jetzt den Status: {status}.',
+    statuses: {
+      paid: 'Zahlung erhalten. Der Verkäufer prüft deine Bestellung.',
+      confirmed: 'Der Verkäufer hat deine Bestellung angenommen.',
+      preparing: 'Deine Bestellung wird vorbereitet.',
+      out_for_delivery: 'Deine Bestellung ist unterwegs.',
+      delivered: 'Deine Bestellung wurde zugestellt.',
+      canceled: 'Deine Bestellung wurde storniert.',
+      refunded: 'Deine Zahlung wurde erstattet.',
+    },
+  },
+  en: {
+    title: 'Order updated',
+    fallback: 'Your order is now {status}.',
+    statuses: {
+      paid: 'Payment received. The seller is reviewing your order.',
+      confirmed: 'The seller accepted your order.',
+      preparing: 'Your order is being prepared.',
+      out_for_delivery: 'Your order is on its way.',
+      delivered: 'Your order was delivered.',
+      canceled: 'Your order was cancelled.',
+      refunded: 'Your payment was refunded.',
+    },
+  },
+  fr: {
+    title: 'Commande mise à jour',
+    fallback: 'Votre commande est maintenant : {status}.',
+    statuses: {
+      paid: 'Paiement reçu. Le vendeur examine votre commande.',
+      confirmed: 'Le vendeur a accepté votre commande.',
+      preparing: 'Votre commande est en préparation.',
+      out_for_delivery: 'Votre commande est en route.',
+      delivered: 'Votre commande a été livrée.',
+      canceled: 'Votre commande a été annulée.',
+      refunded: 'Votre paiement a été remboursé.',
+    },
+  },
+};
+
+async function userLocale(userId: string): Promise<MailLocale> {
+  const profile = await db.collection('user_profiles').doc(userId).get();
+  return mailLocale(profile.data()?.preferredLanguage);
+}
+
+async function userEmail(userId: string): Promise<string | undefined> {
+  const user = await db.collection('users').doc(userId).get();
+  const email = user.data()?.email;
+  return typeof email === 'string' && !email.endsWith('@anonymous.aosell.app') ? email : undefined;
+}
 
 export const onPostLikeWritten = onDocumentWritten('posts/{postId}/likes/{userId}', async (event) => {
   const postId = event.params.postId;
@@ -303,7 +403,7 @@ const transcoderClient = new TranscoderServiceClient();
 // (phone footage is usually .mov/HEVC, not the mp4/H.264 most players expect).
 // This fires on every object finalized in the whole default bucket — not just
 // video uploads — so it bails out early for anything outside that path/type.
-export const onPostVideoUploaded = onObjectFinalized(async (event) => {
+export const onPostVideoUploaded = onObjectFinalized({ region: 'us-central1' }, async (event) => {
   const filePath = event.data.name;
   const contentType = event.data.contentType;
 
@@ -358,7 +458,7 @@ export const onPostVideoUploaded = onObjectFinalized(async (event) => {
 
 // Reacts once the job started above finishes and writes its output — updates
 // the post so the feed swaps the raw upload for the standardized version.
-export const onPostVideoTranscoded = onObjectFinalized(async (event) => {
+export const onPostVideoTranscoded = onObjectFinalized({ region: 'us-central1' }, async (event) => {
   const filePath = event.data.name;
   const contentType = event.data.contentType;
 
@@ -524,4 +624,153 @@ export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}'
   const before = event.data.before.exists ? event.data.before.data() ?? {} : null;
   if (after.shortCode && before?.shortCode === after.shortCode && before?.title === after.title) return;
   await assignListingCode(db, event.params.listingId);
+});
+
+// ── Legal e-mails (see mail.ts) ────────────────────────────────────────
+
+function orderAddress(address: Record<string, any> | undefined) {
+  if (!address) return '';
+  return [address.fullName, address.line1, address.line2, `${address.postalCode ?? ''} ${address.city ?? ''}`.trim()].filter(Boolean).join('\n');
+}
+
+const VAT_NOTES: Record<MailLocale, Record<'vatIncluded' | 'smallBusiness' | 'privateSeller', string>> = {
+  de: { vatIncluded: 'Alle Preise inkl. MwSt.', smallBusiness: 'Kein Ausweis der Umsatzsteuer (Kleinunternehmer, § 19 UStG).', privateSeller: 'Privatverkauf, keine Umsatzsteuer.' },
+  en: { vatIncluded: 'All prices include VAT.', smallBusiness: 'No VAT charged (small business, § 19 UStG).', privateSeller: 'Private sale, no VAT.' },
+  fr: { vatIncluded: 'Tous les prix sont TTC.', smallBusiness: 'TVA non applicable (petite entreprise, § 19 UStG).', privateSeller: 'Vente entre particuliers, sans TVA.' },
+};
+
+// Order confirmation on a durable medium (§ 312f (2) BGB), once the
+// payment went through.
+export const sendOrderConfirmationEmail = onDocumentUpdated('orders/{orderId}', async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!after || before?.status === 'paid' || after.status !== 'paid') return;
+
+  const buyerUserId = String(after.buyerUserId ?? '');
+  const [email, locale, sellerSnap] = await Promise.all([
+    userEmail(buyerUserId),
+    userLocale(buyerUserId),
+    db.collection('seller_profiles').doc(String(after.sellerId ?? '')).get(),
+  ]);
+  if (!email) return;
+
+  const sellerData = sellerSnap.data();
+  const seller = sellerIdentity(sellerData);
+  // What the buyer was shown when ordering wins over the seller's current profile.
+  if (after.sellerTraderStatus) seller.trader = after.sellerTraderStatus === 'trader';
+  const vatKey = !seller.trader ? 'privateSeller' : sellerData?.business?.smallBusiness ? 'smallBusiness' : 'vatIncluded';
+  const created = after.createdAt?.toDate ? after.createdAt.toDate() : new Date();
+
+  const mail = orderConfirmationMail({
+    locale,
+    orderId: event.params.orderId,
+    orderedAt: created,
+    seller,
+    lines: (after.items ?? []).map((item: Record<string, any>) => ({
+      title: String(item.titleSnapshot ?? ''),
+      quantity: Number(item.quantity ?? 1),
+      unitCents: Number(item.unitAmountCents ?? 0),
+      withdrawalRight: item.withdrawalRight === true,
+      options: Array.isArray(item.selectedOptions) ? item.selectedOptions.map((option: Record<string, any>) => option.choiceLabel).join(', ') : undefined,
+    })),
+    subtotalCents: Number(after.subtotalAmountCents ?? 0),
+    deliveryFeeCents: Number(after.deliveryFeeAmountCents ?? 0),
+    totalCents: Number(after.totalAmountCents ?? 0),
+    deliveryAddress: orderAddress(after.deliveryAddress),
+    vatNote: VAT_NOTES[locale][vatKey],
+  });
+  await queueMail(email, mail.subject, mail.text);
+});
+
+// Withdrawal button (§ 356a BGB): receipt to the buyer without delay, and the
+// seller learns about it in the app.
+export const onOrderWithdrawn = onDocumentUpdated('orders/{orderId}', async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!after?.withdrawal || before?.withdrawal) return;
+
+  const withdrawal = after.withdrawal as Record<string, any>;
+  const orderId = event.params.orderId;
+  const buyerUserId = String(after.buyerUserId ?? '');
+  const sellerSnap = await db.collection('seller_profiles').doc(String(after.sellerId ?? '')).get();
+  const seller = sellerIdentity(sellerSnap.data());
+  const locale = await userLocale(buyerUserId);
+  const ids = new Set<string>(withdrawal.itemIds ?? []);
+  const items = (after.items ?? []).filter((item: Record<string, any>) => ids.has(item.id)).map((item: Record<string, any>) => `${item.quantity} × ${item.titleSnapshot}`);
+  const declaredAt = withdrawal.declaredAt?.toDate ? withdrawal.declaredAt.toDate() : new Date();
+
+  const mail = withdrawalReceiptMail({ locale, orderId, declaredAt, name: String(withdrawal.name ?? ''), seller, items, message: withdrawal.message });
+  await queueMail(String(withdrawal.email ?? ''), mail.subject, mail.text);
+
+  const ownerUserId = sellerSnap.data()?.ownerUserId;
+  if (ownerUserId) {
+    const sellerLocale = await userLocale(String(ownerUserId));
+    const text = {
+      de: { title: 'Widerruf erhalten', body: `Der Kunde hat die Bestellung ${orderId} widerrufen (${items.join(', ')}). Bitte die Rücksendung abstimmen; die Erstattung muss binnen 14 Tagen erfolgen.` },
+      en: { title: 'Withdrawal received', body: `The customer withdrew from order ${orderId} (${items.join(', ')}). Please arrange the return; the refund is due within 14 days.` },
+      fr: { title: 'Rétractation reçue', body: `Le client s’est rétracté de la commande ${orderId} (${items.join(', ')}). Organisez le retour ; le remboursement est dû sous 14 jours.` },
+    }[sellerLocale];
+    await db.collection('notifications').doc(String(ownerUserId)).collection('items').add({
+      userId: ownerUserId,
+      type: 'order_withdrawn',
+      title: text.title,
+      body: text.body,
+      isRead: false,
+      data: { orderId },
+      createdAt: new Date(),
+    });
+  }
+});
+
+// Notice of illegal content: confirm receipt (Art. 16 (4) DSA).
+export const onReportCreated = onDocumentCreated('reports/{reportId}', async (event) => {
+  const report = event.data?.data();
+  if (!report) return;
+  const userId = report.reporterUserId ? String(report.reporterUserId) : undefined;
+  const locale = userId ? await userLocale(userId) : 'de';
+  const email = report.reporterEmail || (userId ? await userEmail(userId) : undefined);
+  const mail = reportReceiptMail(locale, event.params.reportId);
+  if (email) await queueMail(String(email), mail.subject, mail.text);
+});
+
+// Decision on a report: tell the reporter (Art. 16 (5) DSA) and give the
+// owner of removed content a statement of reasons (Art. 17 DSA).
+export const onReportDecided = onDocumentUpdated('reports/{reportId}', async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!after?.decision || before?.decision) return;
+
+  const reportId = event.params.reportId;
+  const removed = after.decision.action === 'removed';
+  const statement = String(after.decision.statement ?? '');
+
+  const reporterId = after.reporterUserId ? String(after.reporterUserId) : undefined;
+  const reporterLocale = reporterId ? await userLocale(reporterId) : 'de';
+  const reporterEmail = after.reporterEmail || (reporterId ? await userEmail(reporterId) : undefined);
+  const mail = reportDecisionMail(reporterLocale, reportId, removed, statement);
+  if (reporterEmail) await queueMail(String(reporterEmail), mail.subject, mail.text);
+
+  if (!removed || !after.sellerId) return;
+  const seller = await db.collection('seller_profiles').doc(String(after.sellerId)).get();
+  const ownerUserId = seller.data()?.ownerUserId;
+  if (!ownerUserId) return;
+  const ownerLocale = await userLocale(String(ownerUserId));
+  const labels: Record<string, Record<MailLocale, string>> = {
+    post: { de: 'Beitrag', en: 'post', fr: 'publication' },
+    comment: { de: 'Kommentar', en: 'comment', fr: 'commentaire' },
+    listing: { de: 'Artikel', en: 'item', fr: 'article' },
+    seller: { de: 'Shop', en: 'shop', fr: 'boutique' },
+  };
+  const text = contentRemovedText(ownerLocale, labels[String(after.targetType)]?.[ownerLocale] ?? String(after.targetType), statement);
+  await db.collection('notifications').doc(String(ownerUserId)).collection('items').add({
+    userId: ownerUserId,
+    type: 'moderation_decision',
+    title: text.title,
+    body: text.body,
+    isRead: false,
+    data: { reportId },
+    createdAt: new Date(),
+  });
+  const ownerEmail = await userEmail(String(ownerUserId));
+  if (ownerEmail) await queueMail(ownerEmail, text.title, text.body);
 });

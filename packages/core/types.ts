@@ -54,6 +54,8 @@ export type NotificationType =
   | "listing_rejected"
   | "payout_sent"
   | "delivery_offered"
+  | "order_withdrawn"
+  | "moderation_decision"
   | "system_message";
 export type CourierAvailability = "available" | "offline" | "on_delivery";
 export type CourierAssignmentStatus = "offered" | "accepted" | "declined";
@@ -336,6 +338,19 @@ export interface OrderItem {
   selectedOptions?: SelectedOption[];
   /** Allergens declared when the order was placed (proof for both sides). */
   allergensSnapshot?: Allergen[];
+  /** The 14-day right of withdrawal applied to this line when ordered (see legal.ts). */
+  withdrawalRight?: boolean;
+}
+
+/** A withdrawal declared through the withdrawal button (§ 356a BGB). */
+export interface OrderWithdrawal {
+  declaredAt: ISODateString;
+  /** Order lines withdrawn from. */
+  itemIds: string[];
+  /** Name and e-mail the buyer gave; the receipt is sent to this address. */
+  name: string;
+  email: string;
+  message?: string;
 }
 
 export interface OrderTimelineEntry {
@@ -371,6 +386,11 @@ export interface Order {
   readyAt?: ISODateString;
   /** Set by the server once a refused/cancelled paid order is refunded. */
   refundedAt?: ISODateString;
+  /** Trader or private seller, as shown to the buyer when ordering (§ 312l BGB). */
+  sellerTraderStatus?: "trader" | "private";
+  /** Version (date) of the terms the buyer accepted with the order. */
+  termsVersion?: string;
+  withdrawal?: OrderWithdrawal;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }

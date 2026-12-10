@@ -384,7 +384,13 @@ function ReelItem({
         />
         {isOwner ? (
           <ReelAction icon={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} onPress={handleMore} tint="#FFFFFF" />
-        ) : null}
+        ) : (
+          <ReelAction
+            icon={{ ios: 'flag', android: 'flag', web: 'flag' }}
+            onPress={() => router.push({ pathname: '/report', params: { type: 'post', id: post.id, sellerId: post.sellerId } } as never)}
+            tint="#FFFFFF"
+          />
+        )}
       </View>
 
       {isWideWeb ? (

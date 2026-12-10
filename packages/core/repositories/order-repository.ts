@@ -106,6 +106,27 @@ export const OrderRepository = {
     return nextOrder;
   },
 
+  /**
+   * The buyer withdraws through the withdrawal button (§ 356a BGB). Firestore
+   * rules accept this once, from the buyer, while the order is withdrawable;
+   * a Cloud Function then e-mails the receipt and tells the seller.
+   */
+  async declareWithdrawal(order: Order, input: { itemIds: string[]; name: string; email: string; message?: string }): Promise<Order> {
+    const declaredAt = new Date().toISOString();
+    const message = input.message?.trim();
+    await updateDoc(doc(db, 'orders', order.id), {
+      withdrawal: {
+        declaredAt: Timestamp.fromDate(new Date(declaredAt)),
+        itemIds: input.itemIds,
+        name: input.name.trim(),
+        email: input.email.trim(),
+        ...(message ? { message } : {}),
+      },
+      updatedAt: createTimestamp(),
+    });
+    return { ...order, withdrawal: { declaredAt, itemIds: input.itemIds, name: input.name.trim(), email: input.email.trim(), message }, updatedAt: declaredAt };
+  },
+
   // The courier accepting/declining a delivery offer — doesn't touch
   // order.status itself, only the assignment side-channel. Declining adds
   // this courier to declinedCourierIds so the Cloud Function doesn't re-offer

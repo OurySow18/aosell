@@ -15,7 +15,7 @@ Un admin est un compte avec le claim `admin: true` (`isAdmin()` dans les règles
 | `seller_profiles/{id}/compliance/{type}` | Justificatifs | Propriétaire, admins | Le propriétaire envoie ; seul un admin valide ou refuse |
 | `listings/{id}` | Articles | Articles actifs : tout le monde ; sinon propriétaire et admins | Propriétaire, sans changer `sellerId`, `createdAt` ni `shortCode` |
 | `listing_codes/{code}` | Code article → article | Tout le monde | Aucune (Cloud Function seulement) |
-| `orders/{id}` | Commandes | Acheteur, vendeur, livreur assigné, admins | Acheteur à la création (`created` / `pending_payment`) ; vendeur et livreur selon les transitions autorisées, sans jamais passer en `paid` ni `refunded` (réservés aux Cloud Functions) ; ni l'un ni l'autre ne change les articles ou les montants après coup |
+| `orders/{id}` | Commandes | Acheteur, vendeur, livreur assigné, admins | Acheteur à la création (`created` / `pending_payment`), puis une seule fois l'ajout de `withdrawal` (rétractation) si le vendeur est professionnel et la commande dans un statut qui le permet ; vendeur et livreur selon les transitions autorisées, sans jamais passer en `paid` ni `refunded` (réservés aux Cloud Functions) ; ni l'un ni l'autre ne change les articles ou les montants après coup |
 | `payments/{id}` | Paiements | Acheteur, vendeur, admins | Aucune |
 | `carts/{id}` | Paniers | Acheteur | Acheteur |
 | `courier_profiles/{id}` | Livreurs (nom, téléphone, ville, position, disponibilité) | Le livreur, admins | Création en `unverified` ou `pending` ; le livreur modifie son profil sans toucher à son statut ni à `totalEarnedCents` ; seul un admin change le statut |
@@ -24,6 +24,8 @@ Un admin est un compte avec le claim `admin: true` (`isAdmin()` dans les règles
 | `notifications/{uid}/items` | Notifications | Le compte | Le compte (marquer lu, supprimer) |
 | `dishes`, `condiments` | Référentiels de plats et condiments | Tout le monde | Proposition par un connecté, modification admin |
 | `partner_leads` | Demandes de partenariat | Admins | Formulaire public |
+| `reports/{id}` | Signalements DSA | Admins | Création par tout le monde, connecté ou non (champs vérifiés, e-mail obligatoire sans compte, `reporterUserId` = le compte s'il est connecté) ; décision par un admin ; jamais supprimé |
+| `mail/{id}` | File d'e-mails pour l'extension Trigger Email | Personne | Aucune (Cloud Functions seulement) |
 
 ## Transitions de statut d'une commande
 
@@ -48,6 +50,9 @@ Les règles n'acceptent que ces passages (`isValidOrderStatusTransition`). Vende
 - Modifier les articles ou les montants d'une commande après sa création.
 - Écrire ou changer un code article.
 - Lire les justificatifs d'un autre vendeur.
+- Publier un article soumis à un âge minimum (alcool > 1,2 %, `minimumAge`).
+- Déclarer deux fois une rétractation, ou la modifier côté vendeur ou livreur.
+- Lire les signalements des autres, ou en supprimer un.
 
 Le détail de chaque cas à tester est dans le protocole de test (voir [tests.md](tests.md)).
 

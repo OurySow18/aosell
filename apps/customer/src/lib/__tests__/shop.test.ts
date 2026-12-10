@@ -88,11 +88,12 @@ describe('product labelling', () => {
     expect(validateProductDetails(completeFood())).toEqual([]);
   });
 
-  it('needs an age limit for alcoholic drinks', () => {
+  it('needs an age limit for alcoholic drinks, and blocks age-restricted products for now', () => {
     const palmWine = completeFood();
     palmWine.packagedFood!.alcoholPercent = 5;
-    expect(validateProductDetails(palmWine)).toEqual(['ageRequired']);
-    expect(validateProductDetails({ ...palmWine, minimumAge: 16 })).toEqual([]);
+    expect(validateProductDetails(palmWine)).toEqual(['ageRequired', 'ageRestrictedUnavailable']);
+    expect(validateProductDetails({ ...palmWine, minimumAge: 16 })).toEqual(['ageRestrictedUnavailable']);
+    expect(validateProductDetails({ ...completeFood(), minimumAge: 18 })).toEqual(['ageRestrictedUnavailable']);
   });
 
   it('needs a quantity on every variant', () => {

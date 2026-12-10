@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { LegalLinks } from '@/components/legal/legal-links';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
@@ -393,6 +394,7 @@ export default function AuthScreen() {
             </Pressable>
 
             <Text style={[styles.legalCopy, { color: theme.colors.textMuted }]}>{t('auth.legal')}</Text>
+            <LegalLinks only={['/terms', '/privacy', '/impressum']} />
           </View>
         </View>
       </ScrollView>

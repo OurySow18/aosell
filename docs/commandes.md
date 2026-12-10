@@ -68,4 +68,4 @@ Frais de livraison actuels : 4,50 € par commande (`CART_DELIVERY_FEE_CENTS` da
 
 ## Notifications
 
-`sendOrderNotification` écrit une notification dans `notifications/{userId}/items` à chaque changement de statut. Le texte est pour l'instant en anglais seulement (voir [decisions.md](decisions.md#points-ouverts)).
+`sendOrderNotification` écrit une notification dans `notifications/{userId}/items` à chaque changement de statut. Le texte est dans la langue du compte (fr, en ou de). Quand la commande passe en `paid`, `sendOrderConfirmationEmail` envoie aussi une confirmation par e-mail ; le client peut ensuite se rétracter depuis la commande (voir [juridique.md](juridique.md#droit-de-rétractation)).

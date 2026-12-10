@@ -108,6 +108,14 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
     ]);
   }
 
+  // Notice of illegal content (DSA Art. 16) — available to everyone, signed in or not.
+  function handleReportMenu() {
+    dialog.show(t('postCard.moreAction'), undefined, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('legalUi.report'), style: 'destructive', onPress: () => router.push({ pathname: '/report', params: { type: 'post', id: post.id, sellerId: post.sellerId } } as never) },
+    ]);
+  }
+
   function handleOrderPress() {
     if (post.linkTarget?.type === 'listing' && post.linkTarget.listingId) {
       router.push(`/listing/${post.linkTarget.listingId}`);
@@ -139,13 +147,20 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
           <Pressable accessibilityLabel={t('postCard.moreAction')} hitSlop={8} onPress={handleMorePress}>
             <SymbolView tintColor={theme.colors.text} size={20} name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} />
           </Pressable>
-        ) : currentUser?.id && seller && seller.ownerUserId !== currentUser.id ? (
-          <Pressable onPress={handleFollowPress}>
-            <Text style={[styles.followText, { color: isFollowing ? theme.colors.textMuted : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-              {isFollowing ? t('postCard.following') : t('postCard.follow')}
-            </Text>
-          </Pressable>
-        ) : null}
+        ) : (
+          <View style={styles.headerActions}>
+            {currentUser?.id && seller && seller.ownerUserId !== currentUser.id ? (
+              <Pressable onPress={handleFollowPress}>
+                <Text style={[styles.followText, { color: isFollowing ? theme.colors.textMuted : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                  {isFollowing ? t('postCard.following') : t('postCard.follow')}
+                </Text>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityLabel={t('legalUi.report')} hitSlop={8} onPress={handleReportMenu}>
+              <SymbolView tintColor={theme.colors.textMuted} size={20} name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} />
+            </Pressable>
+          </View>
+        )}
       </View>
 
       <View style={styles.mediaWrap}>
@@ -269,6 +284,7 @@ function ActionButton({
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   card: { gap: 0 },
   sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 10 },
   sellerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },

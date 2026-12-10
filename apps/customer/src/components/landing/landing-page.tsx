@@ -703,12 +703,17 @@ function Footer({ theme, t, contentInset }: { theme: AppTheme; t: (key: string) 
     <View style={[styles.footer, { paddingHorizontal: contentInset, borderTopColor: theme.colors.border }]}>
       <AosellLogo compact />
       <View style={styles.footerLinks}>
-        <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.legal')}</Text>
+        <Pressable onPress={() => router.push('/impressum' as never)}>
+          <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.legal')}</Text>
+        </Pressable>
         <Pressable onPress={() => router.push('/privacy' as never)}>
           <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.privacy')}</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/terms' as never)}>
           <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.terms')}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/withdrawal-policy' as never)}>
+          <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('legalUi.withdrawalPolicy')}</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/support' as never)}>
           <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.contact')}</Text>

@@ -154,6 +154,15 @@ export interface FirestoreOrderItemDoc {
   imageUrl?: string;
   selectedOptions?: SelectedOption[];
   allergensSnapshot?: Allergen[];
+  withdrawalRight?: boolean;
+}
+
+export interface FirestoreOrderWithdrawalDoc {
+  declaredAt: FirestoreDate;
+  itemIds: string[];
+  name: string;
+  email: string;
+  message?: string;
 }
 
 export interface FirestoreOrderTimelineEntryDoc {
@@ -197,6 +206,9 @@ export interface FirestoreOrderDoc {
   readyAt?: FirestoreDate;
   paymentIntentId?: string;
   refundedAt?: FirestoreDate;
+  sellerTraderStatus?: Order["sellerTraderStatus"];
+  termsVersion?: string;
+  withdrawal?: FirestoreOrderWithdrawalDoc;
   createdAt: FirestoreDate;
   updatedAt: FirestoreDate;
 }

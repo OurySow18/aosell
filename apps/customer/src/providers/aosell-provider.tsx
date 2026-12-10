@@ -1,5 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
+import { listingHasWithdrawalRight, sellerTraderStatus } from '@aosell/core/legal';
+import { TERMS_LAST_UPDATED } from '@/lib/legal/terms';
 import type {
   Address,
   AppUser,
@@ -180,6 +182,8 @@ type AosellContextValue = {
   addAddress: (address: Omit<Address, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Address | null>;
   placeOrder: (addressId: string) => Promise<Order | null>;
   advanceOrderStatus: (orderId: string, nextStatus: OrderStatus) => Promise<void>;
+  /** Withdrawal button (§ 356a BGB). */
+  withdrawFromOrder: (orderId: string, input: { itemIds: string[]; name: string; email: string; message?: string }) => Promise<Order | null>;
   getOrderById: (orderId: string) => Order | undefined;
   markNotificationRead: (notificationId: string) => Promise<void>;
 };
@@ -833,6 +837,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     }
 
     const createdAt = new Date().toISOString();
+    const orderSeller = getSellerById(cart.sellerId);
     const order: Order = {
       id: '',
       buyerUserId: currentUser.id,
@@ -849,6 +854,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         // What the buyer was shown at purchase time (dish + chosen options),
         // kept even if the listing's declaration changes later.
         allergensSnapshot: orderLineAllergens(getListingById(item.listingId), item.selectedOptions),
+        // Shown in the cart when ordering (§ 312g BGB): meals and perishable food have none.
+        withdrawalRight: listingHasWithdrawalRight(getListingById(item.listingId)),
       })),
       subtotal: cart.subtotal,
       deliveryFee: cart.deliveryFee,
@@ -860,6 +867,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         { status: 'created', at: createdAt },
         { status: 'pending_payment', at: createdAt },
       ],
+      sellerTraderStatus: orderSeller ? sellerTraderStatus(orderSeller) : 'trader',
+      termsVersion: TERMS_LAST_UPDATED,
       createdAt,
       updatedAt: createdAt,
     };
@@ -888,6 +897,16 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     const nextOrder = await OrderRepository.advanceStatus(existing, nextStatus);
     setBuyerOrders((current) => mergeById(current, [nextOrder]));
     setSellerOrders((current) => mergeById(current, [nextOrder]));
+  }
+
+  async function withdrawFromOrder(orderId: string, input: { itemIds: string[]; name: string; email: string; message?: string }) {
+    const existing = buyerOrders.find((order) => order.id === orderId);
+    if (!existing) {
+      return null;
+    }
+    const nextOrder = await OrderRepository.declareWithdrawal(existing, input);
+    setBuyerOrders((current) => mergeById(current, [nextOrder]));
+    return nextOrder;
   }
 
   function getOrderById(orderId: string) {
@@ -963,6 +982,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         addAddress,
         placeOrder,
         advanceOrderStatus,
+        withdrawFromOrder,
         getOrderById,
         markNotificationRead,
       }}>

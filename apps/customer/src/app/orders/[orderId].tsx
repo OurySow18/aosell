@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OrderWithdrawalCard } from '@/components/legal/order-withdrawal-card';
 import { MapErrorBoundary } from '@/components/ui/map-error-boundary';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -34,7 +35,7 @@ export default function OrderDetailScreen() {
   const insets = useSafeAreaInsets();
   const breakpoint = useBreakpoint();
   const isDesktop = Platform.OS === 'web' && breakpoint === 'desktop';
-  const { getOrderById, getSellerById, currentSellerProfile, advanceOrderStatus } = useAosell();
+  const { getOrderById, getSellerById, currentSellerProfile, currentUser, advanceOrderStatus } = useAosell();
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null);
   const order = getOrderById(orderId);
 
@@ -212,6 +213,8 @@ export default function OrderDetailScreen() {
             {order.deliveryAddress.line1}, {order.deliveryAddress.postalCode} {order.deliveryAddress.city}
           </Text>
         </View>
+
+        {order.buyerUserId === currentUser?.id ? <OrderWithdrawalCard order={order} /> : null}
 
         {/* Seller actions */}
         {isSellerOwner && availableSellerStatuses.length ? (

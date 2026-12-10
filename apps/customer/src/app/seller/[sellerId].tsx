@@ -13,6 +13,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
 import { CookInfoPanel } from '@/components/food/cook-info-panel';
+import { SellerLegalFooter } from '@/components/legal/seller-legal-footer';
 import { ImpressumPanel, RestaurantInfoPanel, ShopInfoPanel } from '@/components/food/restaurant-info-panel';
 import { basePriceText } from '@/lib/listing-price';
 import { getCategoryLabel, SELLER_TYPE_RULES } from '@/lib/seller-types';
@@ -184,6 +185,7 @@ export default function SellerProfileScreen() {
                 <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
               ))}
               {seller.business ? <ImpressumPanel business={seller.business} /> : null}
+              <SellerLegalFooter seller={seller} />
             </View>
 
             <View style={[styles.desktopCartPanel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -359,6 +361,7 @@ export default function SellerProfileScreen() {
             <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
           ))}
           {seller.business ? <ImpressumPanel business={seller.business} /> : null}
+              <SellerLegalFooter seller={seller} />
         </View>
       </ScrollView>
 

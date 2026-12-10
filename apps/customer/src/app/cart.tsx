@@ -6,6 +6,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, T
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
+import { CheckoutLegalNotice } from '@/components/legal/checkout-legal-notice';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -368,6 +369,7 @@ export default function CartScreen() {
             </Text>
           </View>
         </View>
+        <CheckoutLegalNotice seller={seller} listings={cart.items.map((item) => getListingById(item.listingId))} />
     </>
   );
 

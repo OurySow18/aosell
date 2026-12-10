@@ -288,6 +288,8 @@ export interface ProductDetails {
   textile?: TextileInfo;
   household?: HouseholdInfo;
   minimumAge?: MinimumAge;
+  /** Food that spoils quickly (fresh fish, meat, vegetables…): no right of withdrawal (§ 312g (2) no. 2 BGB). */
+  perishable?: boolean;
 }
 
 export function emptyProductDetails(kind: ProductKind, overrides: Partial<ProductDetails> = {}): ProductDetails {
@@ -308,6 +310,7 @@ export type ProductIssue =
   | 'nutritionMissing'
   | 'germanLabelMissing'
   | 'ageRequired'
+  | 'ageRestrictedUnavailable'
   | 'inciMissing'
   | 'responsiblePersonMissing'
   | 'cpnpMissing'
@@ -329,6 +332,10 @@ export function validateProductDetails(details: ProductDetails): ProductIssue[] 
     if (!food?.germanLabel) issues.push('germanLabelMissing');
     if ((food?.alcoholPercent ?? 0) > 1.2 && !details.minimumAge) issues.push('ageRequired');
   }
+  // Selling alcohol or other age-restricted goods by delivery needs an age
+  // check at handover (JuSchG § 9, distance selling). AoSell has none yet, so
+  // these products cannot be published.
+  if (details.minimumAge || (details.packagedFood?.alcoholPercent ?? 0) > 1.2) issues.push('ageRestrictedUnavailable');
   if (details.kind === 'cosmetic') {
     const cosmetic = details.cosmetic;
     if (!hasQuantity) issues.push('netQuantityMissing');

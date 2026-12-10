@@ -324,6 +324,12 @@ export function ProductDetailsEditor({ value, onChange, priceCents, title }: Pro
         </>
       ) : null}
 
+      {value.kind === 'food' ? (
+        <FormGroup title={t('legalUi.withdrawalPolicy')} hint={t('legalUi.perishableHint')}>
+          <CheckRow label={t('legalUi.perishable')} checked={Boolean(value.perishable)} onPress={() => update({ perishable: !value.perishable })} />
+        </FormGroup>
+      ) : null}
+
       <FormGroup title={t('product.minimumAge')} hint={t('product.minimumAgeHint')}>
         <ChipRow radio>
           {AGE_CHOICES.map((age) => (

@@ -95,6 +95,11 @@ function RootNavigator() {
         <Stack.Screen name="partner" />
         <Stack.Screen name="support" />
         <Stack.Screen name="privacy" />
+        <Stack.Screen name="terms" />
+        <Stack.Screen name="impressum" />
+        <Stack.Screen name="withdrawal-policy" />
+        <Stack.Screen name="report" />
+        <Stack.Screen name="orders/withdraw/[orderId]" />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="cart" />

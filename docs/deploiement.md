@@ -37,7 +37,7 @@ cd ../..
 npx firebase-tools deploy --only hosting
 ```
 
-Les routes dynamiques (`/listing/…`, `/orders/…`, `/post/…`, `/seller/…`, `/seller-order/…`, `/c/…`) ont une redirection dans `firebase.json` vers leur page générée. **Toute nouvelle route dynamique de l'app client doit y être ajoutée**, sinon elle tombe sur « page introuvable » sur le site hébergé.
+Les routes dynamiques (`/listing/…`, `/orders/…`, `/orders/withdraw/…`, `/post/…`, `/seller/…`, `/seller-order/…`, `/c/…`) ont une redirection dans `firebase.json` vers leur page générée. **Toute nouvelle route dynamique de l'app client doit y être ajoutée**, sinon elle tombe sur « page introuvable » sur le site hébergé.
 
 ## Cloud Functions
 
@@ -53,9 +53,29 @@ Les routes dynamiques (`/listing/…`, `/orders/…`, `/post/…`, `/seller/…`
 | `onSellerFollowWritten` | Abonnement / désabonnement | Tient `followerCount` |
 | `onPostLikeWritten`, `onPostCommentWritten` | Like, commentaire | Tient les compteurs des publications |
 | `onPostVideoUploaded`, `onPostVideoTranscoded` | Vidéo envoyée dans Storage | Transcode les vidéos des publications |
-| `deleteAccount` | Appel depuis l'app | Supprime le compte de l'utilisateur |
+| `deleteAccount` | Appel depuis l'app | Supprime le compte, ses commentaires, ses fichiers (avatars, justificatifs), archive ses articles et ferme ses boutiques |
+| `sendOrderConfirmationEmail` | Commande passée en `paid` | E-mail de confirmation avec l'identité du vendeur et l'information sur la rétractation (§ 312f BGB) |
+| `onOrderWithdrawn` | Rétractation déclarée sur une commande | Accusé de réception par e-mail au client, notification au vendeur |
+| `onReportCreated` | Nouveau signalement | Accusé de réception par e-mail (DSA art. 16) |
+| `onReportDecided` | Décision d'un admin sur un signalement | E-mail de décision à l'auteur du signalement ; si contenu retiré, notification et e-mail motivé au propriétaire (DSA art. 17) |
 
 Secrets (une fois par projet) : `firebase functions:secrets:set STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`.
+
+### Région
+
+Les fonctions tournent en `europe-west1` (`setGlobalOptions` dans `functions/src/index.ts`, et `FUNCTIONS_REGION` dans `packages/core/lib/firebase/config.ts` pour les appels depuis les apps). Seuls `onPostVideoUploaded` et `onPostVideoTranscoded` restent en `us-central1`, parce qu'un déclencheur Storage doit être dans la région du bucket.
+
+Au premier déploiement après ce changement, la CLI propose de supprimer les anciennes fonctions de `us-central1` : accepter. Ensuite, changer l'URL du webhook dans le tableau de bord Stripe pour celle de `stripeWebhook` en `europe-west1`.
+
+### E-mails
+
+Les fonctions n'envoient pas d'e-mail directement : elles écrivent un document dans la collection `mail` (fichier `functions/src/mail.ts`). L'extension Firebase **Trigger Email from Firestore** (`firebase/firestore-send-email`) les envoie. À installer une fois :
+
+```bash
+npx firebase-tools ext:install firebase/firestore-send-email --project aosell-3f431
+```
+
+Paramètres : collection `mail`, région `europe-west1`, URI SMTP du fournisseur choisi (de préférence hébergé dans l'UE), adresse d'expédition. Les règles interdisent toute lecture ou écriture de `mail` depuis les apps. Sans l'extension, les documents s'accumulent et aucun e-mail ne part.
 
 ## Scripts d'administration
 

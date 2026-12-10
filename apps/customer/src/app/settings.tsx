@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 
+import { LegalLinks } from '@/components/legal/legal-links';
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
@@ -65,6 +66,13 @@ export default function SettingsScreen() {
           {t('profileScreen.appearance')}
         </Text>
         <SegmentedControl options={themeModeOptions} value={themeMode} onChange={(mode) => void setThemeMode(mode)} />
+      </View>
+
+      <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
+        <Text style={[styles.heading, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+          {t('legalUi.sectionTitle')}
+        </Text>
+        <LegalLinks />
       </View>
 
       <View style={styles.actions}>

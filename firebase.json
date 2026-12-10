@@ -22,6 +22,7 @@
     "rewrites": [
       { "source": "/listing/edit/**", "destination": "/listing/edit/[listingId].html" },
       { "source": "/listing/**", "destination": "/listing/[listingId].html" },
+      { "source": "/orders/withdraw/**", "destination": "/orders/withdraw/[orderId].html" },
       { "source": "/orders/**", "destination": "/orders/[orderId].html" },
       { "source": "/post/**", "destination": "/post/[postId].html" },
       { "source": "/seller/**", "destination": "/seller/[sellerId].html" },

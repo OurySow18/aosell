@@ -154,6 +154,22 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
           </View>
         </View>
 
+        {order.withdrawal ? (
+          <Card style={styles.block}>
+            <Text style={[styles.allergenTitle, { color: theme.colors.error }]}>{t('detail.withdrawalTitle')}</Text>
+            <Text style={[styles.itemTitle, { color: theme.colors.text }]}>
+              {t('detail.withdrawalBody', {
+                date: time(order.withdrawal.declaredAt),
+                items: order.items
+                  .filter((item) => order.withdrawal?.itemIds.includes(item.id))
+                  .map((item) => `${item.quantity} × ${item.titleSnapshot}`)
+                  .join(', '),
+              })}
+            </Text>
+            {order.withdrawal.message ? <Muted>{order.withdrawal.message}</Muted> : null}
+          </Card>
+        ) : null}
+
         {refusal ? (
           <Card style={styles.block}>
             <Muted>{refusal}</Muted>

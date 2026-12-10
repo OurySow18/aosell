@@ -1,4 +1,6 @@
 import { Image } from 'expo-image';
+import { listingHasWithdrawalRight, sellerTraderStatus, sellerVatNote, VAT_NOTE_LABELS } from '@aosell/core/legal';
+import { TraderBadge } from '@/components/legal/trader-badge';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
@@ -45,7 +47,7 @@ export default function ListingDetailScreen() {
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId ?? '';
   const intent = Array.isArray(params.intent) ? params.intent[0] : params.intent;
   const theme = useAppTheme();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const dialog = useDialog();
   const { currentUser, dietaryPreferences, getListingById, getSellerById, addToCart, listings } = useAosell();
   const [isAdding, setIsAdding] = useState(false);
@@ -185,6 +187,11 @@ export default function ListingDetailScreen() {
           <Text style={[styles.price, { color: theme.colors.success, fontFamily: theme.typography.title.fontFamily }]}>
             {formatMoney({ ...listing.price, amountCents: listing.price.amountCents + optionsPriceCents(chosenOptions()) })}
           </Text>
+          {seller ? <Text style={[styles.description, { color: theme.colors.textMuted }]}>{VAT_NOTE_LABELS[sellerVatNote(seller)][locale]}</Text> : null}
+          {seller ? <TraderBadge seller={seller} withHint /> : null}
+          {listing.type === 'product' && seller && sellerTraderStatus(seller) === 'trader' && !listingHasWithdrawalRight(listing) ? (
+            <Text style={[styles.description, { color: theme.colors.textMuted }]}>{t('legalUi.itemNoWithdrawal')}</Text>
+          ) : null}
           {basePriceText(listing.price.amountCents, product) ? (
             <Text style={[styles.description, { color: theme.colors.textMuted }]}>{basePriceText(listing.price.amountCents, product)}</Text>
           ) : null}
@@ -332,6 +339,13 @@ export default function ListingDetailScreen() {
           </View>
         ) : null}
 
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/report', params: { type: 'listing', id: listing.id, sellerId: listing.sellerId } } as never)}
+          style={styles.reportLink}>
+          <Text style={[styles.reportText, { color: theme.colors.textMuted }]}>{t('legalUi.report')}</Text>
+        </Pressable>
+
         {moreFromSeller.length ? (
           <View style={styles.relatedSection}>
             <View style={styles.relatedCopy}>
@@ -394,6 +408,8 @@ function DetailLine({ label, value, theme }: { label: string; value: string; the
 }
 
 const styles = StyleSheet.create({
+  reportLink: { alignSelf: 'flex-start', paddingVertical: 6 },
+  reportText: { fontSize: 13, textDecorationLine: 'underline' },
   safeArea: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 12, gap: 16 },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
