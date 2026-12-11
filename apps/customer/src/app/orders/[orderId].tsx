@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { orderLineLabel } from '@aosell/core/culinary';
 import { formatPickupAddress, isPickupOrder } from '@aosell/core/fulfilment';
+import { formatSlot } from '@aosell/core/preorder';
 import { SymbolView } from 'expo-symbols';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import { MapErrorBoundary } from '@/components/ui/map-error-boundary';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
-import { getDeliveryModeLabel } from '@/lib/i18n';
+import { getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
 import { formatDate, formatMoney } from '@/lib/utils/format';
 import { getNextStatuses } from '@/lib/utils/order';
 import {
@@ -137,6 +138,11 @@ export default function OrderDetailScreen() {
               {getOrderStatusDescription(order.status)}
             </Text>
           </View>
+          {order.scheduledSlot ? (
+            <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              {t('cart.slot.label', { slot: formatSlot(order.scheduledSlot, getI18nLocale()) })}
+            </Text>
+          ) : null}
         </View>
 
         {/* Timeline */}

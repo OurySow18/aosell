@@ -211,6 +211,7 @@ export interface FirestoreOrderDoc {
   withdrawal?: FirestoreOrderWithdrawalDoc;
   fulfilment?: Order["fulfilment"];
   pickupAddress?: Order["pickupAddress"];
+  scheduledSlot?: { startsAt: FirestoreDate; endsAt: FirestoreDate };
   createdAt: FirestoreDate;
   updatedAt: FirestoreDate;
 }

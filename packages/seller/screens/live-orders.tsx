@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { orderLineLabel } from '@aosell/core/culinary';
 import { isPickupOrder } from '@aosell/core/fulfilment';
+import { formatSlot } from '@aosell/core/preorder';
 import {
   DEFAULT_PREP_MINUTES,
   LIVE_COLUMNS,
@@ -173,7 +174,7 @@ export function useOrderTiming(order: Order, now: Date) {
 }
 
 export function OrderCard({ order, now }: { order: Order; now: Date }) {
-  const { t, theme, money, time, links, act } = useSellerWorkspace();
+  const { t, theme, money, time, links, act, locale } = useSellerWorkspace();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const stage = sellerOrderStage(order);
@@ -218,6 +219,7 @@ export function OrderCard({ order, now }: { order: Order; now: Date }) {
         <View style={styles.tags}>
           {allergens.length ? <Badge label={`⚠ ${allergens.length}`} tone="warning" /> : null}
           <Badge label={fulfilmentLabel(order, t)} tone="muted" />
+          {order.scheduledSlot ? <Badge label={t('orders.scheduledFor', { slot: formatSlot(order.scheduledSlot, locale) })} tone="accent" /> : null}
           {stage === 'onTheWay' ? <Badge label={t('stage.onTheWay')} tone="success" /> : null}
           {timing ? <Badge label={timing.text} tone={timing.late ? 'error' : 'muted'} /> : null}
         </View>

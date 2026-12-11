@@ -76,7 +76,7 @@ export type SellerOrderAction =
   | 'markPickedUp'
   | 'cancel';
 
-type ActionFields = StageFields & Pick<Order, 'deliveryMode' | 'fulfilment'>;
+type ActionFields = StageFields & Pick<Order, 'deliveryMode' | 'fulfilment'> & Partial<Pick<Order, 'scheduledSlot'>>;
 
 /**
  * What the seller can do now, primary action last. Once ready, an AoSell
@@ -125,11 +125,11 @@ export function sellerOrderChange(
   switch (action) {
     case 'accept': {
       const prepMinutes = Math.max(1, Math.round(options.prepMinutes ?? DEFAULT_PREP_MINUTES));
-      return {
-        status: 'confirmed',
-        prepMinutes,
-        estimatedReadyAt: new Date(now.getTime() + prepMinutes * 60_000).toISOString(),
-      };
+      // A pre-order is due at the start of its slot, not prepMinutes from now.
+      const readyBy = order.scheduledSlot
+        ? new Date(order.scheduledSlot.startsAt)
+        : new Date(now.getTime() + prepMinutes * 60_000);
+      return { status: 'confirmed', prepMinutes, estimatedReadyAt: readyBy.toISOString() };
     }
     case 'refuse':
     case 'cancel': {

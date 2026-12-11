@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 
 import { ALLERGEN_INFO, localize } from '@aosell/core/culinary';
 import { isPickupOrder } from '@aosell/core/fulfilment';
+import { formatSlot } from '@aosell/core/preorder';
 import {
   DEFAULT_PREP_MINUTES,
   PREP_TIME_CHOICES,
@@ -141,6 +142,7 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
           </View>
           <Badge label={t(`stage.${stage}`)} tone={stage === 'canceled' ? 'error' : stage === 'new' ? 'accent' : stage === 'done' ? 'success' : 'muted'} />
         </View>
+        {order.scheduledSlot ? <Badge label={t('orders.scheduledFor', { slot: formatSlot(order.scheduledSlot, locale) })} tone="accent" /> : null}
         {timing ? <Badge label={timing.text} tone={timing.late ? 'error' : 'muted'} /> : null}
 
         <View

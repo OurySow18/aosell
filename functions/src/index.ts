@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { defineSecret, projectID } from 'firebase-functions/params';
-import { onCall } from 'firebase-functions/v2/https';
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { getStorage } from 'firebase-admin/storage';
@@ -80,6 +80,8 @@ export const createPaymentIntent = onCall({ secrets: [stripeSecretKey] }, async 
     throw new Error('Invalid order total');
   }
 
+  await assertSlotCapacity(orderId, order);
+
   const stripe = getStripeClient();
   const intent = await stripe.paymentIntents.create({
     amount,
@@ -96,6 +98,39 @@ export const createPaymentIntent = onCall({ secrets: [stripeSecretKey] }, async 
     paymentIntentId: intent.id,
   };
 });
+
+// Paid or in-progress orders count towards a seller's capacity.
+const CAPACITY_STATUSES = ['paid', 'confirmed', 'preparing', 'out_for_delivery', 'delivered'];
+
+// Pre-order capacity (cook.capacity in packages/core/culinary/cook.ts):
+// checked before taking the money, so a full slot or day is never charged.
+async function assertSlotCapacity(orderId: string, order: Record<string, any>) {
+  const startsAt = order.scheduledSlot?.startsAt?.toDate?.() as Date | undefined;
+  if (!startsAt) return;
+  const seller = (await db.collection('seller_profiles').doc(String(order.sellerId ?? '')).get()).data();
+  const capacity = seller?.cook?.capacity ?? {};
+  const perSlot = Number(capacity.maxOrdersPerSlot ?? 0);
+  const perDay = Number(capacity.maxOrdersPerDay ?? 0);
+  if (!perSlot && !perDay) return;
+
+  // The seller's local day (Germany): Europe/Berlin midnight to midnight.
+  const day = startsAt.toLocaleDateString('en-CA', { timeZone: 'Europe/Berlin' });
+  const offset = startsAt.toLocaleString('en-US', { timeZone: 'Europe/Berlin', timeZoneName: 'shortOffset' }).match(/GMT([+-]\d+)/)?.[1] ?? '+1';
+  const dayStart = new Date(`${day}T00:00:00${offset.startsWith('-') ? '-' : '+'}${offset.replace(/[+-]/, '').padStart(2, '0')}:00`);
+  const dayEnd = new Date(dayStart.getTime() + 24 * 3_600_000);
+
+  const sameDay = await db
+    .collection('orders')
+    .where('sellerId', '==', order.sellerId)
+    .where('scheduledSlot.startsAt', '>=', dayStart)
+    .where('scheduledSlot.startsAt', '<', dayEnd)
+    .get();
+  const taken = sameDay.docs.filter((doc) => doc.id !== orderId && CAPACITY_STATUSES.includes(String(doc.data().status)));
+  const inSlot = taken.filter((doc) => doc.data().scheduledSlot?.startsAt?.toMillis?.() === startsAt.getTime());
+
+  if (perSlot && inSlot.length >= perSlot) throw new HttpsError('resource-exhausted', 'slotFull');
+  if (perDay && taken.length >= perDay) throw new HttpsError('resource-exhausted', 'dayFull');
+}
 
 export const stripeWebhook = onRequest({ secrets: [stripeSecretKey, stripeWebhookSecret] }, async (req, res) => {
   const secret = stripeWebhookSecret.value();
@@ -662,6 +697,19 @@ async function loadPickupAddress(sellerId: string, seller: Record<string, any> |
   return undefined;
 }
 
+const SLOT_LOCALES: Record<MailLocale, string> = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR' };
+
+/** "Di., 15. Dez., 12:00–12:30" in German time. */
+function formatSlotText(slot: Record<string, any> | undefined, locale: MailLocale) {
+  const start = slot?.startsAt?.toDate?.() as Date | undefined;
+  const end = slot?.endsAt?.toDate?.() as Date | undefined;
+  if (!start || !end) return undefined;
+  const options = { timeZone: 'Europe/Berlin' } as const;
+  const day = start.toLocaleDateString(SLOT_LOCALES[locale], { ...options, weekday: 'short', day: 'numeric', month: 'short' });
+  const time = (date: Date) => date.toLocaleTimeString(SLOT_LOCALES[locale], { ...options, hour: '2-digit', minute: '2-digit' });
+  return `${day}, ${time(start)}–${time(end)}`;
+}
+
 function pickupAddressText(address: PickupAddressDoc | undefined) {
   if (!address) return '';
   return [address.street, `${address.postalCode} ${address.city}`.trim(), address.instructions].filter(Boolean).join('\n');
@@ -736,6 +784,7 @@ export const sendOrderConfirmationEmail = onDocumentUpdated('orders/{orderId}', 
     deliveryFeeCents: Number(after.deliveryFeeAmountCents ?? 0),
     totalCents: Number(after.totalAmountCents ?? 0),
     deliveryAddress: orderAddress(after.deliveryAddress),
+    slot: formatSlotText(after.scheduledSlot, locale),
     pickupAddress: after.fulfilment === 'pickup' ? pickupAddressText(await loadPickupAddress(String(after.sellerId ?? ''), sellerData)) || '—' : undefined,
     vatNote: VAT_NOTES[locale][vatKey],
   });

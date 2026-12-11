@@ -400,6 +400,9 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
       : undefined,
     fulfilment: doc.fulfilment,
     pickupAddress: doc.pickupAddress,
+    scheduledSlot: doc.scheduledSlot
+      ? { startsAt: toIsoDate(doc.scheduledSlot.startsAt), endsAt: toIsoDate(doc.scheduledSlot.endsAt) }
+      : undefined,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -456,6 +459,9 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
     ...(order.termsVersion !== undefined && { termsVersion: order.termsVersion }),
     // pickupAddress is never written by a client: the server copies it once paid.
     ...(order.fulfilment !== undefined && { fulfilment: order.fulfilment }),
+    ...(order.scheduledSlot !== undefined && {
+      scheduledSlot: { startsAt: toTimestamp(order.scheduledSlot.startsAt), endsAt: toTimestamp(order.scheduledSlot.endsAt) },
+    }),
     createdAt: toTimestamp(order.createdAt),
     updatedAt: toTimestamp(order.updatedAt),
   };

@@ -266,6 +266,14 @@ export default function CookProfileScreen() {
           <NumberField label={t('cookProfile.maxOrdersPerDay')} value={cook.capacity.maxOrdersPerDay} onChange={(maxOrdersPerDay) => update({ capacity: { ...cook.capacity, maxOrdersPerDay } })} />
           <NumberField label={t('cookProfile.maxPortionsPerDay')} value={cook.capacity.maxPortionsPerDay} onChange={(maxPortionsPerDay) => update({ capacity: { ...cook.capacity, maxPortionsPerDay } })} />
         </View>
+        {cook.ordering.mode !== 'onDemand' ? (
+          <>
+            <View style={formStyles.row}>
+              <NumberField label={t('cookProfile.maxOrdersPerSlot')} value={cook.capacity.maxOrdersPerSlot} onChange={(maxOrdersPerSlot) => update({ capacity: { ...cook.capacity, maxOrdersPerSlot } })} />
+            </View>
+            <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('cookProfile.preorderHint')}</Text>
+          </>
+        ) : null}
       </FormCard>
 
       <FormCard title={t('cookProfile.scheduleTitle')} hint={t('cookProfile.scheduleHint')}>

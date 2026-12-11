@@ -6,6 +6,10 @@ function errorCode(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code) : '';
 }
 
+function errorMessage(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'message' in error ? String((error as { message?: unknown }).message) : '';
+}
+
 // Never falls back to a raw SDK/Firebase message: an unmapped code always
 // resolves to the translated generic message, so the user never sees
 // internal error text like "Firebase: Error (auth/...)" or a Firestore
@@ -85,6 +89,9 @@ export function getFriendlyPaymentError(error: unknown): string {
     case 'Failed':
     case 'auth/network-request-failed':
       return translate('payment.errors.network');
+    // Pre-order capacity, from createPaymentIntent.
+    case 'functions/resource-exhausted':
+      return translate(errorMessage(error) === 'dayFull' ? 'payment.errors.dayFull' : 'payment.errors.slotFull');
     default:
       return translate('payment.errors.generic');
   }

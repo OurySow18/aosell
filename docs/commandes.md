@@ -65,6 +65,22 @@ Le vendeur active le retrait dans ses réglages : « Retrait sur place » (cuisi
 - **Adresse de retrait** : privée, dans `seller_profiles/{id}/private/pickup` (lisible par le vendeur et les admins). Une entreprise sans adresse de retrait utilise celle de son Impressum. Quand la commande passe en `paid`, la Cloud Function `attachPickupAddress` la copie dans `orders.pickupAddress` : le client la voit seulement après avoir payé. L'e-mail de confirmation la contient aussi.
 - **Côté vendeur** : pas de livreur (`onOrderReadyForDelivery` ignore ces commandes). Quand le vendeur marque la commande prête, le client reçoit « prête à retirer » ; le vendeur la marque ensuite « retirée » (`markPickedUp`, `preparing` → `delivered`, autorisé par les règles seulement pour un retrait déjà prêt).
 
+## Précommande
+
+Réglages du vendeur, dans son profil de cuisine (`SellerProfile.cook`, cuisiniers et restaurants) : mode de commande, délai minimum, heure limite du jour même, horaires, jours de fermeture, maximum de commandes par jour et par créneau. La logique est dans `packages/core/preorder.ts`.
+
+| Mode | Au panier |
+| --- | --- |
+| `onDemand` (« Commande immédiate ») | Pas de choix d'heure, comme avant |
+| `preorder` (« Sur précommande ») | Créneau obligatoire |
+| `both` | « Dès que possible » quand la cuisine est ouverte, sinon un créneau |
+
+- **Créneaux** de 30 minutes dans les horaires d'ouverture, à partir du délai minimum, sur 7 jours (`availableSlots`). Les heures sont celles de l'appareil, comme `isOpenAt` (Allemagne seulement pour l'instant).
+- La commande porte `scheduledSlot` (`startsAt`, `endsAt`). Les règles vérifient que le créneau est dans le futur et à moins de 8 jours, et qu'aucune app ne le modifie ensuite.
+- **Capacité** : `createPaymentIntent` compte les commandes payées du vendeur sur ce créneau et ce jour (fuseau Europe/Berlin) **avant** de prendre l'argent. Si c'est complet, le paiement est refusé (`slotFull` ou `dayFull`) et le client choisit un autre créneau. Requête sur l'index `orders (sellerId, scheduledSlot.startsAt)`.
+- **Côté vendeur** : badge « Pour le … » sur la commande. En acceptant, `estimatedReadyAt` prend le début du créneau, pas « maintenant + temps de préparation ».
+- Le créneau figure dans la commande du client et dans l'e-mail de confirmation.
+
 ## Argent
 
 - **Commission AoSell vendeur : 15 %** des articles (`SELLER_COMMISSION_RATE`). Montant vendeur = articles − 15 %, plus les frais de livraison quand il livre lui-même (`sellerPayout`).

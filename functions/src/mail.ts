@@ -197,6 +197,8 @@ export type OrderMailInput = {
   deliveryAddress: string;
   /** Set for pickup orders: where to collect. */
   pickupAddress?: string;
+  /** Pre-order: the chosen slot, already formatted. */
+  slot?: string;
   vatNote: string;
 };
 
@@ -222,6 +224,7 @@ export function orderConfirmationMail(input: OrderMailInput) {
       address: 'Lieferadresse',
       pickup: 'Abholung beim Verkäufer',
       pickupDelivery: 'Abholung',
+      slot: 'Gewünschter Zeitraum',
       privateSeller: 'Dieser Verkäufer hat erklärt, kein Unternehmer zu sein. Verbraucherrechte nach EU-Recht, insbesondere das Widerrufsrecht, gelten für diesen Kauf nicht.',
       noRight: 'Für diese Bestellung besteht kein Widerrufsrecht: frisch zubereitete Speisen und schnell verderbliche Waren sind ausgenommen (§ 312g Abs. 2 Nr. 1 und 2 BGB).',
       excluded: 'Ausgenommen vom Widerrufsrecht (frisch zubereitet oder schnell verderblich)',
@@ -239,6 +242,7 @@ export function orderConfirmationMail(input: OrderMailInput) {
       address: 'Delivery address',
       pickup: 'Pickup at the seller',
       pickupDelivery: 'Pickup',
+      slot: 'Requested time',
       privateSeller: 'This seller declared they are not a business. EU consumer rights, including the right of withdrawal, do not apply to this purchase.',
       noRight: 'There is no right of withdrawal for this order: freshly prepared meals and goods liable to deteriorate rapidly are excluded (§ 312g (2) no. 1 and 2 BGB).',
       excluded: 'Excluded from the right of withdrawal (freshly prepared or perishable)',
@@ -256,6 +260,7 @@ export function orderConfirmationMail(input: OrderMailInput) {
       address: 'Adresse de livraison',
       pickup: 'Retrait chez le vendeur',
       pickupDelivery: 'Retrait',
+      slot: 'Créneau choisi',
       privateSeller: 'Ce vendeur a déclaré ne pas être un professionnel. Les droits du consommateur de l’UE, dont le droit de rétractation, ne s’appliquent pas à cet achat.',
       noRight: 'Cette commande n’ouvre pas de droit de rétractation : les plats fraîchement préparés et les biens qui se détériorent rapidement en sont exclus (§ 312g al. 2 n° 1 et 2 BGB).',
       excluded: 'Exclus du droit de rétractation (préparés à la commande ou périssables)',
@@ -277,6 +282,7 @@ export function orderConfirmationMail(input: OrderMailInput) {
     `${t.items}:\n${lines}`,
     `${t.subtotal}: ${money(input.subtotalCents)}\n${input.pickupAddress !== undefined ? t.pickupDelivery : t.delivery}: ${money(input.deliveryFeeCents)}\n${t.total}: ${money(input.totalCents)}\n${input.vatNote}`,
     input.pickupAddress !== undefined ? `${t.pickup}:\n${input.pickupAddress}` : `${t.address}:\n${input.deliveryAddress}`,
+    ...(input.slot ? [`${t.slot}: ${input.slot}`] : []),
     rights,
     t.terms,
     FOOTER[locale],

@@ -304,6 +304,21 @@ service cloud.firestore {
         );
     }
 
+    // Pre-order slot (packages/core/preorder.ts): a future 30-minute window,
+    // at most 8 days ahead. Capacity is checked by createPaymentIntent.
+    function isValidOrderSlot() {
+      return !('scheduledSlot' in request.resource.data)
+        || (
+          request.resource.data.scheduledSlot is map
+          && request.resource.data.scheduledSlot.keys().hasOnly(['startsAt', 'endsAt'])
+          && request.resource.data.scheduledSlot.startsAt is timestamp
+          && request.resource.data.scheduledSlot.endsAt is timestamp
+          && request.resource.data.scheduledSlot.startsAt > request.time
+          && request.resource.data.scheduledSlot.startsAt < request.time + duration.value(8, 'd')
+          && request.resource.data.scheduledSlot.endsAt > request.resource.data.scheduledSlot.startsAt
+        );
+    }
+
     function isStaffOrderTransition(oldStatus, newStatus) {
       return isValidOrderStatusTransition(oldStatus, newStatus)
         && (newStatus == oldStatus || !(newStatus in ['pending_payment', 'paid', 'refunded']));
@@ -567,6 +582,7 @@ service cloud.firestore {
         && request.resource.data.deliveryMode in ['aosell', 'seller']
         && request.resource.data.deliveryAddress is map
         && isValidOrderFulfilment()
+        && isValidOrderSlot()
         && !('pickupAddress' in request.resource.data)
         && request.resource.data.timeline is list
         && isValidTimestamp(request.resource.data.createdAt)
@@ -591,6 +607,7 @@ service cloud.firestore {
           && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
           && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
           && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
+          && request.resource.data.get('scheduledSlot', null) == resource.data.get('scheduledSlot', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items
@@ -621,6 +638,7 @@ service cloud.firestore {
           && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
           && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
           && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
+          && request.resource.data.get('scheduledSlot', null) == resource.data.get('scheduledSlot', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items

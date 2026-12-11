@@ -395,11 +395,19 @@ export interface Order {
   fulfilment?: OrderFulfilment;
   /** Where to collect a pickup order; written by the server once the order is paid. */
   pickupAddress?: PickupAddress;
+  /** Pre-order: the slot the buyer chose (see preorder.ts). Absent = as soon as possible. */
+  scheduledSlot?: OrderSlot;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
 
 export type OrderFulfilment = "delivery" | "pickup";
+
+/** A 30-minute window for delivery or pickup. */
+export interface OrderSlot {
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+}
 
 /** Pickup address, kept private at seller_profiles/{id}/private/pickup. */
 export interface PickupAddress {

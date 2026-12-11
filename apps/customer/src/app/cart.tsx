@@ -15,8 +15,9 @@ import { useLocale } from '@/hooks/use-locale';
 import { cartLineKey, resolvePromoCode } from '@/lib/cart';
 import { describeOptions } from '@aosell/core/culinary';
 import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
-import type { OrderFulfilment } from '@aosell/core/types';
-import { getDeliveryModeLabel } from '@/lib/i18n';
+import { availableSlots, canOrderNow, offersSlots, slotsByDay, validateSlotChoice } from '@aosell/core/preorder';
+import type { OrderFulfilment, OrderSlot } from '@aosell/core/types';
+import { getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { addressSchema } from '@/lib/validations/address';
@@ -65,6 +66,9 @@ export default function CartScreen() {
   const [orderError, setOrderError] = useState('');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [fulfilmentChoice, setFulfilmentChoice] = useState<OrderFulfilment>('delivery');
+  const [wantsSlot, setWantsSlot] = useState(false);
+  const [selectedDay, setSelectedDay] = useState('');
+  const [selectedSlot, setSelectedSlot] = useState<OrderSlot | undefined>();
 
   if (!cart || !cart.items.length) {
     return (
@@ -92,6 +96,20 @@ export default function CartScreen() {
   const fulfilment: OrderFulfilment = pickupOffered ? fulfilmentChoice : 'delivery';
   const isPickup = fulfilment === 'pickup';
   const totals = fulfilmentTotals(cart, fulfilment);
+
+  // When: "as soon as possible" or a pre-order slot (packages/core/preorder.ts).
+  const now = new Date();
+  const showWhen = offersSlots(seller);
+  const asapAllowed = canOrderNow(seller, now);
+  const slotDays = showWhen ? slotsByDay(availableSlots(seller, now)) : [];
+  const scheduling = showWhen && (wantsSlot || !asapAllowed);
+  const chosenSlot = scheduling ? selectedSlot : undefined;
+  const activeDay = slotDays.find((entry) => entry.day === selectedDay) ?? slotDays[0];
+  const slotIssue = validateSlotChoice(seller, chosenSlot, now);
+  const locale = getI18nLocale();
+  const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const canSubmit = Boolean(selectedAddressId) && !slotIssue;
 
   async function handleSaveAddress() {
     const parsed = addressSchema.safeParse(draftAddress);
@@ -131,14 +149,14 @@ export default function CartScreen() {
   }
 
   async function handlePlaceOrder() {
-    if (!selectedAddressId) {
-      setOrderError(t('checkoutScreen.errors.invalidCheckout'));
+    if (!selectedAddressId || slotIssue) {
+      setOrderError(slotIssue ? t(`cart.slot.${slotIssue}`) : t('checkoutScreen.errors.invalidCheckout'));
       return;
     }
 
     setOrderError('');
     setIsPlacingOrder(true);
-    const order = await placeOrder(selectedAddressId, fulfilment);
+    const order = await placeOrder(selectedAddressId, fulfilment, chosenSlot);
     setIsPlacingOrder(false);
 
     if (order) {
@@ -149,13 +167,13 @@ export default function CartScreen() {
   }
 
   async function handlePlaceOrderForPayment() {
-    if (!selectedAddressId) {
-      setOrderError(t('checkoutScreen.errors.invalidCheckout'));
+    if (!selectedAddressId || slotIssue) {
+      setOrderError(slotIssue ? t(`cart.slot.${slotIssue}`) : t('checkoutScreen.errors.invalidCheckout'));
       return null;
     }
 
     setOrderError('');
-    const order = await placeOrder(selectedAddressId, fulfilment);
+    const order = await placeOrder(selectedAddressId, fulfilment, chosenSlot);
     if (!order) {
       setOrderError(t('checkoutScreen.errors.invalidCheckout'));
     }
@@ -241,6 +259,76 @@ export default function CartScreen() {
                 </Pressable>
               );
             })}
+          </View>
+        ) : null}
+        {showWhen ? (
+          <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl, gap: 10 }]}>
+            <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              {t(isPickup ? 'cart.slot.titlePickup' : 'cart.slot.titleDelivery')}
+            </Text>
+            {asapAllowed ? (
+              <View accessibilityRole="radiogroup" style={styles.fulfilmentRow}>
+                {([false, true] as const).map((scheduled) => {
+                  const selected = scheduling === scheduled;
+                  return (
+                    <Pressable
+                      key={String(scheduled)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => setWantsSlot(scheduled)}
+                      style={[styles.slotChip, { borderColor: selected ? theme.colors.text : theme.colors.border, borderWidth: selected ? 1.5 : 1 }]}>
+                      <Text style={[styles.infoRowSecondary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                        {t(scheduled ? 'cart.slot.later' : 'cart.slot.asap')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.slot.preorderOnly')}</Text>
+            )}
+            {scheduling ? (
+              activeDay ? (
+                <>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotRow}>
+                    {slotDays.map((entry) => {
+                      const selected = entry.day === activeDay.day;
+                      return (
+                        <Pressable
+                          key={entry.day}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setSelectedDay(entry.day)}
+                          style={[styles.slotChip, selected ? { backgroundColor: theme.colors.text, borderColor: theme.colors.text } : { borderColor: theme.colors.border }]}>
+                          <Text style={[styles.infoRowSecondary, { color: selected ? theme.colors.background : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                            {dayLabel(entry.day)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <View accessibilityRole="radiogroup" style={styles.slotGrid}>
+                    {activeDay.slots.map((slot) => {
+                      const selected = chosenSlot?.startsAt === slot.startsAt;
+                      return (
+                        <Pressable
+                          key={slot.startsAt}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
+                          onPress={() => setSelectedSlot(slot)}
+                          style={[styles.slotChip, selected ? { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent } : { borderColor: theme.colors.border }]}>
+                          <Text style={[styles.infoRowSecondary, { color: selected ? theme.colors.onAccent : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                            {timeLabel(slot.startsAt)}–{timeLabel(slot.endsAt)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : (
+                <Text style={[styles.infoRowSecondary, { color: theme.colors.error }]}>{t('cart.slot.none')}</Text>
+              )
+            ) : null}
           </View>
         ) : null}
         <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
@@ -451,14 +539,14 @@ export default function CartScreen() {
 
   const orderButtonStyle = [
     styles.orderButton,
-    { backgroundColor: theme.colors.accent, opacity: !selectedAddressId ? theme.motion.disabledOpacity : 1 },
+    { backgroundColor: theme.colors.accent, opacity: !canSubmit ? theme.motion.disabledOpacity : 1 },
     theme.shadows.accent,
   ];
   const orderButtonTextStyle = [styles.orderButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }];
   const orderButtonLabel = t('cart.orderCta', { total: formatMoney(totals.total) });
 
   const staticOrderButtonEl = (
-    <Pressable disabled={isPlacingOrder || !selectedAddressId} onPress={() => void handlePlaceOrder()} style={orderButtonStyle}>
+    <Pressable disabled={isPlacingOrder || !canSubmit} onPress={() => void handlePlaceOrder()} style={orderButtonStyle}>
       {isPlacingOrder ? <ActivityIndicator color={theme.colors.onAccent} /> : <Text style={orderButtonTextStyle}>{orderButtonLabel}</Text>}
     </Pressable>
   );
@@ -471,7 +559,7 @@ export default function CartScreen() {
     <ErrorBoundary fallback={staticOrderButtonEl}>
       <Suspense fallback={staticOrderButtonEl}>
         <PayOrderButton
-          disabled={!selectedAddressId}
+          disabled={!canSubmit}
           label={orderButtonLabel}
           buttonStyle={orderButtonStyle}
           textStyle={orderButtonTextStyle}
@@ -619,6 +707,9 @@ const styles = StyleSheet.create({
 
   addressForm: { marginTop: 8, gap: 10 },
   fulfilmentRow: { flexDirection: 'row', gap: 10 },
+  slotRow: { gap: 8 },
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  slotChip: { minHeight: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   fulfilmentOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, minHeight: 56 },
   addressChoices: { gap: 8 },
   addressChoice: { borderRadius: 12, padding: 10 },
