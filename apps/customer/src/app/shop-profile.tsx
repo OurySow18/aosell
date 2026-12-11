@@ -7,6 +7,7 @@ import { SHOP_SPECIALTIES, SHOP_SPECIALTY_LABELS, emptyShopProfile, validateShop
 import { CheckRow, Chip, ChipRow, DecimalField, FormCard, FormGroup, NumberField, formStyles } from '@/components/food/form-controls';
 import { ScheduleEditor } from '@/components/food/schedule-editor';
 import { PickupAddressEditor } from '@/components/shop/pickup-address-editor';
+import { SellerLocationEditor } from '@/components/shop/seller-location-editor';
 import { SectionOrderEditor } from '@/components/food/section-order-editor';
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
@@ -84,6 +85,7 @@ export default function ShopProfileScreen() {
       <FormCard title={t('shop.servicesTitle')} hint={t('shop.servicesHint')}>
         <CheckRow label={t('shop.clickAndCollect')} checked={shop.services.clickAndCollect} onPress={() => updateServices({ clickAndCollect: !shop.services.clickAndCollect })} />
         {shop.services.clickAndCollect ? <PickupAddressEditor seller={currentSellerProfile} /> : null}
+        <SellerLocationEditor seller={currentSellerProfile} />
         <CheckRow label={t('shop.localDelivery')} checked={shop.services.localDelivery} onPress={() => updateServices({ localDelivery: !shop.services.localDelivery })} />
         {shop.services.localDelivery ? (
           <View style={formStyles.row}>

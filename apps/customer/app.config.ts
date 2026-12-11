@@ -48,6 +48,14 @@ const config: ExpoConfig = {
       },
     ],
     [
+      'expo-location',
+      {
+        // Only while the app is open: placing a shop on the map.
+        locationWhenInUsePermission: 'AoSell uses your location to place your shop on the map.',
+        isAndroidBackgroundLocationEnabled: false,
+      },
+    ],
+    [
       '@stripe/stripe-react-native',
       {
         merchantIdentifier: readEnv('EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER', 'merchant.com.amasow.aosell'),

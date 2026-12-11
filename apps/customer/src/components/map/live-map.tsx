@@ -11,13 +11,17 @@ export type LiveMapProps = {
   markers: MapMarker[];
   height: number;
   onMarkerPress?: (id: string) => void;
+  /** Tap on the map itself (placing a point). */
+  onMapPress?: (point: { lat: number; lng: number }) => void;
+  /** View when there is no marker. */
+  emptyView?: { lat: number; lng: number; zoom: number };
   accessibilityLabel?: string;
 };
 
 // iOS and Android: the shared Leaflet page (map-html.ts) in a WebView. Loaded
 // lazily by its callers, so a dev client built before react-native-webview
 // was added degrades to "no map" behind an error boundary instead of crashing.
-export default function LiveMap({ markers, height, onMarkerPress, accessibilityLabel }: LiveMapProps) {
+export default function LiveMap({ markers, height, onMarkerPress, onMapPress, emptyView, accessibilityLabel }: LiveMapProps) {
   const theme = useAppTheme();
   const webView = useRef<WebView>(null);
   const ready = useRef(false);
@@ -30,7 +34,7 @@ export default function LiveMap({ markers, height, onMarkerPress, accessibilityL
   function push() {
     if (!ready.current) return;
     const key = markerKey(markers);
-    const command: MapCommand = { source: 'aosell-host', type: 'markers', markers, fit: key !== lastKey.current };
+    const command: MapCommand = { source: 'aosell-host', type: 'markers', markers, fit: key !== lastKey.current, empty: emptyView };
     lastKey.current = key;
     webView.current?.injectJavaScript(`window.__aosellMap(${JSON.stringify(command)}); true;`);
   }
@@ -51,11 +55,13 @@ export default function LiveMap({ markers, height, onMarkerPress, accessibilityL
       push();
     } else if (message.type === 'press') {
       onMarkerPress?.(message.id);
+    } else if (message.type === 'pick') {
+      onMapPress?.({ lat: message.lat, lng: message.lng });
     }
   }
 
   return (
-    <View accessible accessibilityLabel={accessibilityLabel} style={[styles.wrap, { height, borderRadius: theme.radii.xl }]}>
+    <View accessibilityLabel={accessibilityLabel} style={[styles.wrap, { height, borderRadius: theme.radii.xl }]}>
       <WebView
         ref={webView}
         source={{ html, baseUrl: SITE_URL }}

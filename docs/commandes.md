@@ -80,6 +80,12 @@ Une seule carte pour le web, iOS et Android : Leaflet avec les tuiles OpenStreet
 
 Les serveurs de tuiles d'OpenStreetMap sont réservés à un usage léger : avant un vrai trafic, définir `EXPO_PUBLIC_MAP_TILE_URL` (et `EXPO_PUBLIC_MAP_ATTRIBUTION`) vers un fournisseur de tuiles ou un serveur à soi, puis mettre à jour la politique de confidentialité.
 
+### Carte des vendeurs
+
+Le vendeur se place lui-même sur la carte, depuis la page de sa boutique : il touche la carte ou utilise la position de son appareil (`seller-location-editor.tsx`). Le point est enregistré dans `seller_profiles/{id}.location`, qui est public. Un vendeur professionnel est placé à l'endroit exact. Un particulier est arrondi à une grille d'environ 500 m (`publicSellerLocation`, `packages/core/seller-location.ts`), pour qu'on ne retrouve pas son domicile. Les règles Firestore n'acceptent qu'un point `{lat, lng}` en Allemagne.
+
+Les clients ouvrent la carte depuis la recherche (`/map`, filtrée par ville). Seuls les vendeurs publics et placés y apparaissent (`sellersOnMap`). Ce même point sert de départ pour proposer la course aux livreurs : un vendeur qui ne s'est pas placé ne reçoit pas de livreur.
+
 ## Précommande
 
 Réglages du vendeur, dans son profil de cuisine (`SellerProfile.cook`, cuisiniers et restaurants) : mode de commande, délai minimum, heure limite du jour même, horaires, jours de fermeture, maximum de commandes par jour et par créneau. La logique est dans `packages/core/preorder.ts`.

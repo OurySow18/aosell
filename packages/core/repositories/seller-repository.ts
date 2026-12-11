@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import type { BusinessInfo } from '../business';
 import type { ShopProfile } from '../shop';
@@ -11,7 +11,8 @@ import {
   toFirestoreSellerProfileDoc,
 } from '../lib/firebase/mappers';
 import { initialVerificationStatus } from '../seller-types';
-import type { AppUser, Cuisine, PickupAddress, SellerProfile, VerificationStatus } from '../types';
+import { publicSellerLocation } from '../seller-location';
+import type { AppUser, Cuisine, GeoPoint, PickupAddress, SellerProfile, VerificationStatus } from '../types';
 import type { FirestoreSellerProfileDoc } from '../firestore_types';
 
 export type SellerProfileInput = {
@@ -182,6 +183,14 @@ export const SellerRepository = {
   async updateBusiness(sellerId: string, business: BusinessInfo) {
     await updateDoc(doc(db, 'seller_profiles', sellerId), {
       business: stripUndefined({ ...business, representatives: business.representatives.map((name) => name.trim()).filter(Boolean) }),
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  /** Where the seller appears on the map; private cooks are snapped to ~500 m (seller-location.ts). */
+  async updateLocation(seller: Pick<SellerProfile, 'id' | 'type' | 'business'>, point: GeoPoint | null) {
+    await updateDoc(doc(db, 'seller_profiles', seller.id), {
+      location: point ? publicSellerLocation(point, seller) : deleteField(),
       updatedAt: createTimestamp(),
     });
   },

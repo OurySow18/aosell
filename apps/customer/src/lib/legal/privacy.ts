@@ -63,6 +63,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'Daten: Shop-Name, Beschreibung, Stadt, Artikel und Fotos; das Impressum (Name, Rechtsform, Anschrift, Kontakt, Register- und Steuernummern) wird öffentlich angezeigt, weil das Gesetz es verlangt (§ 5 DDG).',
           'Nachweise: Gewerbeanmeldung, Registrierung bei der Lebensmittelüberwachung, Belehrung nach § 43 IfSG, HACCP-Konzept und ähnliche Unterlagen. Sie sind nur für dich und für die Administratoren von AoSell sichtbar und dienen dazu, zu prüfen, ob du Lebensmittel rechtmäßig verkaufen darfst.',
+          'Kartenposition: Wenn du deinen Shop auf der Karte platzierst, ist dieser Punkt für alle Nutzer sichtbar und dient als Startpunkt für Kuriere. Bei gewerblichen Anbietern ist es die genaue Stelle; bei privaten Anbietern wird der Punkt auf etwa 500 m gerundet, sodass deine Wohnung nicht auffindbar ist. Du kannst ihn jederzeit ändern. Deinen Gerätestandort nutzen wir dafür nur, wenn du „Meinen Standort verwenden“ tippst.',
           'Rechtsgrundlage: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), gesetzliche Pflichten (Art. 6 Abs. 1 lit. c DSGVO, u. a. Art. 30 DSA und das Plattformen-Steuertransparenzgesetz) und unser berechtigtes Interesse an einem sicheren Marktplatz (Art. 6 Abs. 1 lit. f DSGVO).',
         ],
       },
@@ -177,6 +178,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'Data: shop name, description, city, items and photos; the legal notice (name, legal form, address, contact, register and tax numbers) is public because the law requires it (§ 5 DDG).',
           'Proof documents: trade registration, food business registration, infection-protection briefing (§ 43 IfSG), HACCP concept and similar papers. Only you and AoSell’s administrators can see them; they are used to check that you may lawfully sell food.',
+          'Map position: when you place your shop on the map, that point is visible to all users and is where couriers start from. For business sellers it is the exact spot; for private sellers it is rounded to about 500 m so your home cannot be found. You can change it at any time. We only use your device location for this when you tap “Use my position”.',
           'Legal basis: performance of the contract (Art. 6 (1) (b) GDPR), legal obligations (Art. 6 (1) (c) GDPR, including Art. 30 DSA and the German Platform Tax Transparency Act) and our legitimate interest in a safe marketplace (Art. 6 (1) (f) GDPR).',
         ],
       },
@@ -291,6 +293,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'Données : nom de la boutique, description, ville, articles et photos ; les mentions légales (nom, forme juridique, adresse, contact, numéros de registre et fiscaux) sont publiques car la loi l’exige (§ 5 DDG).',
           'Justificatifs : déclaration d’activité, enregistrement sanitaire, attestation § 43 IfSG, plan HACCP et documents similaires. Seuls vous et les administrateurs d’AoSell les voient ; ils servent à vérifier que vous pouvez légalement vendre des aliments.',
+          'Position sur la carte : quand vous placez votre boutique sur la carte, ce point est visible par tous les utilisateurs et sert de point de départ aux livreurs. Pour un vendeur professionnel, c’est l’endroit exact ; pour un vendeur particulier, il est arrondi à environ 500 m pour que votre domicile ne puisse pas être retrouvé. Vous pouvez le modifier à tout moment. Nous n’utilisons la position de votre appareil pour cela que si vous touchez « Utiliser ma position ».',
           'Base légale : exécution du contrat (art. 6, par. 1, b) RGPD), obligations légales (art. 6, par. 1, c) RGPD, notamment l’art. 30 DSA et la loi allemande sur la transparence fiscale des plateformes) et notre intérêt légitime à une place de marché sûre (art. 6, par. 1, f) RGPD).',
         ],
       },

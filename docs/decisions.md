@@ -38,6 +38,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Ordre de développement : retrait, précommande, Apple Pay / Google Pay / PayPal, suivi du livreur, carte |
 | Déc. 2026 | Cartes : Leaflet + OpenStreetMap partout (iframe sur le web, WebView sur mobile), Leaflet hébergé sur le site ; `react-native-maps` retiré (il demandait une clé Google Maps sur Android) |
 | Déc. 2026 | Suivi du livreur : position écrite dans la commande pendant la livraison seulement, au premier plan, supprimée à la fin |
+| Déc. 2026 | Position des vendeurs sur la carte : exacte pour les professionnels, arrondie à environ 500 m pour les particuliers ; posée par le vendeur lui-même |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

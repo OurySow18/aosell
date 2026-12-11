@@ -154,6 +154,13 @@ export default function SearchScreen() {
             value={query}
           />
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('sellerMap.open')}
+            onPress={() => router.push({ pathname: '/map', params: city ? { city } : {} })}
+            style={[styles.filterToggle, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radii.md }]}>
+            <SymbolView tintColor={theme.colors.text} size={19} name={{ ios: 'map', android: 'map', web: 'map' }} />
+          </Pressable>
+          <Pressable
             onPress={() => setShowFilters((current) => !current)}
             style={[
               styles.filterToggle,

@@ -94,6 +94,7 @@ function RootNavigator() {
         <Stack.Screen name="auth" />
         <Stack.Screen name="partner" />
         <Stack.Screen name="support" />
+        <Stack.Screen name="map" />
         <Stack.Screen name="stripe-redirect" options={{ animation: 'none' }} />
         <Stack.Screen name="privacy" />
         <Stack.Screen name="terms" />

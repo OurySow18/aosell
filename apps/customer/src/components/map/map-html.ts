@@ -23,10 +23,20 @@ export interface MapColors {
 }
 
 /** Messages the page sends back. */
-export type MapEvent = { source: 'aosell-map'; type: 'ready' } | { source: 'aosell-map'; type: 'press'; id: string };
+export type MapEvent =
+  | { source: 'aosell-map'; type: 'ready' }
+  | { source: 'aosell-map'; type: 'press'; id: string }
+  | { source: 'aosell-map'; type: 'pick'; lat: number; lng: number };
 
 /** Messages the page accepts: replace all markers; refit the view when the set of ids changed. */
-export type MapCommand = { source: 'aosell-host'; type: 'markers'; markers: MapMarker[]; fit: boolean };
+export type MapCommand = {
+  source: 'aosell-host';
+  type: 'markers';
+  markers: MapMarker[];
+  fit: boolean;
+  /** View when there is no marker to fit. */
+  empty?: { lat: number; lng: number; zoom: number };
+};
 
 export function buildMapHtml(baseUrl: string, colors: MapColors) {
   const leaflet = `${baseUrl}${LEAFLET_PATH}`;
@@ -49,7 +59,7 @@ export function buildMapHtml(baseUrl: string, colors: MapColors) {
 (function () {
   var config = ${config};
   var c = config.colors;
-  var map = L.map('map', { zoomControl: true, attributionControl: true }).setView([53.0793, 8.8017], 12);
+  var map = L.map('map', { zoomControl: true, attributionControl: true }).setView([51.16, 10.45], 6);
   L.tileLayer(config.tileUrl, { maxZoom: 19, attribution: config.attribution }).addTo(map);
   var layer = L.layerGroup().addTo(map);
 
@@ -78,7 +88,9 @@ export function buildMapHtml(baseUrl: string, colors: MapColors) {
     return L.divIcon({ className: '', html: '<div class="pin ' + marker.kind + '" style="' + style + '">' + text + '</div>', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
   }
 
-  function setMarkers(markers, fit) {
+  map.on('click', function (event) { send({ type: 'pick', lat: event.latlng.lat, lng: event.latlng.lng }); });
+
+  function setMarkers(markers, fit, empty) {
     layer.clearLayers();
     var points = [];
     markers.forEach(function (marker) {
@@ -87,7 +99,8 @@ export function buildMapHtml(baseUrl: string, colors: MapColors) {
       m.addTo(layer);
       points.push([marker.lat, marker.lng]);
     });
-    if (fit && points.length === 1) map.setView(points[0], 15);
+    if (fit && !points.length && empty) map.setView([empty.lat, empty.lng], empty.zoom);
+    else if (fit && points.length === 1) map.setView(points[0], 15);
     else if (fit && points.length > 1) map.fitBounds(points, { padding: [36, 36], maxZoom: 16 });
   }
 
@@ -95,7 +108,7 @@ export function buildMapHtml(baseUrl: string, colors: MapColors) {
     var data = event.data;
     try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return; }
     if (!data || data.source !== 'aosell-host') return;
-    if (data.type === 'markers') setMarkers(data.markers || [], data.fit);
+    if (data.type === 'markers') setMarkers(data.markers || [], data.fit, data.empty);
   }
   window.addEventListener('message', receive);
   document.addEventListener('message', receive);

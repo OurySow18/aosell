@@ -420,6 +420,19 @@ service cloud.firestore {
       // Owners can't touch type/verificationStatus, except to apply (or
       // re-apply) as a restaurant or shop, which always lands on 'pending'.
       allow update: if request.resource.data.get('followerCount', 0) == resource.data.get('followerCount', 0)
+        // Map position (packages/core/seller-location.ts): a point in Germany.
+        && (
+          !('location' in request.resource.data)
+          || request.resource.data.location == resource.data.get('location', null)
+          || (
+            request.resource.data.location is map
+            && request.resource.data.location.keys().hasOnly(['lat', 'lng'])
+            && request.resource.data.location.lat is number
+            && request.resource.data.location.lng is number
+            && request.resource.data.location.lat >= 47.2 && request.resource.data.location.lat <= 55.1
+            && request.resource.data.location.lng >= 5.8 && request.resource.data.location.lng <= 15.1
+          )
+        )
         && (
           isAdmin()
           || (

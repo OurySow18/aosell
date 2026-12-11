@@ -8,12 +8,12 @@ import type { LiveMapProps } from './live-map';
 
 // Web: the same Leaflet page as on iOS and Android (map-html.ts), in an
 // iframe. Leaflet is served by the site itself (public/vendor).
-export default function LiveMap({ markers, height, onMarkerPress, accessibilityLabel }: LiveMapProps) {
+export default function LiveMap({ markers, height, onMarkerPress, onMapPress, emptyView, accessibilityLabel }: LiveMapProps) {
   const theme = useAppTheme();
   const frame = useRef<HTMLIFrameElement | null>(null);
   const ready = useRef(false);
   const lastKey = useRef('');
-  const latest = useRef({ markers, onMarkerPress });
+  const latest = useRef({ markers, onMarkerPress, onMapPress, emptyView });
   // A srcdoc page resolves relative URLs against the site, so Leaflet loads
   // from /vendor; the same string on the server render and in the browser.
   const origin = '';
@@ -26,7 +26,13 @@ export default function LiveMap({ markers, height, onMarkerPress, accessibilityL
     const target = frame.current?.contentWindow;
     if (!ready.current || !target) return;
     const key = markerKey(latest.current.markers);
-    const command: MapCommand = { source: 'aosell-host', type: 'markers', markers: latest.current.markers, fit: key !== lastKey.current };
+    const command: MapCommand = {
+      source: 'aosell-host',
+      type: 'markers',
+      markers: latest.current.markers,
+      fit: key !== lastKey.current,
+      empty: latest.current.emptyView,
+    };
     lastKey.current = key;
     target.postMessage(JSON.stringify(command), '*');
   }
@@ -48,6 +54,8 @@ export default function LiveMap({ markers, height, onMarkerPress, accessibilityL
         push();
       } else if (message.type === 'press') {
         latest.current.onMarkerPress?.(message.id);
+      } else if (message.type === 'pick') {
+        latest.current.onMapPress?.({ lat: message.lat, lng: message.lng });
       }
     }
     window.addEventListener('message', handleMessage);
@@ -55,7 +63,7 @@ export default function LiveMap({ markers, height, onMarkerPress, accessibilityL
   }, []);
 
   useEffect(() => {
-    latest.current = { markers, onMarkerPress };
+    latest.current = { markers, onMarkerPress, onMapPress, emptyView };
     push();
   });
 
