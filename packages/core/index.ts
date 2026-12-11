@@ -15,6 +15,7 @@ export * from './places';
 export * from './legal';
 export * from './fulfilment';
 export * from './preorder';
+export * from './tracking';
 export * from './i18n';
 export * from './lib/firebase/config';
 export * from './lib/firebase/listener-errors';

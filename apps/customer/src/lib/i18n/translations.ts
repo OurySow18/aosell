@@ -573,6 +573,9 @@ export const translations = {
       journeyHome: 'You',
       journeyReady: 'Ready to collect',
       journeyCollected: 'Collected',
+      courier: 'Courier',
+      mapLabel: 'Map of your delivery',
+      courierLive: 'Courier position, updated at {time}',
     },
     notificationsScreen: {
       emptyTitle: 'No notifications',
@@ -2045,6 +2048,9 @@ export const translations = {
       journeyHome: 'Toi',
       journeyReady: 'Prête à retirer',
       journeyCollected: 'Retirée',
+      courier: 'Livreur',
+      mapLabel: 'Carte de votre livraison',
+      courierLive: 'Position du livreur, mise à jour à {time}',
     },
     notificationsScreen: {
       emptyTitle: 'Aucune notification',
@@ -3517,6 +3523,9 @@ export const translations = {
       journeyHome: 'Du',
       journeyReady: 'Abholbereit',
       journeyCollected: 'Abgeholt',
+      courier: 'Kurier',
+      mapLabel: 'Karte deiner Lieferung',
+      courierLive: 'Position des Kuriers, aktualisiert um {time}',
     },
     notificationsScreen: {
       emptyTitle: 'Keine Benachrichtigungen',

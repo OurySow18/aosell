@@ -36,6 +36,8 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Pourboire au livreur : seulement après Stripe Connect, pour ne pas encaisser davantage pour le compte de tiers |
 | Déc. 2026 | Carte des vendeurs : OpenStreetMap (gratuit, web et mobile), pas Google Maps |
 | Déc. 2026 | Ordre de développement : retrait, précommande, Apple Pay / Google Pay / PayPal, suivi du livreur, carte |
+| Déc. 2026 | Cartes : Leaflet + OpenStreetMap partout (iframe sur le web, WebView sur mobile), Leaflet hébergé sur le site ; `react-native-maps` retiré (il demandait une clé Google Maps sur Android) |
+| Déc. 2026 | Suivi du livreur : position écrite dans la commande pendant la livraison seulement, au premier plan, supprimée à la fin |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

@@ -5,6 +5,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -125,6 +126,17 @@ export const OrderRepository = {
       updatedAt: createTimestamp(),
     });
     return { ...order, withdrawal: { declaredAt, itemIds: input.itemIds, name: input.name.trim(), email: input.email.trim(), message }, updatedAt: declaredAt };
+  },
+
+  /**
+   * The assigned courier's live position while on the way (tracking.ts).
+   * Only the position and updatedAt change; firestore.rules check both.
+   */
+  async updateCourierPosition(orderId: string, position: { lat: number; lng: number }) {
+    await updateDoc(doc(db, 'orders', orderId), {
+      courierPosition: { lat: position.lat, lng: position.lng, at: serverTimestamp() },
+      updatedAt: createTimestamp(),
+    });
   },
 
   // The courier accepting/declining a delivery offer — doesn't touch

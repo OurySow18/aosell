@@ -5,6 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MapBackdrop } from '@/components/map-backdrop';
+import { useShareCourierPosition } from '@/hooks/use-share-position';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
 import { useCourierOrders } from '@/providers/courier-orders';
@@ -15,6 +16,7 @@ export default function DeliveryScreen() {
   const insets = useSafeAreaInsets();
   const { activeOrder } = useCourierOrders();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const sharing = useShareCourierPosition(activeOrder);
 
   if (!activeOrder) {
     return <Redirect href="/" />;
@@ -66,6 +68,12 @@ export default function DeliveryScreen() {
               {address.instructions}
             </Text>
           </View>
+        ) : null}
+
+        {sharing !== 'idle' ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.addressMeta, { color: sharing === 'sharing' ? theme.colors.textMuted : theme.colors.error }]}>
+            {t(`delivery.position.${sharing}`)}
+          </Text>
         ) : null}
 
         <View style={styles.actionsRow}>

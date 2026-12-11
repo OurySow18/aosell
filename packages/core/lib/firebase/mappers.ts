@@ -403,6 +403,9 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
     scheduledSlot: doc.scheduledSlot
       ? { startsAt: toIsoDate(doc.scheduledSlot.startsAt), endsAt: toIsoDate(doc.scheduledSlot.endsAt) }
       : undefined,
+    courierPosition: doc.courierPosition
+      ? { lat: doc.courierPosition.lat, lng: doc.courierPosition.lng, at: toIsoDate(doc.courierPosition.at) }
+      : undefined,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };

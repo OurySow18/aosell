@@ -8,7 +8,7 @@ type MapErrorBoundaryState = {
   hasError: boolean;
 };
 
-// react-native-maps needs a native module compiled into the dev client binary.
+// The map (react-native-webview) needs a native module compiled into the dev client binary.
 // After adding the dependency, existing installs crash on render until the
 // client is rebuilt (EAS build / expo run). This boundary swallows that crash
 // so the rest of the screen (the real order status) keeps working in the

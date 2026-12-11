@@ -397,11 +397,19 @@ export interface Order {
   pickupAddress?: PickupAddress;
   /** Pre-order: the slot the buyer chose (see preorder.ts). Absent = as soon as possible. */
   scheduledSlot?: OrderSlot;
+  /** Live courier position while on the way (see tracking.ts). */
+  courierPosition?: CourierPosition;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
 
 export type OrderFulfilment = "delivery" | "pickup";
+
+export interface CourierPosition {
+  lat: number;
+  lng: number;
+  at: ISODateString;
+}
 
 /** A 30-minute window for delivery or pickup. */
 export interface OrderSlot {

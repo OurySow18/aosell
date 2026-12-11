@@ -65,6 +65,21 @@ Le vendeur active le retrait dans ses réglages : « Retrait sur place » (cuisi
 - **Adresse de retrait** : privée, dans `seller_profiles/{id}/private/pickup` (lisible par le vendeur et les admins). Une entreprise sans adresse de retrait utilise celle de son Impressum. Quand la commande passe en `paid`, la Cloud Function `attachPickupAddress` la copie dans `orders.pickupAddress` : le client la voit seulement après avoir payé. L'e-mail de confirmation la contient aussi.
 - **Côté vendeur** : pas de livreur (`onOrderReadyForDelivery` ignore ces commandes). Quand le vendeur marque la commande prête, le client reçoit « prête à retirer » ; le vendeur la marque ensuite « retirée » (`markPickedUp`, `preparing` → `delivered`, autorisé par les règles seulement pour un retrait déjà prêt).
 
+## Suivi du livreur en direct
+
+Logique dans `packages/core/tracking.ts`.
+
+- Pendant que la commande est `out_for_delivery` avec un livreur AoSell, l'écran Livraison de l'app livreurs (`useShareCourierPosition`) envoie la position du livreur dans `orders.courierPosition`, au plus toutes les 15 s et après un déplacement d'au moins 25 m. Seulement au premier plan : si le livreur ferme l'écran, la position n'est plus mise à jour. Le web utilise la géolocalisation du navigateur.
+- Les règles n'acceptent cette écriture que du livreur assigné, pendant `out_for_delivery`, avec `at` = heure du serveur. Le vendeur ne peut pas la modifier.
+- Le client voit le livreur sur la carte de sa commande ; une position de plus de 2 minutes n'est plus affichée.
+- `clearCourierPosition` (Cloud Function) supprime la position dès que la commande quitte `out_for_delivery`. La position du profil livreur reste privée.
+
+## Cartes
+
+Une seule carte pour le web, iOS et Android : Leaflet avec les tuiles OpenStreetMap (`apps/customer/src/components/map`). La page de carte (`map-html.ts`) tourne dans une iframe sur le web et dans une WebView (`react-native-webview`) sur mobile. Leaflet est servi par le site lui-même (`apps/customer/public/vendor/leaflet-1.9.4`), jamais par un CDN tiers. Pas de Google Maps, donc pas de clé API.
+
+Les serveurs de tuiles d'OpenStreetMap sont réservés à un usage léger : avant un vrai trafic, définir `EXPO_PUBLIC_MAP_TILE_URL` (et `EXPO_PUBLIC_MAP_ATTRIBUTION`) vers un fournisseur de tuiles ou un serveur à soi, puis mettre à jour la politique de confidentialité.
+
 ## Précommande
 
 Réglages du vendeur, dans son profil de cuisine (`SellerProfile.cook`, cuisiniers et restaurants) : mode de commande, délai minimum, heure limite du jour même, horaires, jours de fermeture, maximum de commandes par jour et par créneau. La logique est dans `packages/core/preorder.ts`.

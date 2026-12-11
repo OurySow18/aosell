@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { orderLineLabel } from '@aosell/core/culinary';
 import { formatPickupAddress, isPickupOrder } from '@aosell/core/fulfilment';
 import { formatSlot } from '@aosell/core/preorder';
+import { visibleCourierPosition } from '@aosell/core/tracking';
+import type { MapMarker } from '@/components/map/map-html';
 import { SymbolView } from 'expo-symbols';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { useState } from 'react';
@@ -27,7 +29,9 @@ import type { OrderStatus } from '@/types/domain';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
-const OrderTrackingMap = lazy(() => import('@/components/orders/order-tracking-map'));
+// Leaflet + OpenStreetMap on every platform (components/map). Lazy, so a dev
+// client built before react-native-webview degrades to "no map".
+const LiveMap = lazy(() => import('@/components/map/live-map'));
 
 export default function OrderDetailScreen() {
   const params = useLocalSearchParams<{ orderId?: string | string[] }>();
@@ -79,26 +83,29 @@ export default function OrderDetailScreen() {
 
   const sellerLocation = seller?.location;
   const homeLocation = order.deliveryAddress.location;
+  const courierPosition = visibleCourierPosition(order);
+  const mapMarkers: MapMarker[] = [
+    ...(sellerLocation ? [{ id: 'seller', kind: 'seller' as const, lat: sellerLocation.lat, lng: sellerLocation.lng, label: seller?.brandName }] : []),
+    ...(homeLocation ? [{ id: 'home', kind: 'home' as const, lat: homeLocation.lat, lng: homeLocation.lng, label: order.deliveryAddress.fullName }] : []),
+    ...(courierPosition ? [{ id: 'courier', kind: 'courier' as const, lat: courierPosition.lat, lng: courierPosition.lng, label: t('orderDetail.courier') }] : []),
+  ];
+  const showMap = !isTerminal && !isPickup && (Boolean(courierPosition) || (Boolean(sellerLocation) && Boolean(homeLocation)));
 
   const body = (() => {
-    const mapBlock = (
-      /* Static map: seller + delivery address only — no courier position data
-         exists anywhere in this app, so no moving marker is shown. Loaded
-         lazily (own file, own native import) so a dev client built before
-         react-native-maps was added degrades to "no map" instead of crashing. */
-      !isTerminal && !isPickup && sellerLocation && homeLocation ? (
+    const mapBlock = showMap ? (
+      <View style={styles.mapStack}>
         <MapErrorBoundary>
           <Suspense fallback={null}>
-            <OrderTrackingMap
-              sellerLocation={sellerLocation}
-              homeLocation={homeLocation}
-              sellerName={seller?.brandName}
-              deliveryName={order.deliveryAddress.fullName}
-            />
+            <LiveMap markers={mapMarkers} height={220} accessibilityLabel={t('orderDetail.mapLabel')} />
           </Suspense>
         </MapErrorBoundary>
-      ) : null
-    );
+        {courierPosition ? (
+          <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
+            {t('orderDetail.courierLive', { time: new Date(courierPosition.at).toLocaleTimeString(getI18nLocale(), { hour: '2-digit', minute: '2-digit' }) })}
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
 
     const panelBlock = (
       <>
@@ -409,6 +416,7 @@ function SummaryRow({ label, value, theme }: { label: string; value: string; the
 }
 
 const styles = StyleSheet.create({
+  mapStack: { gap: 6 },
   root: { flex: 1 },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
   notFoundTitle: { fontSize: 17, lineHeight: 24 },

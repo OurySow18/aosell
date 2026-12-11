@@ -319,6 +319,14 @@ service cloud.firestore {
         );
     }
 
+    function isValidCourierPosition(position) {
+      return position is map
+        && position.keys().hasOnly(['lat', 'lng', 'at'])
+        && position.lat is number && position.lat >= -90 && position.lat <= 90
+        && position.lng is number && position.lng >= -180 && position.lng <= 180
+        && position.at == request.time;
+    }
+
     function isStaffOrderTransition(oldStatus, newStatus) {
       return isValidOrderStatusTransition(oldStatus, newStatus)
         && (newStatus == oldStatus || !(newStatus in ['pending_payment', 'paid', 'refunded']));
@@ -608,6 +616,7 @@ service cloud.firestore {
           && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
           && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
           && request.resource.data.get('scheduledSlot', null) == resource.data.get('scheduledSlot', null)
+          && request.resource.data.get('courierPosition', null) == resource.data.get('courierPosition', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items
@@ -639,6 +648,15 @@ service cloud.firestore {
           && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
           && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
           && request.resource.data.get('scheduledSlot', null) == resource.data.get('scheduledSlot', null)
+          // Live position (packages/core/tracking.ts): only while on the way.
+          && (
+            request.resource.data.get('courierPosition', null) == resource.data.get('courierPosition', null)
+            || (
+              resource.data.status == 'out_for_delivery'
+              && request.resource.data.status == 'out_for_delivery'
+              && isValidCourierPosition(request.resource.data.courierPosition)
+            )
+          )
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items

@@ -674,6 +674,15 @@ export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}'
   await assignListingCode(db, event.params.listingId);
 });
 
+// The courier's live position is only for the buyer while the order is on
+// its way (packages/core/tracking.ts): removed as soon as it is delivered or
+// cancelled.
+export const clearCourierPosition = onDocumentUpdated('orders/{orderId}', async (event) => {
+  const after = event.data?.after.data();
+  if (!after?.courierPosition || after.status === 'out_for_delivery') return;
+  await db.collection('orders').doc(event.params.orderId).update({ courierPosition: FieldValue.delete() });
+});
+
 // ── Pickup (mirrors packages/core/fulfilment.ts) ───────────────────────
 
 type PickupAddressDoc = { street: string; postalCode: string; city: string; instructions?: string };

@@ -13,7 +13,7 @@ import {
 // English and French say the same. Change all three together, and keep it in
 // line with what the code really does (docs/juridique.md lists the facts:
 // Firestore in the EU, Storage bucket in the US, Stripe, e-mails…).
-export const PRIVACY_LAST_UPDATED = '2026-12-10';
+export const PRIVACY_LAST_UPDATED = '2026-12-11';
 
 function controller(locale: Locale) {
   return [OPERATOR, ...legalAddressLines(locale), `E-Mail: ${EMAIL}`, LEGAL_PHONE ? `Tel.: ${LEGAL_PHONE}` : ''].filter(Boolean).join('\n');
@@ -70,7 +70,8 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '6. Für Kuriere',
         body: [
           'Daten: Name, Telefonnummer, Stadt, Fahrzeug, Verfügbarkeit, Verdienst und – wenn du dich als verfügbar meldest – dein zuletzt gemeldeter Standort. Damit wird dir der nächstgelegene Lieferauftrag angeboten. Die Zuweisung erfolgt automatisch nach Entfernung; sie hat keine rechtliche Wirkung dir gegenüber, du kannst jedes Angebot ablehnen.',
-          'Rechtsgrundlage: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO).',
+          'Während einer Lieferung (ab Abholung bis zur Zustellung) und solange die Liefer-Ansicht der Kurier-App geöffnet ist, wird dein Standort etwa alle 15 Sekunden an die Bestellung übermittelt. Nur der Kunde dieser Bestellung sieht ihn auf der Karte; nach Zustellung oder Stornierung wird er sofort gelöscht. Du kannst die Standortfreigabe in den Geräteeinstellungen verweigern; der Kunde kann die Lieferung dann nicht verfolgen.',
+          'Rechtsgrundlage: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO); für die Anzeige beim Kunden unser berechtigtes Interesse an einer nachvollziehbaren Lieferung (Art. 6 Abs. 1 lit. f DSGVO).',
         ],
       },
       {
@@ -86,7 +87,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'Beim Aufruf verarbeiten unsere Dienstleister technisch notwendige Daten (IP-Adresse, Zeitpunkt, Gerätetyp, Fehlermeldungen), um den Dienst sicher zu betreiben (Art. 6 Abs. 1 lit. f DSGVO).',
           'Auf deinem Gerät speichern wir nur, was für den Dienst unbedingt erforderlich ist: deine Anmeldung, Sprache und Darstellung (§ 25 Abs. 2 Nr. 2 TDDDG). Wir setzen keine Analyse-, Tracking- oder Werbe-Cookies ein und geben keine Daten für Werbung weiter.',
-          'Die Karte zur Lieferverfolgung nutzt auf iPhones Apple Karten und auf Android Google Maps. Dabei erhält der Kartenanbieter deine IP-Adresse und den angezeigten Kartenausschnitt.',
+          'Karten (Lieferverfolgung, Anbieter in der Nähe) verwenden Kartenkacheln von OpenStreetMap, betrieben von der OpenStreetMap Foundation (St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, Vereinigtes Königreich). Beim Laden erhält sie deine IP-Adresse und den angezeigten Kartenausschnitt. Für das Vereinigte Königreich besteht ein Angemessenheitsbeschluss der EU-Kommission. Die Kartenbibliothek (Leaflet) laden wir von unserer eigenen Website.',
         ],
       },
       {
@@ -183,7 +184,8 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '6. For couriers',
         body: [
           'Data: name, phone number, city, vehicle, availability, earnings and — when you mark yourself available — your last reported location, used to offer you the nearest delivery. The assignment is automatic, by distance; it has no legal effect on you and you can decline any offer.',
-          'Legal basis: performance of the contract (Art. 6 (1) (b) GDPR).',
+          'During a delivery (from pickup until it is delivered), and while the delivery screen of the courier app is open, your location is sent to the order about every 15 seconds. Only the customer of that order sees it on the map; it is deleted as soon as the order is delivered or cancelled. You can refuse location access in your device settings; the customer then cannot follow the delivery.',
+          'Legal basis: performance of the contract (Art. 6 (1) (b) GDPR); for showing it to the customer, our legitimate interest in a traceable delivery (Art. 6 (1) (f) GDPR).',
         ],
       },
       {
@@ -199,7 +201,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'When you use the service, our providers process technically necessary data (IP address, time, device type, error messages) to run it securely (Art. 6 (1) (f) GDPR).',
           'On your device we store only what is strictly necessary for the service: your sign-in, language and display settings (§ 25 (2) no. 2 TDDDG). We use no analytics, tracking or advertising cookies and share no data for advertising.',
-          'The delivery tracking map uses Apple Maps on iPhone and Google Maps on Android. The map provider receives your IP address and the map area shown.',
+          'Maps (delivery tracking, sellers nearby) use map tiles from OpenStreetMap, run by the OpenStreetMap Foundation (St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, United Kingdom). When the map loads, it receives your IP address and the map area shown. The EU Commission has issued an adequacy decision for the United Kingdom. The map library (Leaflet) is loaded from our own website.',
         ],
       },
       {
@@ -296,7 +298,8 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '6. Pour les livreurs',
         body: [
           'Données : nom, téléphone, ville, véhicule, disponibilité, gains et — lorsque vous vous déclarez disponible — votre dernière position transmise, utilisée pour vous proposer la livraison la plus proche. L’attribution est automatique, selon la distance ; elle n’a pas d’effet juridique sur vous et vous pouvez refuser toute offre.',
-          'Base légale : exécution du contrat (art. 6, par. 1, b) RGPD).',
+          'Pendant une livraison (du retrait jusqu’à la remise) et tant que l’écran de livraison de l’app livreur est ouvert, votre position est transmise à la commande environ toutes les 15 secondes. Seul le client de cette commande la voit sur la carte ; elle est supprimée dès que la commande est livrée ou annulée. Vous pouvez refuser l’accès à la localisation dans les réglages de l’appareil ; le client ne peut alors pas suivre la livraison.',
+          'Base légale : exécution du contrat (art. 6, par. 1, b) RGPD) ; pour l’affichage au client, notre intérêt légitime à une livraison traçable (art. 6, par. 1, f) RGPD).',
         ],
       },
       {
@@ -312,7 +315,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         body: [
           'Lors de l’utilisation, nos prestataires traitent des données techniquement nécessaires (adresse IP, heure, type d’appareil, messages d’erreur) pour faire fonctionner le service en sécurité (art. 6, par. 1, f) RGPD).',
           'Sur votre appareil, nous ne stockons que le strict nécessaire : votre connexion, la langue et l’affichage (§ 25 al. 2 n° 2 TDDDG). Nous n’utilisons aucun cookie d’analyse, de suivi ou publicitaire et ne transmettons aucune donnée à des fins publicitaires.',
-          'La carte de suivi de livraison utilise Plans d’Apple sur iPhone et Google Maps sur Android. Le fournisseur de carte reçoit votre adresse IP et la zone affichée.',
+          'Les cartes (suivi de livraison, vendeurs à proximité) utilisent les tuiles d’OpenStreetMap, exploitées par la OpenStreetMap Foundation (St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, Royaume-Uni). Au chargement, elle reçoit votre adresse IP et la zone affichée. La Commission européenne a adopté une décision d’adéquation pour le Royaume-Uni. La bibliothèque de cartes (Leaflet) est chargée depuis notre propre site.',
         ],
       },
       {

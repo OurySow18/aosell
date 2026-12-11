@@ -92,6 +92,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     delivery: {
       step: 'Step 2 of 2 · Delivery',
       clientNote: 'Note from the customer: ',
+      position: {
+        sharing: 'Your position is shared with the customer until delivery.',
+        denied: 'Location refused: the customer cannot follow the delivery. Allow location in the settings.',
+        failed: 'Your position could not be sent. Check your connection.',
+      },
       call: 'Call',
       confirm: 'Confirm delivery · {amount}',
     },
@@ -225,6 +230,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     delivery: {
       step: 'Étape 2 sur 2 · Livraison',
       clientNote: 'Note du client : ',
+      position: {
+        sharing: 'Votre position est partagée avec le client jusqu’à la livraison.',
+        denied: 'Localisation refusée : le client ne peut pas suivre la livraison. Autorisez-la dans les réglages.',
+        failed: 'Votre position n’a pas pu être envoyée. Vérifiez votre connexion.',
+      },
       call: 'Appeler',
       confirm: 'Confirmer la livraison · {amount}',
     },
@@ -358,6 +368,11 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
     delivery: {
       step: 'Schritt 2 von 2 · Lieferung',
       clientNote: 'Hinweis des Kunden: ',
+      position: {
+        sharing: 'Dein Standort wird bis zur Zustellung mit dem Kunden geteilt.',
+        denied: 'Standort verweigert: Der Kunde kann die Lieferung nicht verfolgen. Erlaube den Standort in den Einstellungen.',
+        failed: 'Dein Standort konnte nicht gesendet werden. Prüfe deine Verbindung.',
+      },
       call: 'Anrufen',
       confirm: 'Lieferung bestätigen · {amount}',
     },

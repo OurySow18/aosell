@@ -212,6 +212,7 @@ export interface FirestoreOrderDoc {
   fulfilment?: Order["fulfilment"];
   pickupAddress?: Order["pickupAddress"];
   scheduledSlot?: { startsAt: FirestoreDate; endsAt: FirestoreDate };
+  courierPosition?: { lat: number; lng: number; at: FirestoreDate };
   createdAt: FirestoreDate;
   updatedAt: FirestoreDate;
 }
