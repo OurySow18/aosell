@@ -13,6 +13,23 @@ Les paiements passent par Stripe. Le montant est toujours lu côté serveur dans
 
 La collection `payments/` existe dans les règles (lecture par l'acheteur, le vendeur et les admins) mais aucune fonction n'y écrit pour l'instant : la source de vérité est la commande et le tableau de bord Stripe.
 
+## Moyens de paiement
+
+`createPaymentIntent` crée le paiement avec `automatic_payment_methods` : Stripe propose au client tous les moyens activés dans le tableau de bord (Paramètres → Moyens de paiement). Côté app, rien d'autre à changer pour en ajouter un.
+
+| Moyen | iOS / Android (PaymentSheet) | Web (Payment Element) | À faire une fois |
+| --- | --- | --- | --- |
+| Carte | Oui | Oui | — |
+| Apple Pay | `applePay` dans `initPaymentSheet` | Automatique sur Safari | Créer le Merchant ID `merchant.com.amasow.aosell` chez Apple, envoyer le certificat à Stripe ; enregistrer le domaine du site dans Stripe (Moyens de paiement → Domaines) |
+| Google Pay | `googlePay` (`enableGooglePay: true` dans `app.config.ts`) | Automatique sur Chrome | Activer dans Stripe ; nouveau build natif |
+| PayPal | Redirection, retour par `aosell://stripe-redirect` | Redirection, retour sur `/checkout/success` | Activer PayPal dans Stripe (disponible pour un compte allemand) |
+
+Retour après redirection :
+- **iOS / Android** : `StripeProvider` a `urlScheme="aosell"` et `StripeRedirectHandler` (`stripe-app-provider.tsx`) transmet l'URL à Stripe ; l'écran `stripe-redirect` ramène simplement le client où il était.
+- **Web** : `confirmPayment` reçoit `return_url` vers `/checkout/success?orderId=…`. Stripe y ajoute `redirect_status` ; si le paiement a échoué, la page le dit.
+
+Dans tous les cas, c'est le webhook Stripe qui passe la commande en `paid`, jamais l'app.
+
 ## Remboursement automatique
 
 Décidé le 9 décembre 2026 : quand un vendeur refuse ou annule une commande déjà payée, le client est remboursé sans intervention.

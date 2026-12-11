@@ -60,6 +60,7 @@ export default function PayOrderButton({ disabled, label, buttonStyle, textStyle
       {session ? (
         <Elements stripe={getStripePromise()} options={{ clientSecret: session.clientSecret }}>
           <PaymentSheetModal
+            orderId={session.orderId}
             onClose={() => setSession(null)}
             onPaid={() => {
               setSession(null);
@@ -73,7 +74,17 @@ export default function PayOrderButton({ disabled, label, buttonStyle, textStyle
   );
 }
 
-function PaymentSheetModal({ onClose, onPaid, onError }: { onClose: () => void; onPaid: () => void; onError: (message: string) => void }) {
+function PaymentSheetModal({
+  orderId,
+  onClose,
+  onPaid,
+  onError,
+}: {
+  orderId: string;
+  onClose: () => void;
+  onPaid: () => void;
+  onError: (message: string) => void;
+}) {
   const theme = useAppTheme();
   const { t } = useLocale();
   const stripe = useStripe();
@@ -85,7 +96,13 @@ function PaymentSheetModal({ onClose, onPaid, onError }: { onClose: () => void; 
       return;
     }
     setIsConfirming(true);
-    const { error, paymentIntent } = await stripe.confirmPayment({ elements, redirect: 'if_required' });
+    // Cards and wallets confirm in place; PayPal and other redirect methods
+    // leave the page and come back to the success page with this order.
+    const { error, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      redirect: 'if_required',
+      confirmParams: { return_url: `${window.location.origin}/checkout/success?orderId=${encodeURIComponent(orderId)}` },
+    });
     setIsConfirming(false);
 
     if (error) {

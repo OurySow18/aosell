@@ -51,7 +51,7 @@ const config: ExpoConfig = {
       '@stripe/stripe-react-native',
       {
         merchantIdentifier: readEnv('EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER', 'merchant.com.amasow.aosell'),
-        enableGooglePay: false,
+        enableGooglePay: true,
       },
     ],
     // The iOS URL scheme (reversed iOS OAuth client ID from Google Cloud

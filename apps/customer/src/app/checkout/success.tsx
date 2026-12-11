@@ -13,8 +13,11 @@ import { useAosell } from '@/providers/aosell-provider';
 export default function CheckoutSuccessScreen() {
   const theme = useAppTheme();
   const { t } = useLocale();
-  const params = useLocalSearchParams<{ orderId?: string | string[] }>();
+  // redirect_status is added by Stripe when PayPal or another redirect method returns here.
+  const params = useLocalSearchParams<{ orderId?: string | string[]; redirect_status?: string | string[] }>();
   const orderId = Array.isArray(params.orderId) ? params.orderId[0] : params.orderId ?? '';
+  const redirectStatus = Array.isArray(params.redirect_status) ? params.redirect_status[0] : params.redirect_status;
+  const paymentFailed = redirectStatus === 'failed';
   const { getOrderById } = useAosell();
   const order = getOrderById(orderId);
   const status = order?.status ?? 'pending_payment';
@@ -26,10 +29,14 @@ export default function CheckoutSuccessScreen() {
           <StatusPill label={getOrderStatusLabel(status)} tone={getOrderStatusTone(status)} />
           <View style={styles.heroCopy}>
             <Text style={[styles.display, { color: theme.colors.text, fontFamily: theme.typography.display.fontFamily }]}>
-              {t('checkoutSuccess.title')}
+              {t(paymentFailed ? 'checkoutSuccess.failedTitle' : 'checkoutSuccess.title')}
             </Text>
-            <Text style={[styles.body, { color: theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]}>
-              {order ? getOrderStatusDescription(order.status) : t('checkoutSuccess.fallbackDescription', { orderId })}
+            <Text style={[styles.body, { color: paymentFailed ? theme.colors.error : theme.colors.textMuted, fontFamily: theme.typography.body.fontFamily }]}>
+              {paymentFailed
+                ? t('checkoutSuccess.failedDescription')
+                : order
+                  ? getOrderStatusDescription(order.status)
+                  : t('checkoutSuccess.fallbackDescription', { orderId })}
             </Text>
           </View>
           <View style={styles.meta}>

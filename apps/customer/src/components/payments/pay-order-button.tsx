@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { getFriendlyPaymentError } from '@/lib/errors/friendly-message';
+import { stripeConfig } from '@/lib/stripe';
 import { PaymentRepository } from '@/repositories/payment-repository';
 import type { Order } from '@/types/domain';
 
@@ -38,6 +39,11 @@ export default function PayOrderButton({ disabled, label, buttonStyle, textStyle
       const initResult = await initPaymentSheet({
         paymentIntentClientSecret: clientSecret,
         merchantDisplayName: 'AoSell',
+        // Apple Pay / Google Pay show up when the device supports them; PayPal
+        // and other redirect methods come back through the app's URL scheme.
+        applePay: { merchantCountryCode: 'DE' },
+        googlePay: { merchantCountryCode: 'DE', currencyCode: 'EUR', testEnv: stripeConfig.publishableKey.startsWith('pk_test') },
+        returnURL: 'aosell://stripe-redirect',
       });
       if (initResult.error) {
         onError(getFriendlyPaymentError(initResult.error));

@@ -524,6 +524,8 @@ export const translations = {
     checkoutSuccess: {
       title: 'Order created',
       fallbackDescription: 'Order {orderId} is saved and waiting for payment confirmation.',
+      failedTitle: 'Payment not completed',
+      failedDescription: 'The payment was cancelled or declined, so the order was not placed. You can try again from your cart.',
       nextTitle: 'What happens next',
     },
     ordersScreen: {
@@ -1994,6 +1996,8 @@ export const translations = {
     checkoutSuccess: {
       title: 'Commande créée',
       fallbackDescription: 'La commande {orderId} est enregistrée et attend la confirmation du paiement.',
+      failedTitle: 'Paiement non abouti',
+      failedDescription: 'Le paiement a été annulé ou refusé : la commande n’a pas été passée. Vous pouvez réessayer depuis votre panier.',
       nextTitle: 'Étapes suivantes',
     },
     ordersScreen: {
@@ -3464,6 +3468,8 @@ export const translations = {
     checkoutSuccess: {
       title: 'Bestellung erstellt',
       fallbackDescription: 'Bestellung {orderId} ist gespeichert und wartet auf Zahlungsbestätigung.',
+      failedTitle: 'Zahlung nicht abgeschlossen',
+      failedDescription: 'Die Zahlung wurde abgebrochen oder abgelehnt, die Bestellung wurde daher nicht aufgegeben. Du kannst es im Warenkorb erneut versuchen.',
       nextTitle: 'Wie es weitergeht',
     },
     ordersScreen: {
