@@ -391,8 +391,23 @@ export interface Order {
   /** Version (date) of the terms the buyer accepted with the order. */
   termsVersion?: string;
   withdrawal?: OrderWithdrawal;
+  /** Delivery (default, also for older orders) or pickup at the seller (see fulfilment.ts). */
+  fulfilment?: OrderFulfilment;
+  /** Where to collect a pickup order; written by the server once the order is paid. */
+  pickupAddress?: PickupAddress;
   createdAt: ISODateString;
   updatedAt: ISODateString;
+}
+
+export type OrderFulfilment = "delivery" | "pickup";
+
+/** Pickup address, kept private at seller_profiles/{id}/private/pickup. */
+export interface PickupAddress {
+  street: string;
+  postalCode: string;
+  city: string;
+  /** Floor, doorbell name, entrance… */
+  instructions?: string;
 }
 
 export interface Payment {

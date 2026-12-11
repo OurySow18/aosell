@@ -287,6 +287,23 @@ service cloud.firestore {
     // Sellers and couriers move an order forward but never mark it paid or
     // refunded: 'paid' comes only from the Stripe webhook and 'refunded' only
     // from refundCanceledOrder (both Cloud Functions, which bypass rules).
+    // Mirrors sellerOffersPickup in packages/core/fulfilment.ts.
+    function sellerOffersPickup(seller) {
+      return seller.get('cook', {}).get('fulfilment', {}).get('pickup', false) == true
+        || seller.get('restaurant', {}).get('service', {}).get('takeaway', false) == true
+        || seller.get('shop', {}).get('services', {}).get('clickAndCollect', false) == true;
+    }
+
+    // A pickup order is free of delivery fees and only for sellers offering pickup.
+    function isValidOrderFulfilment() {
+      return request.resource.data.get('fulfilment', 'delivery') == 'delivery'
+        || (
+          request.resource.data.fulfilment == 'pickup'
+          && request.resource.data.deliveryFeeAmountCents == 0
+          && sellerOffersPickup(sellerDoc(request.resource.data.sellerId).data)
+        );
+    }
+
     function isStaffOrderTransition(oldStatus, newStatus) {
       return isValidOrderStatusTransition(oldStatus, newStatus)
         && (newStatus == oldStatus || !(newStatus in ['pending_payment', 'paid', 'refunded']));
@@ -417,6 +434,21 @@ service cloud.firestore {
             && request.resource.data.get('filePath', 'compliance/' + request.auth.uid + '/').matches('compliance/' + request.auth.uid + '/.*'));
         allow delete: if isAdmin() || (isSellerOwnerBySellerId(sellerId) && resource.data.status != 'verified');
       }
+
+      // Pickup address of a home cook: private. The buyer only gets it in
+      // the order, copied by the server once paid (packages/core/fulfilment.ts).
+      match /private/{docId} {
+        allow read: if isSellerOwnerBySellerId(sellerId) || isAdmin();
+        allow create, update: if isSellerOwnerBySellerId(sellerId)
+          && docId == 'pickup'
+          && request.resource.data.keys().hasOnly(['street', 'postalCode', 'city', 'instructions', 'updatedAt'])
+          && request.resource.data.street is string && request.resource.data.street.size() > 0 && request.resource.data.street.size() <= 120
+          && request.resource.data.postalCode is string && request.resource.data.postalCode.matches('[0-9]{5}')
+          && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 80
+          && request.resource.data.get('instructions', '') is string
+          && request.resource.data.get('instructions', '').size() <= 300;
+        allow delete: if isSellerOwnerBySellerId(sellerId) || isAdmin();
+      }
     }
 
     // Admin review screen lists every proof document at once
@@ -534,6 +566,8 @@ service cloud.firestore {
         && isValidCurrency(request.resource.data.currency)
         && request.resource.data.deliveryMode in ['aosell', 'seller']
         && request.resource.data.deliveryAddress is map
+        && isValidOrderFulfilment()
+        && !('pickupAddress' in request.resource.data)
         && request.resource.data.timeline is list
         && isValidTimestamp(request.resource.data.createdAt)
         && isValidTimestamp(request.resource.data.updatedAt);
@@ -555,6 +589,8 @@ service cloud.firestore {
         (
           isSellerOwnerBySellerId(resource.data.sellerId)
           && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
+          && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
+          && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items
@@ -570,12 +606,21 @@ service cloud.firestore {
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readyAt', 'updatedAt'])
               && request.resource.data.readyAt is timestamp
             )
+            // A pickup order goes straight from ready to collected.
+            || (
+              resource.data.get('fulfilment', 'delivery') == 'pickup'
+              && resource.data.status == 'preparing'
+              && 'readyAt' in resource.data
+              && request.resource.data.status == 'delivered'
+            )
           )
         )
         ||
         (
           isCourierOwnerByCourierId(resource.data.get('courierId', null))
           && request.resource.data.get('withdrawal', null) == resource.data.get('withdrawal', null)
+          && request.resource.data.get('fulfilment', null) == resource.data.get('fulfilment', null)
+          && request.resource.data.get('pickupAddress', null) == resource.data.get('pickupAddress', null)
           && request.resource.data.buyerUserId == resource.data.buyerUserId
           && request.resource.data.sellerId == resource.data.sellerId
           && request.resource.data.items == resource.data.items

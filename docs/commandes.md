@@ -44,6 +44,7 @@ stateDiagram-v2
 | Prête, livraison AoSell | Aucune : le livreur prend le relais |
 | Prête, le vendeur livre | Remettre (passe en `out_for_delivery`) |
 | En route, le vendeur livre | Livrée |
+| Prête, retrait sur place | Marquer retirée (passe directement en `delivered`) |
 
 Chaque changement de statut ajoute une ligne à `timeline` (avec le motif de refus s'il y en a un). Accepter enregistre `prepMinutes` et `estimatedReadyAt`.
 
@@ -55,6 +56,14 @@ Deux modes. Le vendeur choisit les modes qu'il propose (`seller_profiles.deliver
 - **`seller`** : le vendeur livre avec ses moyens, garde les frais de livraison et marque lui-même « Remise » puis « Livrée ».
 
 Frais de livraison actuels : 4,50 € par commande (`CART_DELIVERY_FEE_CENTS` dans `apps/customer/src/lib/cart.ts`).
+
+## Retrait chez le vendeur
+
+Le vendeur active le retrait dans ses réglages : « Retrait sur place » (cuisinier), « À emporter » (restaurant) ou « Click & collect » (boutique). `sellerOffersPickup` dans `packages/core/fulfilment.ts` lit ces trois cases, et les règles font la même vérification.
+
+- **Au panier**, le client choisit entre livraison et retrait. Le retrait est gratuit (`fulfilmentTotals`) ; la commande porte `fulfilment: 'pickup'`. L'adresse choisie sert seulement de coordonnées (nom, téléphone) pour le vendeur.
+- **Adresse de retrait** : privée, dans `seller_profiles/{id}/private/pickup` (lisible par le vendeur et les admins). Une entreprise sans adresse de retrait utilise celle de son Impressum. Quand la commande passe en `paid`, la Cloud Function `attachPickupAddress` la copie dans `orders.pickupAddress` : le client la voit seulement après avoir payé. L'e-mail de confirmation la contient aussi.
+- **Côté vendeur** : pas de livreur (`onOrderReadyForDelivery` ignore ces commandes). Quand le vendeur marque la commande prête, le client reçoit « prête à retirer » ; le vendeur la marque ensuite « retirée » (`markPickedUp`, `preparing` → `delivered`, autorisé par les règles seulement pour un retrait déjà prêt).
 
 ## Argent
 

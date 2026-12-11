@@ -211,7 +211,8 @@ export function emptyCookProfile(overrides: Partial<CookProfile> = {}): CookProf
     capacity: {},
     schedule: [],
     closedDates: [],
-    fulfilment: { pickup: true },
+    // Off until the cook turns it on and gives a pickup address (fulfilment.ts).
+    fulfilment: { pickup: false },
     ...overrides,
   };
 }

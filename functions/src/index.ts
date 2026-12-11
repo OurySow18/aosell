@@ -5,7 +5,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { defineSecret, projectID } from 'firebase-functions/params';
 import { onCall } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
-import { setGlobalOptions } from 'firebase-functions/v2';
+import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { getStorage } from 'firebase-admin/storage';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
@@ -267,7 +267,13 @@ export const sendOrderNotification = onDocumentUpdated('orders/{orderId}', async
   const before = event.data?.before.data();
   const after = event.data?.after.data();
 
-  if (!after || before?.status === after.status) {
+  if (!after) {
+    return;
+  }
+  const pickup = after.fulfilment === 'pickup';
+  // A pickup order stays 'preparing' when ready: the buyer must still hear about it.
+  const pickupJustReady = pickup && after.status === 'preparing' && Boolean(after.readyAt) && !before?.readyAt;
+  if (before?.status === after.status && !pickupJustReady) {
     return;
   }
 
@@ -279,11 +285,12 @@ export const sendOrderNotification = onDocumentUpdated('orders/{orderId}', async
   const locale = await userLocale(buyerUserId);
   const text = ORDER_STATUS_TEXT[locale];
   const status = String(after.status);
+  const key = pickupJustReady ? 'pickup_ready' : pickup && status === 'delivered' ? 'pickup_collected' : status;
   await db.collection('notifications').doc(buyerUserId).collection('items').add({
     userId: buyerUserId,
     type: 'order_status_changed',
     title: text.title,
-    body: text.statuses[status] ?? text.fallback.replace('{status}', status.replaceAll('_', ' ')),
+    body: text.statuses[key] ?? text.fallback.replace('{status}', status.replaceAll('_', ' ')),
     isRead: false,
     data: { orderId: event.params.orderId },
     createdAt: new Date(),
@@ -302,6 +309,8 @@ const ORDER_STATUS_TEXT: Record<MailLocale, { title: string; fallback: string; s
       delivered: 'Deine Bestellung wurde zugestellt.',
       canceled: 'Deine Bestellung wurde storniert.',
       refunded: 'Deine Zahlung wurde erstattet.',
+      pickup_ready: 'Deine Bestellung ist fertig und kann abgeholt werden.',
+      pickup_collected: 'Deine Bestellung wurde abgeholt. Guten Appetit!',
     },
   },
   en: {
@@ -315,6 +324,8 @@ const ORDER_STATUS_TEXT: Record<MailLocale, { title: string; fallback: string; s
       delivered: 'Your order was delivered.',
       canceled: 'Your order was cancelled.',
       refunded: 'Your payment was refunded.',
+      pickup_ready: 'Your order is ready to collect.',
+      pickup_collected: 'Your order was collected. Enjoy!',
     },
   },
   fr: {
@@ -328,6 +339,8 @@ const ORDER_STATUS_TEXT: Record<MailLocale, { title: string; fallback: string; s
       delivered: 'Votre commande a été livrée.',
       canceled: 'Votre commande a été annulée.',
       refunded: 'Votre paiement a été remboursé.',
+      pickup_ready: 'Votre commande est prête : vous pouvez venir la retirer.',
+      pickup_collected: 'Votre commande a été retirée. Bon appétit !',
     },
   },
 };
@@ -547,7 +560,7 @@ export const onOrderReadyForDelivery = onDocumentUpdated('orders/{orderId}', asy
   const before = event.data?.before.data();
   const after = event.data?.after.data();
 
-  if (!after || after.deliveryMode !== 'aosell') {
+  if (!after || after.deliveryMode !== 'aosell' || after.fulfilment === 'pickup') {
     return;
   }
 
@@ -626,6 +639,52 @@ export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}'
   await assignListingCode(db, event.params.listingId);
 });
 
+// ── Pickup (mirrors packages/core/fulfilment.ts) ───────────────────────
+
+type PickupAddressDoc = { street: string; postalCode: string; city: string; instructions?: string };
+
+/** The seller's private pickup address, else the address of their Impressum. */
+async function loadPickupAddress(sellerId: string, seller: Record<string, any> | undefined): Promise<PickupAddressDoc | undefined> {
+  const snap = await db.collection('seller_profiles').doc(sellerId).collection('private').doc('pickup').get();
+  const own = snap.data();
+  if (own?.street && own?.postalCode && own?.city) {
+    return {
+      street: String(own.street),
+      postalCode: String(own.postalCode),
+      city: String(own.city),
+      ...(own.instructions ? { instructions: String(own.instructions) } : {}),
+    };
+  }
+  const business = seller?.business?.address;
+  if (business?.street && business?.city) {
+    return { street: String(business.street), postalCode: String(business.postalCode ?? ''), city: String(business.city) };
+  }
+  return undefined;
+}
+
+function pickupAddressText(address: PickupAddressDoc | undefined) {
+  if (!address) return '';
+  return [address.street, `${address.postalCode} ${address.city}`.trim(), address.instructions].filter(Boolean).join('\n');
+}
+
+// A home cook's address stays private until the buyer has paid: then it is
+// copied into the order, where the buyer can read it.
+export const attachPickupAddress = onDocumentUpdated('orders/{orderId}', async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!after || after.fulfilment !== 'pickup' || after.pickupAddress) return;
+  if (before?.status === 'paid' || after.status !== 'paid') return;
+
+  const sellerId = String(after.sellerId ?? '');
+  const seller = (await db.collection('seller_profiles').doc(sellerId).get()).data();
+  const address = await loadPickupAddress(sellerId, seller);
+  if (!address) {
+    logger.warn('Pickup order without a pickup address', { orderId: event.params.orderId, sellerId });
+    return;
+  }
+  await db.collection('orders').doc(event.params.orderId).set({ pickupAddress: address }, { merge: true });
+});
+
 // ── Legal e-mails (see mail.ts) ────────────────────────────────────────
 
 function orderAddress(address: Record<string, any> | undefined) {
@@ -677,6 +736,7 @@ export const sendOrderConfirmationEmail = onDocumentUpdated('orders/{orderId}', 
     deliveryFeeCents: Number(after.deliveryFeeAmountCents ?? 0),
     totalCents: Number(after.totalAmountCents ?? 0),
     deliveryAddress: orderAddress(after.deliveryAddress),
+    pickupAddress: after.fulfilment === 'pickup' ? pickupAddressText(await loadPickupAddress(String(after.sellerId ?? ''), sellerData)) || '—' : undefined,
     vatNote: VAT_NOTES[locale][vatKey],
   });
   await queueMail(email, mail.subject, mail.text);

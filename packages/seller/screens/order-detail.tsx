@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ALLERGEN_INFO, localize } from '@aosell/core/culinary';
+import { isPickupOrder } from '@aosell/core/fulfilment';
 import {
   DEFAULT_PREP_MINUTES,
   PREP_TIME_CHOICES,
@@ -15,7 +16,7 @@ import {
 
 import { useNow, useSellerWorkspace } from '../context';
 import { Badge, Button, Card, Icon, Muted, ScreenMessage, SectionTitle, Title, fonts, useIsWide } from '../ui';
-import { useOrderTiming } from './live-orders';
+import { fulfilmentLabel, useOrderTiming } from './live-orders';
 
 export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack: () => void }) {
   const { orders, ordersLoaded, t, theme, money, time, locale, act } = useSellerWorkspace();
@@ -107,7 +108,7 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
     <Card style={styles.block}>
       <SectionTitle>{t('detail.customer')}</SectionTitle>
       <Text style={[styles.itemTitle, { color: theme.colors.text }]}>{order.deliveryAddress.fullName}</Text>
-      {order.deliveryMode === 'seller' ? (
+      {order.deliveryMode === 'seller' && !isPickupOrder(order) ? (
         <Muted>
           {order.deliveryAddress.line1}
           {order.deliveryAddress.line2 ? `, ${order.deliveryAddress.line2}` : ''} · {order.deliveryAddress.postalCode} {order.deliveryAddress.city}
@@ -115,7 +116,7 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
       ) : null}
       {order.deliveryAddress.instructions ? <Muted>{order.deliveryAddress.instructions}</Muted> : null}
       <View style={styles.tags}>
-        <Badge label={order.deliveryMode === 'seller' ? t('orders.selfDelivery') : t('orders.courier')} tone="muted" />
+        <Badge label={fulfilmentLabel(order, t)} tone="muted" />
       </View>
       {order.deliveryAddress.phoneNumber && stage !== 'done' && stage !== 'canceled' ? (
         <Pressable

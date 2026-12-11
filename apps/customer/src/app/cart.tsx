@@ -14,6 +14,8 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { cartLineKey, resolvePromoCode } from '@/lib/cart';
 import { describeOptions } from '@aosell/core/culinary';
+import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
+import type { OrderFulfilment } from '@aosell/core/types';
 import { getDeliveryModeLabel } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
@@ -62,6 +64,7 @@ export default function CartScreen() {
 
   const [orderError, setOrderError] = useState('');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [fulfilmentChoice, setFulfilmentChoice] = useState<OrderFulfilment>('delivery');
 
   if (!cart || !cart.items.length) {
     return (
@@ -84,6 +87,11 @@ export default function CartScreen() {
   const seller = getSellerById(cart.sellerId);
   const selectedAddress = addresses.find((item) => item.id === selectedAddressId);
   const firstListingDeliveryMode = getListingById(cart.items[0]?.listingId ?? '')?.deliveryMode;
+  const pickupOffered = sellerOffersPickup(seller);
+  // The seller may turn pickup off while the cart is open.
+  const fulfilment: OrderFulfilment = pickupOffered ? fulfilmentChoice : 'delivery';
+  const isPickup = fulfilment === 'pickup';
+  const totals = fulfilmentTotals(cart, fulfilment);
 
   async function handleSaveAddress() {
     const parsed = addressSchema.safeParse(draftAddress);
@@ -130,7 +138,7 @@ export default function CartScreen() {
 
     setOrderError('');
     setIsPlacingOrder(true);
-    const order = await placeOrder(selectedAddressId);
+    const order = await placeOrder(selectedAddressId, fulfilment);
     setIsPlacingOrder(false);
 
     if (order) {
@@ -147,7 +155,7 @@ export default function CartScreen() {
     }
 
     setOrderError('');
-    const order = await placeOrder(selectedAddressId);
+    const order = await placeOrder(selectedAddressId, fulfilment);
     if (!order) {
       setOrderError(t('checkoutScreen.errors.invalidCheckout'));
     }
@@ -199,11 +207,75 @@ export default function CartScreen() {
         <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
           {t('cart.deliveryAndPayment')}
         </Text>
+        {pickupOffered ? (
+          <View accessibilityRole="radiogroup" style={styles.fulfilmentRow}>
+            {(['delivery', 'pickup'] as const).map((option) => {
+              const selected = fulfilment === option;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => setFulfilmentChoice(option)}
+                  style={[
+                    styles.fulfilmentOption,
+                    {
+                      borderColor: selected ? theme.colors.text : theme.colors.border,
+                      borderWidth: selected ? 1.5 : 1,
+                      backgroundColor: theme.colors.surface,
+                    },
+                  ]}>
+                  <SymbolView
+                    tintColor={theme.colors.text}
+                    size={18}
+                    name={option === 'delivery' ? { ios: 'bicycle', android: 'delivery_dining', web: 'delivery_dining' } : { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }}
+                  />
+                  <View style={styles.infoRowCopy}>
+                    <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                      {t(option === 'delivery' ? 'cart.fulfilment.delivery' : 'cart.fulfilment.pickup')}
+                    </Text>
+                    <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
+                      {option === 'delivery' ? formatMoney(cart.deliveryFee) : t('cart.fulfilment.free')}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
         <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
+          {isPickup ? (
+            <>
+              <View style={styles.infoRow}>
+                <SymbolView tintColor={theme.colors.textMuted} size={18} name={{ ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }} />
+                <View style={styles.infoRowCopy}>
+                  <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                    {t('cart.fulfilment.pickupAt', { seller: seller?.brandName ?? '', city: seller?.city ?? '' })}
+                  </Text>
+                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.fulfilment.pickupAddressAfterPayment')}</Text>
+                </View>
+              </View>
+              <View style={[styles.rowDivider, { backgroundColor: theme.colors.surfaceMuted }]} />
+            </>
+          ) : null}
           <View style={styles.infoRow}>
-            <SymbolView tintColor={theme.colors.textMuted} size={18} name={{ ios: 'mappin', android: 'location_on', web: 'location_on' }} />
+            <SymbolView
+              tintColor={theme.colors.textMuted}
+              size={18}
+              name={isPickup ? { ios: 'person', android: 'person', web: 'person' } : { ios: 'mappin', android: 'location_on', web: 'location_on' }}
+            />
             <View style={styles.infoRowCopy}>
-              {selectedAddress ? (
+              {isPickup ? (
+                <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.fulfilment.contactTitle')}</Text>
+              ) : null}
+              {selectedAddress && isPickup ? (
+                <>
+                  <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                    {selectedAddress.fullName}
+                  </Text>
+                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{selectedAddress.phoneNumber}</Text>
+                </>
+              ) : selectedAddress ? (
                 <>
                   <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
                     {selectedAddress.line1}
@@ -355,7 +427,11 @@ export default function CartScreen() {
         {/* Summary */}
         <View style={styles.summary}>
           <SummaryRow label={t('common.subtotal')} value={formatMoney(cart.subtotal)} theme={theme} />
-          <SummaryRow label={t('common.delivery')} value={formatMoney(cart.deliveryFee)} theme={theme} />
+          <SummaryRow
+            label={isPickup ? t('cart.fulfilment.pickup') : t('common.delivery')}
+            value={isPickup ? t('cart.fulfilment.free') : formatMoney(totals.deliveryFee)}
+            theme={theme}
+          />
           {cart.discount.amountCents > 0 ? (
             <SummaryRow label={t('cart.discount')} value={`−${formatMoney(cart.discount)}`} theme={theme} tone="success" />
           ) : null}
@@ -365,7 +441,7 @@ export default function CartScreen() {
               {t('common.total')}
             </Text>
             <Text style={[styles.totalValue, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>
-              {formatMoney(cart.total)}
+              {formatMoney(totals.total)}
             </Text>
           </View>
         </View>
@@ -379,7 +455,7 @@ export default function CartScreen() {
     theme.shadows.accent,
   ];
   const orderButtonTextStyle = [styles.orderButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }];
-  const orderButtonLabel = t('cart.orderCta', { total: formatMoney(cart.total) });
+  const orderButtonLabel = t('cart.orderCta', { total: formatMoney(totals.total) });
 
   const staticOrderButtonEl = (
     <Pressable disabled={isPlacingOrder || !selectedAddressId} onPress={() => void handlePlaceOrder()} style={orderButtonStyle}>
@@ -420,7 +496,7 @@ export default function CartScreen() {
         {seller ? (
           <Text style={[styles.headerSubtitle, { color: theme.colors.textMuted }]}>
             {seller.brandName}
-            {firstListingDeliveryMode ? ` · ${getDeliveryModeLabel(firstListingDeliveryMode)}` : ''}
+            {isPickup ? ` · ${t('cart.fulfilment.pickup')}` : firstListingDeliveryMode ? ` · ${getDeliveryModeLabel(firstListingDeliveryMode)}` : ''}
           </Text>
         ) : null}
       </View>
@@ -542,6 +618,8 @@ const styles = StyleSheet.create({
   rowDivider: { height: 1 },
 
   addressForm: { marginTop: 8, gap: 10 },
+  fulfilmentRow: { flexDirection: 'row', gap: 10 },
+  fulfilmentOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, minHeight: 56 },
   addressChoices: { gap: 8 },
   addressChoice: { borderRadius: 12, padding: 10 },
   fieldRow: { flexDirection: 'row', gap: 10 },

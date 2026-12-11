@@ -398,6 +398,8 @@ export function fromFirestoreOrderDoc(id: string, doc: FirestoreOrderDoc): Order
           message: doc.withdrawal.message,
         }
       : undefined,
+    fulfilment: doc.fulfilment,
+    pickupAddress: doc.pickupAddress,
     createdAt: toIsoDate(doc.createdAt),
     updatedAt: toIsoDate(doc.updatedAt),
   };
@@ -452,6 +454,8 @@ export function toFirestoreOrderDoc(order: Order): FirestoreOrderDoc {
     ...(order.courierCommission !== undefined && { courierCommissionAmountCents: order.courierCommission.amountCents }),
     ...(order.sellerTraderStatus !== undefined && { sellerTraderStatus: order.sellerTraderStatus }),
     ...(order.termsVersion !== undefined && { termsVersion: order.termsVersion }),
+    // pickupAddress is never written by a client: the server copies it once paid.
+    ...(order.fulfilment !== undefined && { fulfilment: order.fulfilment }),
     createdAt: toTimestamp(order.createdAt),
     updatedAt: toTimestamp(order.updatedAt),
   };

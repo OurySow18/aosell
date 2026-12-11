@@ -64,7 +64,9 @@ export default function OrdersScreen() {
               {sellerName(order.sellerId)}
             </Text>
             <Text style={[styles.cell, styles.colLivraison, { color: theme.colors.textMuted }]}>
-              {order.deliveryMode === 'aosell'
+              {order.fulfilment === 'pickup'
+                ? t('orders.pickup')
+                : order.deliveryMode === 'aosell'
                 ? order.courierId
                   ? t('orders.courierLabel', {
                       id: order.courierId.slice(0, 6),

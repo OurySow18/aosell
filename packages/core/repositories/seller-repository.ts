@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import type { BusinessInfo } from '../business';
 import type { ShopProfile } from '../shop';
@@ -11,7 +11,7 @@ import {
   toFirestoreSellerProfileDoc,
 } from '../lib/firebase/mappers';
 import { initialVerificationStatus } from '../seller-types';
-import type { AppUser, Cuisine, SellerProfile, VerificationStatus } from '../types';
+import type { AppUser, Cuisine, PickupAddress, SellerProfile, VerificationStatus } from '../types';
 import type { FirestoreSellerProfileDoc } from '../firestore_types';
 
 export type SellerProfileInput = {
@@ -25,6 +25,35 @@ export type SellerProfileInput = {
 };
 
 export const SellerRepository = {
+  /** The private pickup address (owner and admins only), or null if none was set. */
+  async getPickupAddress(sellerId: string): Promise<PickupAddress | null> {
+    const snap = await getDoc(doc(db, 'seller_profiles', sellerId, 'private', 'pickup'));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      street: String(data.street ?? ''),
+      postalCode: String(data.postalCode ?? ''),
+      city: String(data.city ?? ''),
+      ...(data.instructions ? { instructions: String(data.instructions) } : {}),
+    };
+  },
+
+  /** Saves (or, with null, removes) the private pickup address; checked again by firestore.rules. */
+  async savePickupAddress(sellerId: string, address: PickupAddress | null) {
+    const ref = doc(db, 'seller_profiles', sellerId, 'private', 'pickup');
+    if (!address) {
+      await deleteDoc(ref);
+      return;
+    }
+    await setDoc(ref, {
+      street: address.street.trim(),
+      postalCode: address.postalCode.trim(),
+      city: address.city.trim(),
+      ...(address.instructions?.trim() ? { instructions: address.instructions.trim() } : {}),
+      updatedAt: createTimestamp(),
+    });
+  },
+
   /** Every seller profile. fallback is shown if the read fails (the customer app passes its demo shops). */
   subscribeAll(onChange: (sellers: SellerProfile[]) => void, fallback: SellerProfile[] = []) {
     return onSnapshot(

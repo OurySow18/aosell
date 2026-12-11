@@ -103,7 +103,7 @@ export default function DashboardScreen() {
   const onDeliveryCouriers = couriers.filter((c) => c.availability === 'on_delivery').length;
   const liveOrders = orders.filter((o) => !['delivered', 'canceled', 'refunded'].includes(o.status));
   const unassignedDeliveries = liveOrders.filter(
-    (o) => o.deliveryMode === 'aosell' && (!o.courierId || o.courierAssignmentStatus === 'offered')
+    (o) => o.deliveryMode === 'aosell' && o.fulfilment !== 'pickup' && (!o.courierId || o.courierAssignmentStatus === 'offered')
   ).length;
   const sellerName = (id: string) => sellers.find((s) => s.id === id)?.brandName ?? id.slice(0, 8);
 

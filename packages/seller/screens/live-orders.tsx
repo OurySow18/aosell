@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { orderLineLabel } from '@aosell/core/culinary';
+import { isPickupOrder } from '@aosell/core/fulfilment';
 import {
   DEFAULT_PREP_MINUTES,
   LIVE_COLUMNS,
@@ -23,7 +24,7 @@ import { SellerActionError } from '@aosell/core/seller-orders';
 import { SellerWorkspaceRepository } from '@aosell/core/repositories/seller-workspace-repository';
 
 /** Inline actions on a board card; refusing and cancelling go through the detail screen. */
-const INLINE_ACTIONS: readonly SellerOrderAction[] = ['accept', 'startPreparing', 'markReady', 'handOver', 'markDelivered'];
+const INLINE_ACTIONS: readonly SellerOrderAction[] = ['accept', 'startPreparing', 'markReady', 'handOver', 'markDelivered', 'markPickedUp'];
 
 export function LiveOrdersScreen() {
   const { seller, isPublic, orders, t, theme, money, links } = useSellerWorkspace();
@@ -216,12 +217,13 @@ export function OrderCard({ order, now }: { order: Order; now: Date }) {
         ) : null}
         <View style={styles.tags}>
           {allergens.length ? <Badge label={`⚠ ${allergens.length}`} tone="warning" /> : null}
-          <Badge label={order.deliveryMode === 'seller' ? t('orders.selfDelivery') : t('orders.courier')} tone="muted" />
+          <Badge label={fulfilmentLabel(order, t)} tone="muted" />
           {stage === 'onTheWay' ? <Badge label={t('stage.onTheWay')} tone="success" /> : null}
           {timing ? <Badge label={timing.text} tone={timing.late ? 'error' : 'muted'} /> : null}
         </View>
       </Pressable>
-      {stage === 'ready' && order.deliveryMode === 'aosell' ? <Muted>{t('orders.waitingCourier')}</Muted> : null}
+      {stage === 'ready' && isPickupOrder(order) ? <Muted>{t('orders.waitingBuyer')}</Muted> : null}
+      {stage === 'ready' && order.deliveryMode === 'aosell' && !isPickupOrder(order) ? <Muted>{t('orders.waitingCourier')}</Muted> : null}
       {failed ? <Text style={[styles.error, { color: theme.colors.error }]}>{t('action.failed')}</Text> : null}
       {isNew ? (
         <View style={styles.actions}>
@@ -267,3 +269,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   error: { fontFamily: fonts.semi, fontSize: 13, lineHeight: 18 },
 });
+
+/** "Pickup", "You deliver" or "AoSell courier". */
+export function fulfilmentLabel(order: Pick<Order, 'deliveryMode' | 'fulfilment'>, t: (key: string) => string) {
+  if (isPickupOrder(order)) return t('orders.pickup');
+  return order.deliveryMode === 'seller' ? t('orders.selfDelivery') : t('orders.courier');
+}

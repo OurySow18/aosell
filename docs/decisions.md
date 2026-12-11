@@ -31,6 +31,11 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Produits soumis à un âge minimum (alcool > 1,2 %, `minimumAge`) bloqués tant qu'aucune vérification de l'âge n'existe |
 | Déc. 2026 | Fonctions Cloud en `europe-west1`, sauf les deux déclencheurs Storage qui restent dans la région du bucket (`us-central1`) |
 | Déc. 2026 | Conformité au droit allemand : Impressum, AGB, confidentialité, droit de rétractation avec bouton de rétractation, signalements DSA traités par les admins, e-mails de confirmation (voir [juridique.md](juridique.md)) |
+| Déc. 2026 | Retrait chez le vendeur : choisi au panier, gratuit ; adresse privée du vendeur, donnée au client seulement après paiement ; les cuisiniers l'activent eux-mêmes (désactivé par défaut) |
+| Déc. 2026 | Précommande : le vendeur fixe un délai minimum et des créneaux ; le client choisit un créneau au panier |
+| Déc. 2026 | Pourboire au livreur : seulement après Stripe Connect, pour ne pas encaisser davantage pour le compte de tiers |
+| Déc. 2026 | Carte des vendeurs : OpenStreetMap (gratuit, web et mobile), pas Google Maps |
+| Déc. 2026 | Ordre de développement : retrait, précommande, Apple Pay / Google Pay / PayPal, suivi du livreur, carte |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

@@ -2,6 +2,7 @@ import { sortAllergens, type Allergen } from './culinary/allergens';
 import { canPublishFood } from './culinary/food';
 import { canPublishProduct } from './product';
 import { listingNeedsFoodDetails } from './seller-types';
+import { isPickupOrder } from './fulfilment';
 import type { Listing, Order, OrderStatus } from './types';
 
 // ---------------------------------------------------------------------------
@@ -58,20 +59,29 @@ export const LIVE_COLUMNS: readonly LiveColumn[] = ['new', 'accepted', 'preparin
  * hands. An order the seller delivers stays in "ready" while on the way,
  * because the seller still has to mark it delivered.
  */
-export function liveColumn(order: StageFields & Pick<Order, 'deliveryMode'>): LiveColumn | null {
+export function liveColumn(order: StageFields & Pick<Order, 'deliveryMode' | 'fulfilment'>): LiveColumn | null {
   const stage = sellerOrderStage(order);
   if (stage === 'new' || stage === 'accepted' || stage === 'preparing' || stage === 'ready') return stage;
   if (stage === 'onTheWay' && order.deliveryMode === 'seller') return 'ready';
   return null;
 }
 
-export type SellerOrderAction = 'accept' | 'refuse' | 'startPreparing' | 'markReady' | 'handOver' | 'markDelivered' | 'cancel';
+export type SellerOrderAction =
+  | 'accept'
+  | 'refuse'
+  | 'startPreparing'
+  | 'markReady'
+  | 'handOver'
+  | 'markDelivered'
+  | 'markPickedUp'
+  | 'cancel';
 
-type ActionFields = StageFields & Pick<Order, 'deliveryMode'>;
+type ActionFields = StageFields & Pick<Order, 'deliveryMode' | 'fulfilment'>;
 
 /**
  * What the seller can do now, primary action last. Once ready, an AoSell
- * courier takes over; a seller who delivers hands over and confirms delivery.
+ * courier takes over; a seller who delivers hands over and confirms delivery;
+ * a pickup order is marked collected when the buyer comes.
  */
 export function sellerOrderActions(order: ActionFields): SellerOrderAction[] {
   switch (sellerOrderStage(order)) {
@@ -82,6 +92,7 @@ export function sellerOrderActions(order: ActionFields): SellerOrderAction[] {
     case 'preparing':
       return ['cancel', 'markReady'];
     case 'ready':
+      if (isPickupOrder(order)) return ['markPickedUp'];
       return order.deliveryMode === 'seller' ? ['handOver'] : [];
     case 'onTheWay':
       return order.deliveryMode === 'seller' ? ['markDelivered'] : [];
@@ -132,6 +143,7 @@ export function sellerOrderChange(
     case 'handOver':
       return { status: 'out_for_delivery' };
     case 'markDelivered':
+    case 'markPickedUp':
       return { status: 'delivered' };
   }
 }

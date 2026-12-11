@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { orderLineLabel } from '@aosell/core/culinary';
+import { formatPickupAddress, isPickupOrder } from '@aosell/core/fulfilment';
 import { SymbolView } from 'expo-symbols';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { useState } from 'react';
@@ -60,11 +61,20 @@ export default function OrderDetailScreen() {
   // status source of truth — no courier position data exists anywhere in
   // this app, so the map below (when shown) only plots the two fixed points
   // it actually has real coordinates for: the seller and the delivery address.
-  const journeyStage = ['created', 'pending_payment', 'paid', 'confirmed', 'preparing'].includes(order.status)
-    ? 0
-    : order.status === 'out_for_delivery'
-      ? 1
-      : 2;
+  const isPickup = isPickupOrder(order);
+  // Pickup: shop → ready to collect → collected.
+  const journeyStage = isPickup
+    ? order.status === 'delivered'
+      ? 2
+      : order.status === 'preparing' && order.readyAt
+        ? 1
+        : 0
+    : ['created', 'pending_payment', 'paid', 'confirmed', 'preparing'].includes(order.status)
+      ? 0
+      : order.status === 'out_for_delivery'
+        ? 1
+        : 2;
+  const paidStatuses: OrderStatus[] = ['paid', 'confirmed', 'preparing', 'out_for_delivery', 'delivered'];
 
   const sellerLocation = seller?.location;
   const homeLocation = order.deliveryAddress.location;
@@ -75,7 +85,7 @@ export default function OrderDetailScreen() {
          exists anywhere in this app, so no moving marker is shown. Loaded
          lazily (own file, own native import) so a dev client built before
          react-native-maps was added degrades to "no map" instead of crashing. */
-      !isTerminal && sellerLocation && homeLocation ? (
+      !isTerminal && !isPickup && sellerLocation && homeLocation ? (
         <MapErrorBoundary>
           <Suspense fallback={null}>
             <OrderTrackingMap
@@ -97,9 +107,21 @@ export default function OrderDetailScreen() {
             <View style={styles.journeyRow}>
               <JourneyNode icon={{ ios: 'storefront', android: 'storefront', web: 'storefront' }} label={t('orderDetail.journeyStore')} active={journeyStage >= 0} current={journeyStage === 0} theme={theme} />
               <View style={[styles.journeyLine, { backgroundColor: journeyStage >= 1 ? theme.colors.accent : 'rgba(255,255,255,0.24)' }]} />
-              <JourneyNode icon={{ ios: 'bicycle', android: 'pedal_bike', web: 'pedal_bike' }} label={t('orderDetail.journeyOnTheWay')} active={journeyStage >= 1} current={journeyStage === 1} theme={theme} />
+              <JourneyNode
+                icon={isPickup ? { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' } : { ios: 'bicycle', android: 'pedal_bike', web: 'pedal_bike' }}
+                label={t(isPickup ? 'orderDetail.journeyReady' : 'orderDetail.journeyOnTheWay')}
+                active={journeyStage >= 1}
+                current={journeyStage === 1}
+                theme={theme}
+              />
               <View style={[styles.journeyLine, { backgroundColor: journeyStage >= 2 ? theme.colors.accent : 'rgba(255,255,255,0.24)' }]} />
-              <JourneyNode icon={{ ios: 'house', android: 'home', web: 'home' }} label={t('orderDetail.journeyHome')} active={journeyStage >= 2} current={journeyStage === 2} theme={theme} />
+              <JourneyNode
+                icon={isPickup ? { ios: 'checkmark', android: 'check', web: 'check' } : { ios: 'house', android: 'home', web: 'home' }}
+                label={t(isPickup ? 'orderDetail.journeyCollected' : 'orderDetail.journeyHome')}
+                active={journeyStage >= 2}
+                current={journeyStage === 2}
+                theme={theme}
+              />
             </View>
           </View>
         ) : null}
@@ -194,23 +216,55 @@ export default function OrderDetailScreen() {
           ))}
           <View style={[styles.rowDivider, { backgroundColor: theme.colors.surfaceMuted }]} />
           <SummaryRow label={t('common.subtotal')} value={formatMoney(order.subtotal)} theme={theme} />
-          <SummaryRow label={t('common.delivery')} value={formatMoney(order.deliveryFee)} theme={theme} />
+          <SummaryRow
+            label={isPickup ? t('cart.fulfilment.pickup') : t('common.delivery')}
+            value={isPickup ? t('cart.fulfilment.free') : formatMoney(order.deliveryFee)}
+            theme={theme}
+          />
           <View style={styles.totalRow}>
             <Text style={[styles.totalLabel, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{t('common.total')}</Text>
             <Text style={[styles.totalValue, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>{formatMoney(order.total)}</Text>
           </View>
         </View>
 
-        {/* Delivery address */}
+        {/* Pickup address: copied into the order by the server once paid */}
+        {isPickup ? (
+          <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t('orderDetail.pickupTitle')}
+            </Text>
+            {order.pickupAddress ? (
+              <>
+                <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                  {seller?.brandName ?? ''}
+                </Text>
+                <Text selectable style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
+                  {formatPickupAddress(order.pickupAddress)}
+                </Text>
+                {order.pickupAddress.instructions ? (
+                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{order.pickupAddress.instructions}</Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
+                {paidStatuses.includes(order.status) ? t('orderDetail.pickupMissing') : t('orderDetail.pickupPending')}
+              </Text>
+            )}
+          </View>
+        ) : null}
+
+        {/* Delivery address, or the buyer's contact details for a pickup */}
         <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-            {t('orderDetail.deliveryAddress')}
+            {t(isPickup ? 'orderDetail.contactDetails' : 'orderDetail.deliveryAddress')}
           </Text>
           <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
             {order.deliveryAddress.fullName}
           </Text>
           <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
-            {order.deliveryAddress.line1}, {order.deliveryAddress.postalCode} {order.deliveryAddress.city}
+            {isPickup
+              ? order.deliveryAddress.phoneNumber
+              : `${order.deliveryAddress.line1}, ${order.deliveryAddress.postalCode} ${order.deliveryAddress.city}`}
           </Text>
         </View>
 

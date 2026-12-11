@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sellerOffersPickup } from '@aosell/core/fulfilment';
 import { CART_DELIVERY_FEE_CENTS, cartLineKey } from '@/lib/cart';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -147,7 +148,7 @@ export default function SellerProfileScreen() {
             />
             <View style={[styles.infoDivider, { backgroundColor: theme.colors.border }]} />
             <InfoCell
-              value={seller.deliveryModes.includes('aosell') ? t('listingDetail.deliveryHandledByAosell') : t('listingDetail.deliveryHandledBySeller')}
+              value={`${seller.deliveryModes.includes('aosell') ? t('listingDetail.deliveryHandledByAosell') : t('listingDetail.deliveryHandledBySeller')}${sellerOffersPickup(seller) ? ` · ${t('listingDetail.pickupAvailable')}` : ''}`}
               label={t('sellerProfileScreen.delivery')}
               theme={theme}
             />
@@ -306,7 +307,7 @@ export default function SellerProfileScreen() {
               />
               <View style={[styles.infoDivider, { backgroundColor: theme.colors.border }]} />
               <InfoCell
-                value={seller.deliveryModes.includes('aosell') ? t('listingDetail.deliveryHandledByAosell') : t('listingDetail.deliveryHandledBySeller')}
+                value={`${seller.deliveryModes.includes('aosell') ? t('listingDetail.deliveryHandledByAosell') : t('listingDetail.deliveryHandledBySeller')}${sellerOffersPickup(seller) ? ` · ${t('listingDetail.pickupAvailable')}` : ''}`}
                 label={t('sellerProfileScreen.delivery')}
                 theme={theme}
               />

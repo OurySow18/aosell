@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
+import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
 import { listingHasWithdrawalRight, sellerTraderStatus } from '@aosell/core/legal';
 import { TERMS_LAST_UPDATED } from '@/lib/legal/terms';
 import type {
@@ -15,6 +16,7 @@ import type {
   ListingStatus,
   Notification,
   Order,
+  OrderFulfilment,
   OrderStatus,
   Post,
   PostComment,
@@ -180,7 +182,8 @@ type AosellContextValue = {
   followedSellerIds: string[];
   toggleFollow: (sellerId: string, following: boolean) => Promise<void>;
   addAddress: (address: Omit<Address, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Address | null>;
-  placeOrder: (addressId: string) => Promise<Order | null>;
+  /** addressId is the delivery address, or the buyer's contact details for a pickup. */
+  placeOrder: (addressId: string, fulfilment?: OrderFulfilment) => Promise<Order | null>;
   advanceOrderStatus: (orderId: string, nextStatus: OrderStatus) => Promise<void>;
   /** Withdrawal button (§ 356a BGB). */
   withdrawFromOrder: (orderId: string, input: { itemIds: string[]; name: string; email: string; message?: string }) => Promise<Order | null>;
@@ -826,8 +829,11 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     return nextAddress;
   }
 
-  async function placeOrder(addressId: string) {
+  async function placeOrder(addressId: string, fulfilment: OrderFulfilment = 'delivery') {
     if (!cart || !currentUser) {
+      return null;
+    }
+    if (fulfilment === 'pickup' && !sellerOffersPickup(getSellerById(cart.sellerId))) {
       return null;
     }
 
@@ -858,8 +864,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         withdrawalRight: listingHasWithdrawalRight(getListingById(item.listingId)),
       })),
       subtotal: cart.subtotal,
-      deliveryFee: cart.deliveryFee,
-      total: cart.total,
+      ...fulfilmentTotals(cart, fulfilment),
       currency: 'EUR',
       deliveryMode: getListingById(cart.items[0]?.listingId ?? '')?.deliveryMode ?? 'aosell',
       deliveryAddress: address,
@@ -869,6 +874,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       ],
       sellerTraderStatus: orderSeller ? sellerTraderStatus(orderSeller) : 'trader',
       termsVersion: TERMS_LAST_UPDATED,
+      fulfilment,
       createdAt,
       updatedAt: createdAt,
     };

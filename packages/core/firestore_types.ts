@@ -209,6 +209,8 @@ export interface FirestoreOrderDoc {
   sellerTraderStatus?: Order["sellerTraderStatus"];
   termsVersion?: string;
   withdrawal?: FirestoreOrderWithdrawalDoc;
+  fulfilment?: Order["fulfilment"];
+  pickupAddress?: Order["pickupAddress"];
   createdAt: FirestoreDate;
   updatedAt: FirestoreDate;
 }

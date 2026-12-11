@@ -31,6 +31,7 @@ import {
   type PackagingType,
 } from '@aosell/core/culinary';
 import { ComplianceSection } from '@/components/food/compliance-section';
+import { PickupAddressEditor } from '@/components/shop/pickup-address-editor';
 import { ScheduleEditor } from '@/components/food/schedule-editor';
 import { CheckRow, Chip, ChipRow, FormCard, FormGroup, NumberField, RemovableChip, TextField, formStyles } from '@/components/food/form-controls';
 import { AppButton } from '@/components/ui/app-button';
@@ -273,6 +274,7 @@ export default function CookProfileScreen() {
 
       <FormCard title={t('cookProfile.fulfilmentTitle')}>
         <CheckRow label={t('cookProfile.pickup')} checked={cook.fulfilment.pickup} onPress={() => update({ fulfilment: { ...cook.fulfilment, pickup: !cook.fulfilment.pickup } })} />
+        {cook.fulfilment.pickup ? <PickupAddressEditor seller={currentSellerProfile} /> : null}
         <NumberField label={t('cookProfile.deliveryRadiusKm')} value={cook.fulfilment.deliveryRadiusKm} onChange={(deliveryRadiusKm) => update({ fulfilment: { ...cook.fulfilment, deliveryRadiusKm } })} />
         <CheckRow
           label={t('cookProfile.catering')}

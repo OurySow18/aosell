@@ -195,6 +195,8 @@ export type OrderMailInput = {
   deliveryFeeCents: number;
   totalCents: number;
   deliveryAddress: string;
+  /** Set for pickup orders: where to collect. */
+  pickupAddress?: string;
   vatNote: string;
 };
 
@@ -218,6 +220,8 @@ export function orderConfirmationMail(input: OrderMailInput) {
       delivery: 'Lieferkosten',
       total: 'Gesamtbetrag (bezahlt)',
       address: 'Lieferadresse',
+      pickup: 'Abholung beim Verkäufer',
+      pickupDelivery: 'Abholung',
       privateSeller: 'Dieser Verkäufer hat erklärt, kein Unternehmer zu sein. Verbraucherrechte nach EU-Recht, insbesondere das Widerrufsrecht, gelten für diesen Kauf nicht.',
       noRight: 'Für diese Bestellung besteht kein Widerrufsrecht: frisch zubereitete Speisen und schnell verderbliche Waren sind ausgenommen (§ 312g Abs. 2 Nr. 1 und 2 BGB).',
       excluded: 'Ausgenommen vom Widerrufsrecht (frisch zubereitet oder schnell verderblich)',
@@ -233,6 +237,8 @@ export function orderConfirmationMail(input: OrderMailInput) {
       delivery: 'Delivery',
       total: 'Total (paid)',
       address: 'Delivery address',
+      pickup: 'Pickup at the seller',
+      pickupDelivery: 'Pickup',
       privateSeller: 'This seller declared they are not a business. EU consumer rights, including the right of withdrawal, do not apply to this purchase.',
       noRight: 'There is no right of withdrawal for this order: freshly prepared meals and goods liable to deteriorate rapidly are excluded (§ 312g (2) no. 1 and 2 BGB).',
       excluded: 'Excluded from the right of withdrawal (freshly prepared or perishable)',
@@ -248,6 +254,8 @@ export function orderConfirmationMail(input: OrderMailInput) {
       delivery: 'Livraison',
       total: 'Total (payé)',
       address: 'Adresse de livraison',
+      pickup: 'Retrait chez le vendeur',
+      pickupDelivery: 'Retrait',
       privateSeller: 'Ce vendeur a déclaré ne pas être un professionnel. Les droits du consommateur de l’UE, dont le droit de rétractation, ne s’appliquent pas à cet achat.',
       noRight: 'Cette commande n’ouvre pas de droit de rétractation : les plats fraîchement préparés et les biens qui se détériorent rapidement en sont exclus (§ 312g al. 2 n° 1 et 2 BGB).',
       excluded: 'Exclus du droit de rétractation (préparés à la commande ou périssables)',
@@ -267,8 +275,8 @@ export function orderConfirmationMail(input: OrderMailInput) {
     t.intro,
     `${t.seller}:\n${sellerBlock(input.seller)}`,
     `${t.items}:\n${lines}`,
-    `${t.subtotal}: ${money(input.subtotalCents)}\n${t.delivery}: ${money(input.deliveryFeeCents)}\n${t.total}: ${money(input.totalCents)}\n${input.vatNote}`,
-    `${t.address}:\n${input.deliveryAddress}`,
+    `${t.subtotal}: ${money(input.subtotalCents)}\n${input.pickupAddress !== undefined ? t.pickupDelivery : t.delivery}: ${money(input.deliveryFeeCents)}\n${t.total}: ${money(input.totalCents)}\n${input.vatNote}`,
+    input.pickupAddress !== undefined ? `${t.pickup}:\n${input.pickupAddress}` : `${t.address}:\n${input.deliveryAddress}`,
     rights,
     t.terms,
     FOOTER[locale],

@@ -14,6 +14,7 @@ import {
 } from '@aosell/core/culinary';
 import { CheckRow, Chip, ChipRow, FormCard, FormGroup, NumberField, TextField, formStyles } from '@/components/food/form-controls';
 import { SectionOrderEditor } from '@/components/food/section-order-editor';
+import { PickupAddressEditor } from '@/components/shop/pickup-address-editor';
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -92,6 +93,7 @@ export default function RestaurantProfileScreen() {
           </View>
         ) : null}
         <CheckRow label={t('restaurant.takeaway')} checked={profile.service.takeaway} onPress={() => updateService({ takeaway: !profile.service.takeaway })} />
+        {profile.service.takeaway && currentSellerProfile ? <PickupAddressEditor seller={currentSellerProfile} /> : null}
         <CheckRow label={t('restaurant.reservations')} checked={profile.service.reservations} onPress={() => updateService({ reservations: !profile.service.reservations })} />
         {profile.service.reservations ? (
           <TextField
