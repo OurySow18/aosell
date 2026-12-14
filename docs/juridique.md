@@ -88,7 +88,7 @@ Les articles avec un âge minimum (`minimumAge`) ou de l'alcool au-dessus de 1,2
 1. **Coordonnées** : remplir `LEGAL_STREET`, `LEGAL_POSTAL_CODE_CITY`, `LEGAL_PHONE`, `LEGAL_VAT_ID` dans `apps/customer/src/lib/legal/types.ts`. Une adresse où l'on peut recevoir du courrier (pas une boîte postale).
 2. **Paiements (ZAG / BaFin)** : aujourd'hui l'argent des clients arrive sur le compte Stripe de la plateforme puis est reversé aux vendeurs et livreurs. Cela peut être un service de paiement soumis à agrément. Passer à Stripe Connect (le vendeur est payé directement, la commission est prélevée) ou obtenir un avis écrit.
 3. **Contrats de sous-traitance (art. 28 RGPD)** : accepter le Data Processing Addendum de Google Cloud / Firebase et celui de Stripe dans leurs consoles.
-4. **E-mails** : installer l'extension Trigger Email avec un fournisseur SMTP (voir [deploiement.md](deploiement.md#e-mails)), puis ajouter ce fournisseur dans la politique de confidentialité.
+4. **E-mails** : extension Trigger Email (voir [deploiement.md](deploiement.md#e-mails)), envoi par Google Workspace (`smtp.gmail.com`) depuis `noreply@aosell.app`, réponses vers `kontakt@aosell.app`. Fournisseur nommé dans la politique de confidentialité.
 5. **DAC7 (PStTG)** : s'enregistrer auprès du BZSt et déclarer chaque année les vendeurs (identité, numéro fiscal, revenus) au-delà des seuils (30 ventes ou 2 000 € par an). Il faut ajouter la collecte du numéro fiscal des vendeurs.
 6. **Livreurs** : contrat écrit ; vérifier le risque de faux travail indépendant (Scheinselbständigkeit), ou les embaucher.
 7. **Relecture par un avocat** des AGB, de la confidentialité, de la rétractation et de l'Impressum.

@@ -13,7 +13,7 @@ import {
 // English and French say the same. Change all three together, and keep it in
 // line with what the code really does (docs/juridique.md lists the facts:
 // Firestore in the EU, Storage bucket in the US, Stripe, e-mails…).
-export const PRIVACY_LAST_UPDATED = '2026-12-11';
+export const PRIVACY_LAST_UPDATED = '2026-12-14';
 
 function controller(locale: Locale) {
   return [OPERATOR, ...legalAddressLines(locale), `E-Mail: ${EMAIL}`, LEGAL_PHONE ? `Tel.: ${LEGAL_PHONE}` : ''].filter(Boolean).join('\n');
@@ -95,7 +95,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '9. Dienstleister und Übermittlung in Drittländer',
         body: [
           'Wir nutzen Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) als Auftragsverarbeiter (Art. 28 DSGVO): Anmeldung, Datenbank (Speicherort EU), Serverfunktionen (Belgien) und Dateispeicher für Fotos, Videos und Nachweise (Speicherort USA). Die Videoumwandlung läuft ebenfalls in den USA.',
-          'Für den E-Mail-Versand nutzen wir einen E-Mail-Dienstleister als Auftragsverarbeiter.',
+          'Für den E-Mail-Versand (Bestellbestätigungen, Widerruf, Meldungen) nutzen wir Google Workspace (Gmail) der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, als Auftragsverarbeiter. Absender ist noreply@aosell.app; gesendete E-Mails löschen wir nach einem Monat aus unserer Versandwarteschlange.',
           'Übermittlungen in die USA (Google LLC, Stripe, Inc.) stützen sich auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO), unter dem diese Unternehmen zertifiziert sind, und ergänzend auf Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO).',
           'Wir verkaufen keine personenbezogenen Daten.',
         ],
@@ -210,7 +210,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '9. Service providers and transfers outside the EU',
         body: [
           'We use Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland) as a processor (Art. 28 GDPR): sign-in, database (stored in the EU), server functions (Belgium) and file storage for photos, videos and proof documents (stored in the USA). Video conversion also runs in the USA.',
-          'We use an e-mail service provider as a processor to send e-mails.',
+          'To send e-mails (order confirmations, withdrawals, reports), we use Google Workspace (Gmail) by Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland, as a processor. The sender is noreply@aosell.app; sent e-mails are deleted from our sending queue after one month.',
           'Transfers to the USA (Google LLC, Stripe, Inc.) rely on the European Commission’s adequacy decision for the EU-US Data Privacy Framework (Art. 45 GDPR), under which these companies are certified, and additionally on standard contractual clauses (Art. 46 (2) (c) GDPR).',
           'We do not sell personal data.',
         ],
@@ -325,7 +325,7 @@ export const PRIVACY: Record<Locale, LegalDocument> = {
         heading: '9. Prestataires et transferts hors de l’UE',
         body: [
           'Nous utilisons Google Firebase (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlande) comme sous-traitant (art. 28 RGPD) : connexion, base de données (hébergée dans l’UE), fonctions serveur (Belgique) et stockage des photos, vidéos et justificatifs (hébergé aux États-Unis). La conversion des vidéos se fait aussi aux États-Unis.',
-          'Pour l’envoi des e-mails, nous utilisons un prestataire d’e-mails comme sous-traitant.',
+          'Pour l’envoi des e-mails (confirmations de commande, rétractation, signalements), nous utilisons Google Workspace (Gmail) de Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlande, comme sous-traitant. L’expéditeur est noreply@aosell.app ; les e-mails envoyés sont supprimés de notre file d’envoi après un mois.',
           'Les transferts vers les États-Unis (Google LLC, Stripe, Inc.) reposent sur la décision d’adéquation de la Commission européenne relative au EU-US Data Privacy Framework (art. 45 RGPD), sous lequel ces sociétés sont certifiées, et en complément sur des clauses contractuelles types (art. 46, par. 2, c) RGPD).',
           'Nous ne vendons pas de données personnelles.',
         ],
