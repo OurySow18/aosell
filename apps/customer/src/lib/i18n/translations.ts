@@ -212,7 +212,7 @@ export const translations = {
     landing: {
       nav: { howItWorks: 'How it works', dishes: 'Dishes', app: 'The app', faq: 'Questions', signIn: 'Sign in' },
       hero: {
-        badge: 'Open in Bremen · Hamburg coming soon',
+        badge: 'Now open in Bremen',
         title: 'The kitchens of Bremen, delivered to your door.',
         titleHighlight: 'delivered',
         subtitle: 'Independent restaurants and shops, ordered in a minute, tracked live to your door.',
@@ -221,8 +221,8 @@ export const translations = {
         addressCta: 'Order on the web →',
         downloadPrompt: 'Or download the free app',
         cardCourier: 'Courier on the way',
-        cardPromo: '−15% today',
-        cardLikes: '1,284 likes',
+        cardPickup: 'Delivery or pickup',
+        cardPreorder: 'Pre-order for later',
       },
       howItWorks: {
         title: 'Order in three steps',
@@ -264,11 +264,11 @@ export const translations = {
       faq: {
         title: 'Questions',
         q1: 'Which areas do you deliver to?',
-        a1: 'We currently deliver across Bremen, with Hamburg coming soon. Enter your address to check.',
+        a1: 'We are starting in Bremen. Enter your address to see the sellers who deliver to you, or pick up your order yourself.',
         q2: 'How much does delivery cost?',
-        a2: 'Delivery fees start at €1.99 and depend on the restaurant and distance.',
+        a2: 'Each seller sets their own delivery fee; you see it before you pay. Picking up from the seller is free.',
         q3: 'How do I pay?',
-        a3: 'Card, PayPal or cash on delivery, whichever you prefer — on the app or the website.',
+        a3: 'By card, Apple Pay, Google Pay or PayPal, in the app and on the website. Payments are secured by Stripe.',
         q4: 'Do I need to install the app?',
         a4: 'No — you can order and track your delivery entirely from the website.',
       },
@@ -288,7 +288,7 @@ export const translations = {
       storesComingSoon: 'Coming soon',
     },
     homeEditorial: {
-      eyebrow: 'Bremen · Hamburg coming soon',
+      eyebrow: 'Now open in Bremen',
       title: 'The kitchens of Bremen, delivered to your door',
       viewRestaurants: 'View restaurants',
       byCuisine: 'By cuisine',
@@ -1711,7 +1711,7 @@ export const translations = {
     landing: {
       nav: { howItWorks: 'Comment ça marche', dishes: 'Plats', app: 'L’application', faq: 'Questions', signIn: 'Se connecter' },
       hero: {
-        badge: 'Ouvert à Bremen · bientôt Hambourg',
+        badge: 'Ouvert à Bremen',
         title: 'Les cuisines de Bremen, livrées chez vous.',
         titleHighlight: 'livrées',
         subtitle: 'Des restaurants et commerces indépendants, commandés en une minute, suivis en direct jusqu’à votre porte.',
@@ -1720,8 +1720,8 @@ export const translations = {
         addressCta: 'Commander sur le web →',
         downloadPrompt: 'Ou téléchargez l’application gratuite',
         cardCourier: 'Livreur en route',
-        cardPromo: '−15 % aujourd’hui',
-        cardLikes: '1 284 j’aime',
+        cardPickup: 'Livraison ou retrait',
+        cardPreorder: 'Précommande pour plus tard',
       },
       howItWorks: {
         title: 'Commandez en trois étapes',
@@ -1763,11 +1763,11 @@ export const translations = {
       faq: {
         title: 'Questions',
         q1: 'Dans quels quartiers livrez-vous ?',
-        a1: 'On livre actuellement toute la ville de Bremen, Hambourg arrive bientôt. Entrez votre adresse pour vérifier.',
+        a1: 'Nous démarrons à Bremen. Entrez votre adresse pour voir les vendeurs qui livrent chez vous, ou retirez votre commande vous-même.',
         q2: 'Combien coûte la livraison ?',
-        a2: 'Les frais de livraison démarrent à 1,99 € et dépendent du restaurant et de la distance.',
+        a2: 'Chaque vendeur fixe ses frais de livraison ; vous les voyez avant de payer. Le retrait chez le vendeur est gratuit.',
         q3: 'Comment je paie ?',
-        a3: 'Carte, PayPal ou espèces à la livraison, comme vous préférez — sur l’app ou le site.',
+        a3: 'Par carte, Apple Pay, Google Pay ou PayPal, dans l’app comme sur le site. Le paiement est sécurisé par Stripe.',
         q4: 'Faut-il installer l’app ?',
         a4: 'Non — vous pouvez commander et suivre votre livraison entièrement depuis le site.',
       },
@@ -1787,7 +1787,7 @@ export const translations = {
       storesComingSoon: 'Bientôt disponible',
     },
     homeEditorial: {
-      eyebrow: 'Bremen · bientôt Hambourg',
+      eyebrow: 'Ouvert à Bremen',
       title: 'Les cuisines de Bremen, livrées chez vous',
       viewRestaurants: 'Voir les restaurants',
       byCuisine: 'Par cuisine',
@@ -3210,7 +3210,7 @@ export const translations = {
     landing: {
       nav: { howItWorks: 'So funktioniert’s', dishes: 'Gerichte', app: 'Die App', faq: 'Fragen', signIn: 'Anmelden' },
       hero: {
-        badge: 'Verfügbar in Bremen · bald auch Hamburg',
+        badge: 'Jetzt in Bremen',
         title: 'Die Küchen Bremens, direkt zu dir geliefert.',
         titleHighlight: 'geliefert',
         subtitle: 'Unabhängige Restaurants und Läden, in einer Minute bestellt, live bis vor deine Tür verfolgt.',
@@ -3219,8 +3219,8 @@ export const translations = {
         addressCta: 'Online bestellen →',
         downloadPrompt: 'Oder lade die kostenlose App herunter',
         cardCourier: 'Kurier unterwegs',
-        cardPromo: 'Heute −15 %',
-        cardLikes: '1.284 Gefällt mir',
+        cardPickup: 'Lieferung oder Abholung',
+        cardPreorder: 'Für später vorbestellen',
       },
       howItWorks: {
         title: 'In drei Schritten bestellen',
@@ -3262,11 +3262,11 @@ export const translations = {
       faq: {
         title: 'Fragen',
         q1: 'In welche Gebiete liefert ihr?',
-        a1: 'Wir liefern derzeit in ganz Bremen, Hamburg kommt bald dazu. Gib deine Adresse ein, um es zu prüfen.',
+        a1: 'Wir starten in Bremen. Gib deine Adresse ein, um zu sehen, wer zu dir liefert, oder hol deine Bestellung selbst ab.',
         q2: 'Was kostet die Lieferung?',
-        a2: 'Die Liefergebühr beginnt bei 1,99 € und hängt vom Restaurant und der Entfernung ab.',
+        a2: 'Jeder Verkäufer legt seine Liefergebühr selbst fest; du siehst sie vor dem Bezahlen. Abholen beim Verkäufer ist kostenlos.',
         q3: 'Wie bezahle ich?',
-        a3: 'Karte, PayPal oder bar bei Lieferung, wie du möchtest — in der App oder auf der Website.',
+        a3: 'Mit Karte, Apple Pay, Google Pay oder PayPal, in der App und auf der Website. Die Zahlung ist über Stripe abgesichert.',
         q4: 'Muss ich die App installieren?',
         a4: 'Nein — du kannst vollständig über die Website bestellen und die Lieferung verfolgen.',
       },
@@ -3286,7 +3286,7 @@ export const translations = {
       storesComingSoon: 'Bald verfügbar',
     },
     homeEditorial: {
-      eyebrow: 'Bremen · bald auch Hamburg',
+      eyebrow: 'Jetzt in Bremen',
       title: 'Die Küchen Bremens, direkt zu dir geliefert',
       viewRestaurants: 'Restaurants ansehen',
       byCuisine: 'Nach Küche',

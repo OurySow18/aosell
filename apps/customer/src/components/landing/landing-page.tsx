@@ -107,6 +107,8 @@ export function LandingPage() {
         address={address}
         onChangeAddress={setAddress}
         onSubmitAddress={goToSearch}
+        heroDish={featuredDishes[0]}
+        heroDishSeller={featuredDishes[0] ? getSellerById(featuredDishes[0].sellerId)?.brandName : undefined}
       />
 
       <MarqueeBanner theme={theme} dishTitles={dishListings.map((listing) => listing.title)} />
@@ -151,6 +153,8 @@ function HeroSection({
   address,
   onChangeAddress,
   onSubmitAddress,
+  heroDish,
+  heroDishSeller,
 }: {
   theme: AppTheme;
   t: (key: string) => string;
@@ -159,6 +163,8 @@ function HeroSection({
   address: string;
   onChangeAddress: (value: string) => void;
   onSubmitAddress: () => void;
+  heroDish?: Listing;
+  heroDishSeller?: string;
 }) {
   return (
     <View style={[styles.hero, { backgroundColor: theme.colors.accent, paddingHorizontal: contentInset }]}>
@@ -220,7 +226,7 @@ function HeroSection({
           <StoreBadges theme={theme} tone="ink" />
         </View>
 
-        {isDesktop ? <HeroMockup theme={theme} t={t} /> : null}
+        {isDesktop ? <HeroMockup theme={theme} t={t} dish={heroDish} sellerName={heroDishSeller} /> : null}
       </View>
     </View>
   );
@@ -239,16 +245,48 @@ function HeroNavLink({ label, target }: { label: string; target: string }) {
   );
 }
 
-function HeroMockup({ theme, t }: { theme: AppTheme; t: (key: string) => string }) {
+// The phone shows a real dish from the platform (or the logo when there is
+// none yet). The floating cards name real features: never invented figures
+// or promotions (misleading advertising, § 5 UWG).
+function HeroMockup({ theme, t, dish, sellerName }: { theme: AppTheme; t: (key: string) => string; dish?: Listing; sellerName?: string }) {
   const courierFloat = useFloatAnimation(0);
-  const promoFloat = useFloatAnimation(1200);
-  const likesFloat = useFloatAnimation(2400);
+  const pickupFloat = useFloatAnimation(1200);
+  const preorderFloat = useFloatAnimation(2400);
+  const image = dish ? getPrimaryListingImage(dish) : undefined;
 
   return (
     <View style={styles.heroMockup}>
       <View style={[styles.heroMockupCircle, { backgroundColor: '#FFC633' }]} />
       <View style={[styles.heroPhone, { backgroundColor: theme.colors.text, borderRadius: 40 }, theme.shadows.lg]}>
-        <View style={[styles.heroPhoneScreen, { backgroundColor: theme.colors.background, borderRadius: 30 }]} />
+        <View style={[styles.heroPhoneScreen, { backgroundColor: theme.colors.background, borderRadius: 30 }]}>
+          {dish && image?.url ? (
+            <>
+              <Image contentFit="cover" source={{ uri: image.url }} style={styles.heroPhoneImage} transition={200} />
+              <View style={styles.heroPhoneBody}>
+                <Text style={[styles.heroPhoneTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]} numberOfLines={2}>
+                  {dish.title}
+                </Text>
+                {sellerName ? (
+                  <Text style={[styles.heroPhoneMeta, { color: theme.colors.textMuted }]} numberOfLines={1}>
+                    {sellerName}
+                  </Text>
+                ) : null}
+                <Text style={[styles.heroPhonePrice, { color: theme.colors.secondaryText, fontFamily: theme.typography.label.fontFamily }]}>
+                  {listingPriceText(dish, t)}
+                </Text>
+                <View style={[styles.heroPhoneCta, { backgroundColor: theme.colors.text }]}>
+                  <Text style={[styles.heroPhoneCtaText, { color: theme.colors.background, fontFamily: theme.typography.label.fontFamily }]}>
+                    {t('landing.dishes.orderCta')}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : (
+            <View style={styles.heroPhoneEmpty}>
+              <AosellLogo />
+            </View>
+          )}
+        </View>
       </View>
 
       <Animated.View style={[styles.heroFloatCard, { top: 24, left: -16, transform: [{ translateY: courierFloat }] }, theme.shadows.md]}>
@@ -258,16 +296,17 @@ function HeroMockup({ theme, t }: { theme: AppTheme; t: (key: string) => string 
         </Text>
       </Animated.View>
 
-      <Animated.View style={[styles.heroFloatCard, { top: '42%', right: -20, transform: [{ translateY: promoFloat }] }, theme.shadows.md]}>
-        <View style={[styles.heroFloatBadge, { backgroundColor: theme.colors.secondary }]}>
-          <Text style={[styles.heroFloatBadgeText, { color: theme.colors.text }]}>{t('landing.hero.cardPromo')}</Text>
-        </View>
+      <Animated.View style={[styles.heroFloatCard, { top: '42%', right: -20, transform: [{ translateY: pickupFloat }] }, theme.shadows.md]}>
+        <SymbolView tintColor={theme.colors.text} size={16} name={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }} />
+        <Text style={[styles.heroFloatCardText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+          {t('landing.hero.cardPickup')}
+        </Text>
       </Animated.View>
 
-      <Animated.View style={[styles.heroFloatCard, { bottom: 32, left: -8, transform: [{ translateY: likesFloat }] }, theme.shadows.md]}>
-        <SymbolView tintColor={theme.colors.secondaryStrong} size={16} name={{ ios: 'heart.fill', android: 'favorite', web: 'favorite' }} />
+      <Animated.View style={[styles.heroFloatCard, { bottom: 32, left: -8, transform: [{ translateY: preorderFloat }] }, theme.shadows.md]}>
+        <SymbolView tintColor={theme.colors.secondaryStrong} size={16} name={{ ios: 'clock.fill', android: 'schedule', web: 'schedule' }} />
         <Text style={[styles.heroFloatCardText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-          {t('landing.hero.cardLikes')}
+          {t('landing.hero.cardPreorder')}
         </Text>
       </Animated.View>
     </View>
@@ -805,11 +844,17 @@ const styles = StyleSheet.create({
   heroMockup: { flex: 1, minHeight: 420, alignItems: 'center', justifyContent: 'center' },
   heroMockupCircle: { position: 'absolute', width: 340, height: 340, borderRadius: 170, opacity: 0.6 },
   heroPhone: { width: 220, height: 400, padding: 10, transform: [{ rotate: '-4deg' }] },
-  heroPhoneScreen: { flex: 1 },
+  heroPhoneScreen: { flex: 1, overflow: 'hidden' },
+  heroPhoneImage: { width: '100%', height: '52%' },
+  heroPhoneBody: { flex: 1, padding: 14, gap: 4 },
+  heroPhoneTitle: { fontSize: 16, lineHeight: 20 },
+  heroPhoneMeta: { fontSize: 12, lineHeight: 16 },
+  heroPhonePrice: { fontSize: 15, lineHeight: 20, marginTop: 2 },
+  heroPhoneCta: { marginTop: 'auto', borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
+  heroPhoneCtaText: { fontSize: 13, lineHeight: 18 },
+  heroPhoneEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   heroFloatCard: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
   heroFloatCardText: { fontSize: 13, lineHeight: 18 },
-  heroFloatBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  heroFloatBadgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
 
   marquee: { paddingVertical: 20, overflow: 'hidden' },
   marqueeTrack: { flexDirection: 'row' },
