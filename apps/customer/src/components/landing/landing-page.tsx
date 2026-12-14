@@ -64,7 +64,7 @@ export function LandingPage() {
   const [address, setAddress] = useState('');
 
   const dishListings = listings.filter((listing) => listing.type === 'meal' && getPrimaryListingImage(listing)?.url);
-  const featuredDishes = dishListings.slice(0, 4);
+  const featuredDishes = dishListings.slice(0, 8);
 
   function goToSearch() {
     trackEvent('cta_web_hero');
@@ -113,7 +113,7 @@ export function LandingPage() {
 
       <MarqueeBanner theme={theme} dishTitles={dishListings.map((listing) => listing.title)} />
 
-      <HowItWorksSection theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} />
+      <WaysSection theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} />
 
       {featuredDishes.length ? (
         <DishesSection
@@ -125,6 +125,12 @@ export function LandingPage() {
           getSellerName={(sellerId) => getSellerById(sellerId)?.brandName}
         />
       ) : null}
+
+      <SellersSection theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} />
+
+      <MapTeaser theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} />
+
+      <TrustSection theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} />
 
       <ChooseSection theme={theme} t={t} contentInset={contentInset} sectionGap={sectionGap} isDesktop={isDesktop} />
 
@@ -382,10 +388,10 @@ function MarqueeItems({ items, theme }: { items: string[]; theme: AppTheme }) {
 }
 
 // ---------------------------------------------------------------------------
-// How it works
+// Three ways to get an order: delivery, pickup, pre-order
 // ---------------------------------------------------------------------------
 
-function HowItWorksSection({
+function WaysSection({
   theme,
   t,
   contentInset,
@@ -396,27 +402,28 @@ function HowItWorksSection({
   contentInset: number;
   sectionGap: number;
 }) {
-  const steps = [
-    { number: 1, color: theme.colors.accent, title: t('landing.howItWorks.step1Title'), body: t('landing.howItWorks.step1Body') },
-    { number: 2, color: theme.colors.text, title: t('landing.howItWorks.step2Title'), body: t('landing.howItWorks.step2Body') },
-    { number: 3, color: theme.colors.secondary, title: t('landing.howItWorks.step3Title'), body: t('landing.howItWorks.step3Body') },
-  ];
+  const ways = [
+    { key: 'delivery', color: theme.colors.accent, icon: { ios: 'bicycle', android: 'directions_bike', web: 'directions_bike' } },
+    { key: 'pickup', color: theme.colors.text, icon: { ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' } },
+    { key: 'preorder', color: theme.colors.secondary, icon: { ios: 'clock.fill', android: 'schedule', web: 'schedule' } },
+  ] as const;
 
   return (
     <View nativeID="comment" style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
       <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
-        {t('landing.howItWorks.title')}
+        {t('landing.ways.title')}
       </Text>
+      <Text style={[styles.sectionLead, { color: theme.colors.textMuted }]}>{t('landing.ways.lead')}</Text>
       <View style={styles.stepsRow}>
-        {steps.map((step) => (
-          <View key={step.number} style={[styles.stepCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
-            <View style={[styles.stepNumber, { backgroundColor: step.color }]}>
-              <Text style={[styles.stepNumberText, { color: theme.colors.background, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
-                {step.number}
-              </Text>
+        {ways.map((way) => (
+          <View key={way.key} style={[styles.stepCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
+            <View style={[styles.stepNumber, { backgroundColor: way.color }]}>
+              <SymbolView tintColor={theme.colors.background} size={24} name={way.icon} />
             </View>
-            <Text style={[styles.stepTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>{step.title}</Text>
-            <Text style={[styles.stepBody, { color: theme.colors.textMuted }]}>{step.body}</Text>
+            <Text style={[styles.stepTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t(`landing.ways.${way.key}Title`)}
+            </Text>
+            <Text style={[styles.stepBody, { color: theme.colors.textMuted }]}>{t(`landing.ways.${way.key}Body`)}</Text>
           </View>
         ))}
       </View>
@@ -488,6 +495,145 @@ function DishesSection({
             </Pressable>
           );
         })}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Who cooks on AoSell
+// ---------------------------------------------------------------------------
+
+function SellersSection({
+  theme,
+  t,
+  contentInset,
+  sectionGap,
+}: {
+  theme: AppTheme;
+  t: (key: string) => string;
+  contentInset: number;
+  sectionGap: number;
+}) {
+  const kinds = [
+    { key: 'cooks', icon: { ios: 'house.fill', android: 'home', web: 'home' } },
+    { key: 'restaurants', icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' } },
+    { key: 'shops', icon: { ios: 'basket.fill', android: 'local_grocery_store', web: 'local_grocery_store' } },
+  ] as const;
+
+  return (
+    <View nativeID="vendeurs" style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
+      <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+        {t('landing.sellers.title')}
+      </Text>
+      <Text style={[styles.sectionLead, { color: theme.colors.textMuted }]}>{t('landing.sellers.lead')}</Text>
+      <View style={styles.stepsRow}>
+        {kinds.map((kind) => (
+          <Pressable
+            key={kind.key}
+            onPress={() => router.push('/search')}
+            style={[styles.sellerCard, { backgroundColor: theme.colors.accentTint, borderRadius: theme.radii.xl }]}>
+            <View style={[styles.sellerIcon, { backgroundColor: theme.colors.background }]}>
+              <SymbolView tintColor={theme.colors.text} size={26} name={kind.icon} />
+            </View>
+            <Text style={[styles.stepTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t(`landing.sellers.${kind.key}Title`)}
+            </Text>
+            <Text style={[styles.stepBody, { color: theme.colors.text }]}>{t(`landing.sellers.${kind.key}Body`)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Map teaser
+// ---------------------------------------------------------------------------
+
+function MapTeaser({
+  theme,
+  t,
+  contentInset,
+  sectionGap,
+}: {
+  theme: AppTheme;
+  t: (key: string) => string;
+  contentInset: number;
+  sectionGap: number;
+}) {
+  return (
+    <View style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
+      <View style={[styles.mapCard, { backgroundColor: theme.colors.text, borderRadius: theme.radii.xl }]}>
+        <View style={styles.mapCopy}>
+          <Text style={[styles.mapTitle, { color: theme.colors.background, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+            {t('landing.map.title')}
+          </Text>
+          <Text style={[styles.mapBody, { color: theme.colors.background }]}>{t('landing.map.body')}</Text>
+          <Pressable
+            onPress={() => router.push({ pathname: '/map', params: { city: DEFAULT_CITY } })}
+            style={[styles.mapCta, { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md }]}>
+            <Text style={[styles.chooseCtaText, { color: theme.colors.onAccent, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t('landing.map.cta')}
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.mapArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {[
+            { top: '18%', left: '22%' },
+            { top: '44%', left: '58%' },
+            { top: '66%', left: '30%' },
+            { top: '28%', left: '74%' },
+          ].map((pin, index) => (
+            <View key={index} style={[styles.mapPin, { top: pin.top as `${number}%`, left: pin.left as `${number}%`, backgroundColor: index % 2 ? theme.colors.secondary : theme.colors.accent }]}>
+              <SymbolView tintColor={theme.colors.text} size={16} name={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }} />
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Trust: payments and sellers
+// ---------------------------------------------------------------------------
+
+function TrustSection({
+  theme,
+  t,
+  contentInset,
+  sectionGap,
+}: {
+  theme: AppTheme;
+  t: (key: string) => string;
+  contentInset: number;
+  sectionGap: number;
+}) {
+  const methods = ['Visa · Mastercard', 'Apple Pay', 'Google Pay', 'PayPal'];
+  const points = ['payments', 'sellers', 'support'] as const;
+
+  return (
+    <View style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
+      <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+        {t('landing.trust.title')}
+      </Text>
+      <View style={styles.trustMethods}>
+        {methods.map((method) => (
+          <View key={method} style={[styles.trustChip, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
+            <Text style={[styles.trustChipText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{method}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.stepsRow}>
+        {points.map((point) => (
+          <View key={point} style={styles.trustPoint}>
+            <Text style={[styles.stepTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+              {t(`landing.trust.${point}Title`)}
+            </Text>
+            <Text style={[styles.stepBody, { color: theme.colors.textMuted }]}>{t(`landing.trust.${point}Body`)}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -619,10 +765,13 @@ function PartnersBanner({
   return (
     <View style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
       <View style={[styles.partnersBanner, { backgroundColor: theme.colors.accentTint, borderRadius: theme.radii.xl }]}>
-        <Text style={[styles.partnersTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-          {t('landing.partners.title')}
-        </Text>
-        <Pressable onPress={() => router.push('/partner' as never)} style={[styles.partnersCta, { borderColor: theme.colors.text }]}>
+        <View style={styles.partnersCopy}>
+          <Text style={[styles.partnersTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+            {t('landing.partners.title')}
+          </Text>
+          <Text style={[styles.stepBody, { color: theme.colors.text }]}>{t('landing.partners.body')}</Text>
+        </View>
+        <Pressable onPress={() => router.push('/seller-onboarding')} style={[styles.partnersCta, { borderColor: theme.colors.text }]}>
           <Text style={[styles.partnersCtaText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
             {t('landing.partners.cta')}
           </Text>
@@ -653,6 +802,10 @@ function FaqSection({
     { q: t('landing.faq.q2'), a: t('landing.faq.a2') },
     { q: t('landing.faq.q3'), a: t('landing.faq.a3') },
     { q: t('landing.faq.q4'), a: t('landing.faq.a4') },
+    { q: t('landing.faq.q5'), a: t('landing.faq.a5') },
+    { q: t('landing.faq.q6'), a: t('landing.faq.a6') },
+    { q: t('landing.faq.q7'), a: t('landing.faq.a7') },
+    { q: t('landing.faq.q8'), a: t('landing.faq.a8') },
   ];
 
   return (
@@ -865,6 +1018,7 @@ const styles = StyleSheet.create({
 
   section: { maxWidth: 1240, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: 32, lineHeight: 38, textAlign: 'center' },
+  sectionLead: { fontSize: 16, lineHeight: 24, textAlign: 'center', maxWidth: 640, alignSelf: 'center', marginTop: 12 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
   linkText: { fontSize: 14, lineHeight: 19, textDecorationLine: 'underline' },
 
@@ -899,7 +1053,24 @@ const styles = StyleSheet.create({
   qrLabel: { fontSize: 11, lineHeight: 15 },
 
   partnersBanner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: 28 },
-  partnersTitle: { fontSize: 20, lineHeight: 26, flex: 1, minWidth: 220 },
+  partnersCopy: { flex: 1, minWidth: 240, gap: 6 },
+  partnersTitle: { fontSize: 20, lineHeight: 26 },
+
+  sellerCard: { flexGrow: 1, minWidth: 240, maxWidth: 360, padding: 24, gap: 12 },
+  sellerIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+
+  mapCard: { flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' },
+  mapCopy: { flex: 1, minWidth: 280, padding: 36, gap: 14, justifyContent: 'center' },
+  mapTitle: { fontSize: 28, lineHeight: 34 },
+  mapBody: { fontSize: 15, lineHeight: 23, opacity: 0.85, maxWidth: 460 },
+  mapCta: { alignSelf: 'flex-start', height: 52, paddingHorizontal: 24, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  mapArt: { flex: 1, minWidth: 280, minHeight: 240, backgroundColor: '#22314F' },
+  mapPin: { position: 'absolute', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF' },
+
+  trustMethods: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 24 },
+  trustChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  trustChipText: { fontSize: 14, lineHeight: 19 },
+  trustPoint: { flexGrow: 1, minWidth: 240, maxWidth: 360, gap: 8 },
   partnersCta: { height: 48, paddingHorizontal: 20, borderWidth: 1.5, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   partnersCtaText: { fontSize: 14, lineHeight: 19 },
 
