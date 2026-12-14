@@ -8,7 +8,7 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 
-const SUPPORT_EMAIL = 'amadourys15@gmail.com';
+const SUPPORT_EMAIL = 'kontakt@aosell.app';
 
 export default function SupportScreen() {
   const theme = useAppTheme();

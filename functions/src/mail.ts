@@ -18,9 +18,9 @@ export type MailLocale = 'de' | 'en' | 'fr';
 
 export const PLATFORM_NAME = 'AoSell';
 export const PLATFORM_OPERATOR = 'Amadou Oury Sow';
-export const PLATFORM_EMAIL = 'amadourys15@gmail.com';
-/** Public web address used in e-mail links. Change it when a custom domain is set up. */
-export const PUBLIC_SITE_URL = 'https://aosell-3f431.web.app';
+export const PLATFORM_EMAIL = 'kontakt@aosell.app';
+/** Public web address used in e-mail links (mirrors SITE_URL in apps/customer/src/constants/site.ts). */
+export const PUBLIC_SITE_URL = 'https://aosell.app';
 
 export function mailLocale(value: unknown): MailLocale {
   const code = String(value ?? '').slice(0, 2).toLowerCase();

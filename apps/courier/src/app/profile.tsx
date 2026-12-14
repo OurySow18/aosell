@@ -17,7 +17,7 @@ import { useCourierAuth } from '@/providers/courier-auth';
 
 // Same inbox the customer app's support screen uses — this is a
 // one-person team during testing, not a real support desk yet.
-const SUPPORT_EMAIL = 'amadourys15@gmail.com';
+const SUPPORT_EMAIL = 'kontakt@aosell.app';
 
 type Tone = 'neutral' | 'success' | 'warning' | 'error';
 

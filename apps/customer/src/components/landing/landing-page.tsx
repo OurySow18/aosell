@@ -20,6 +20,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { AosellLogo } from '@/components/brand/aosell-logo';
 import { APP_STORE_URL, GOOGLE_PLAY_URL, areStoresLive } from '@/constants/app-links';
 import { DEFAULT_CITY } from '@/constants/location';
+import { SITE_URL } from '@/constants/site';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { trackEvent } from '@/lib/analytics/track-event';
@@ -79,7 +80,7 @@ export function LandingPage() {
     }
   }
 
-  const siteUrl = 'https://aosell-3f431.web.app';
+  const siteUrl = SITE_URL;
   const ogTitle = t('landing.hero.title');
   const ogDescription = t('landing.hero.subtitle');
 

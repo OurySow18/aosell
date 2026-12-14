@@ -1,6 +1,5 @@
-// Public address of the web app. Replace with the custom domain once it is
-// connected to Firebase Hosting (also PUBLIC_SITE_URL in functions/src/mail.ts).
-export const SITE_URL = 'https://aosell-3f431.web.app';
+// Public address of the web app (also PUBLIC_SITE_URL in functions/src/mail.ts).
+export const SITE_URL = 'https://aosell.app';
 
 // Map tiles. OpenStreetMap's own servers are for light use only
 // (https://operations.osmfoundation.org/policies/tiles/): before real traffic,

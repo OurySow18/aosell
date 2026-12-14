@@ -322,7 +322,7 @@ export default function AuthScreen() {
                   keyboardType="email-address"
                   label={t('auth.emailLabel')}
                   onChangeText={setEmail}
-                  placeholder="you@aosell.com"
+                  placeholder="name@example.com"
                   textContentType="emailAddress"
                   value={email}
                 />

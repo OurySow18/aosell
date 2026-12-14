@@ -1,5 +1,5 @@
 import { isInGermany, isValidGeoPoint, publicSellerLocation, sellersOnMap } from '@aosell/core/seller-location';
-import type { BusinessInfo } from '@aosell/core/types';
+import { emptyBusinessInfo } from '@aosell/core/business';
 
 const bremen = { lat: 53.075812, lng: 8.807234 };
 
@@ -30,7 +30,7 @@ describe('publicSellerLocation', () => {
   });
 
   it('treats a cook with business details as a business', () => {
-    const business = { name: 'Küche' } as BusinessInfo;
+    const business = emptyBusinessInfo();
     expect(publicSellerLocation(bremen, { type: 'individual', business })).toEqual({ lat: 53.07581, lng: 8.80723 });
   });
 });
