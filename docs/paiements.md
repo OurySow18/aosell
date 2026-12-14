@@ -30,6 +30,11 @@ Retour après redirection :
 
 Dans tous les cas, c'est le webhook Stripe qui passe la commande en `paid`, jamais l'app.
 
+État de la configuration (décembre 2026, mode test du compte Stripe « AOSell », pas le sandbox) :
+- Webhook `aosell-orders` vers `https://europe-west1-aosell-3f431.cloudfunctions.net/stripeWebhook` (`payment_intent.succeeded`, `payment_intent.payment_failed`).
+- Certificat Apple Pay du Merchant ID `merchant.com.amasow.aosell` actif jusqu'au **12 janvier 2029** : en créer un nouveau avant (CSR téléchargé dans Stripe, puis Apple Developer). Le mode production a son propre certificat, à créer avant le lancement.
+- Domaine des moyens de paiement : `aosell.app`.
+
 ## Remboursement automatique
 
 Décidé le 9 décembre 2026 : quand un vendeur refuse ou annule une commande déjà payée, le client est remboursé sans intervention.
