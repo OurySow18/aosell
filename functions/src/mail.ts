@@ -1,7 +1,7 @@
-// Outgoing e-mails. They are queued in the `mail` collection, which the
-// Firebase "Trigger Email from Firestore" extension sends through an SMTP
-// provider (see docs/juridique.md). Without the extension the documents just
-// wait there; nothing else breaks.
+// Outgoing e-mails. They are queued in the `mail` collection and sent by
+// sendQueuedMail (send-mail.ts) through Google Workspace. Each document
+// carries `expireAt`: a Firestore TTL policy (firestore.indexes.json) deletes
+// it about a month later.
 //
 // Why e-mail and not only in-app notifications: German law asks for a
 // "durable medium" (dauerhafter Datenträger) for the order confirmation
@@ -27,6 +27,9 @@ export function mailLocale(value: unknown): MailLocale {
   return code === 'en' || code === 'fr' ? code : 'de';
 }
 
+/** Sent e-mails are kept this long in `mail`, then deleted by the TTL policy. */
+export const MAIL_RETENTION_DAYS = 31;
+
 export async function queueMail(to: string, subject: string, text: string) {
   if (!to || !to.includes('@')) return;
   await getFirestore()
@@ -35,6 +38,7 @@ export async function queueMail(to: string, subject: string, text: string) {
       to,
       message: { subject, text, html: textToHtml(text) },
       createdAt: new Date(),
+      expireAt: new Date(Date.now() + MAIL_RETENTION_DAYS * 24 * 60 * 60 * 1000),
     });
 }
 

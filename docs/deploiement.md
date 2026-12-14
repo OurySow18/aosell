@@ -69,13 +69,20 @@ Au premier déploiement après ce changement, la CLI propose de supprimer les an
 
 ### E-mails
 
-Les fonctions n'envoient pas d'e-mail directement : elles écrivent un document dans la collection `mail` (fichier `functions/src/mail.ts`). L'extension Firebase **Trigger Email from Firestore** (`firebase/firestore-send-email`) les envoie. À installer une fois :
+Les fonctions n'envoient pas d'e-mail directement : elles écrivent un document dans la collection `mail` (`functions/src/mail.ts`). La fonction `sendQueuedMail` (`functions/src/send-mail.ts`) l'envoie par Google Workspace (`smtp.gmail.com`), expéditeur `noreply@aosell.app`, réponses vers `kontakt@aosell.app`, puis écrit le résultat dans `delivery.state` (`SUCCESS` ou `ERROR`). Pas d'extension Firebase : elles sont arrêtées le 31 mars 2027.
+
+À faire une fois :
+
+1. Dans Google Workspace, `noreply@aosell.app` est un alias du compte d'envoi, ajouté aussi dans Gmail sous « Envoyer des e-mails en tant que ».
+2. Créer un mot de passe d'application pour ce compte (validation en deux étapes obligatoire).
+3. Enregistrer les deux secrets, depuis un terminal :
 
 ```bash
-npx firebase-tools ext:install firebase/firestore-send-email --project aosell-3f431
+npx firebase-tools functions:secrets:set SMTP_USER --project aosell-3f431      # le compte Workspace
+npx firebase-tools functions:secrets:set SMTP_PASSWORD --project aosell-3f431  # le mot de passe d'application
 ```
 
-Paramètres : collection `mail`, région `europe-west1`, URI SMTP du fournisseur choisi (de préférence hébergé dans l'UE), adresse d'expédition. Les règles interdisent toute lecture ou écriture de `mail` depuis les apps. Sans l'extension, les documents s'accumulent et aucun e-mail ne part.
+Les documents de `mail` portent un champ `expireAt` : la politique TTL de Firestore (`firestore.indexes.json`) les supprime environ un mois après l'envoi. Les règles interdisent toute lecture ou écriture de `mail` depuis les apps.
 
 ## Scripts d'administration
 

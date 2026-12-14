@@ -12,6 +12,8 @@ import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
+
+export { sendQueuedMail } from './send-mail';
 import {
   contentRemovedText,
   mailLocale,
