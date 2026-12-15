@@ -1408,6 +1408,12 @@ export const translations = {
       segmentFollowing: 'Following',
       segmentCity: 'In {city}',
       signInForFollowing: 'Sign in to see sellers you follow',
+      guestBanner: {
+        title: 'Welcome to AoSell',
+        body: 'African and diaspora food from home cooks, restaurants and groceries near you. Sign in to order and follow sellers.',
+        signIn: 'Sign in',
+        discover: 'Discover AoSell',
+      },
       suggestedSellers: 'Sellers to follow',
     },
     reels: {
@@ -2940,6 +2946,12 @@ export const translations = {
       segmentFollowing: 'Abonnements',
       segmentCity: 'À {city}',
       signInForFollowing: 'Connectez-vous pour voir les vendeurs que vous suivez',
+      guestBanner: {
+        title: 'Bienvenue sur AoSell',
+        body: 'La cuisine africaine et de la diaspora, par des cuisiniers à domicile, restaurants et épiceries près de chez vous. Connectez-vous pour commander et suivre des vendeurs.',
+        signIn: 'Se connecter',
+        discover: 'Découvrir AoSell',
+      },
       suggestedSellers: 'Vendeurs à suivre',
     },
     reels: {
@@ -4472,6 +4484,12 @@ export const translations = {
       segmentFollowing: 'Abos',
       segmentCity: 'In {city}',
       signInForFollowing: 'Melde dich an, um Verkäufern zu folgen',
+      guestBanner: {
+        title: 'Willkommen bei AoSell',
+        body: 'Afrikanische Küche und Küche der Diaspora von Hobbyköchen, Restaurants und Läden in deiner Nähe. Melde dich an, um zu bestellen und Verkäufern zu folgen.',
+        signIn: 'Anmelden',
+        discover: 'AoSell entdecken',
+      },
       suggestedSellers: 'Verkäufer zum Folgen',
     },
     reels: {

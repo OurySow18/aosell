@@ -5,6 +5,7 @@ import type { ViewToken } from 'react-native';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GuestWelcomeBanner } from '@/components/feed/guest-welcome-banner';
 import { PostCard } from '@/components/feed/post-card';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -82,6 +83,7 @@ export default function HomeScreen() {
             contentContainerStyle={styles.desktopList}
             data={visiblePosts}
             keyExtractor={(item) => item.id}
+            ListHeaderComponent={currentUser ? null : <GuestWelcomeBanner />}
             ListEmptyComponent={
               <View style={styles.empty}>
                 <Text style={[styles.emptyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
@@ -135,6 +137,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.list}
         data={visiblePosts}
         keyExtractor={(item) => item.id}
+        ListHeaderComponent={currentUser ? null : <GuestWelcomeBanner />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={[styles.emptyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>

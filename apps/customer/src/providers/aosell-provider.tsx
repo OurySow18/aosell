@@ -117,6 +117,8 @@ type SignUpInput = SignInInput & {
 
 type AosellContextValue = {
   authReady: boolean;
+  /** True once sellers and public listings came from Firestore (not the demo fallback set at start). */
+  catalogReady: boolean;
   currentUser: AppUser | null;
   userProfile: UserProfile | null;
   addresses: Address[];
@@ -226,6 +228,8 @@ function mergeById<T extends { id: string }>(...groups: T[][]) {
 export function AosellProvider({ children }: { children: ReactNode }) {
   const { locale } = useLocale();
   const [authReady, setAuthReady] = useState(false);
+  const [sellersLoaded, setSellersLoaded] = useState(false);
+  const [listingsLoaded, setListingsLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [dietaryPreferences, setDietaryPreferences] = useState<DietaryPreferences | null>(null);
@@ -280,8 +284,14 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    const unsubscribeSellers = SellerRepository.subscribeAll(setSellers, demoSellers);
-    const unsubscribeListings = ListingRepository.subscribePublicActive(setPublicListings);
+    const unsubscribeSellers = SellerRepository.subscribeAll((next) => {
+      setSellers(next);
+      setSellersLoaded(true);
+    }, demoSellers);
+    const unsubscribeListings = ListingRepository.subscribePublicActive((next) => {
+      setPublicListings(next);
+      setListingsLoaded(true);
+    });
     const unsubscribeDishes = DishRepository.subscribeCatalog(setDishes);
     const unsubscribeCondiments = CondimentRepository.subscribeCatalog(setCondiments);
     const unsubscribePosts = PostRepository.subscribeFeed(setFeedPosts);
@@ -943,6 +953,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     <AosellContext.Provider
       value={{
         authReady,
+        catalogReady: sellersLoaded && listingsLoaded,
         currentUser,
         userProfile,
         addresses,
