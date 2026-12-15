@@ -9,7 +9,7 @@ npx firebase-tools deploy --only firestore:rules        # règles de sécurité
 npx firebase-tools deploy --only firestore:indexes      # index composites
 npx firebase-tools deploy --only functions              # toutes les Cloud Functions
 npx firebase-tools deploy --only functions:nomDeLaFonction   # une seule fonction
-npx firebase-tools deploy --only hosting                # site web de l'app client
+npx firebase-tools deploy --only hosting                # les trois sites web (client, pro, admin)
 ```
 
 Vérifier les règles sans les publier :
@@ -28,14 +28,25 @@ Quand un changement touche plusieurs morceaux, déployer dans cet ordre :
 2. **Cloud Functions** : sinon les nouvelles données ne sont pas traitées.
 3. **Site web** puis **builds mobiles** : en dernier, une fois que le backend accepte ce qu'ils envoient.
 
-## Site web (app client)
+## Sites web
+
+Trois sites Firebase Hosting, déclarés comme cibles dans `firebase.json` et `.firebaserc` :
+
+| Cible | Site Firebase | Adresse | App | Dossier publié |
+| --- | --- | --- | --- | --- |
+| `customer` | `aosell-3f431` | `aosell.app` (et `www`) | app client | `apps/customer/dist` |
+| `pro` | `aosell-pro` | `pro.aosell.app` | app vendeurs | `apps/seller/dist` |
+| `admin` | `aosell-admin` | `admin.aosell.app` | admin | `apps/admin/dist` |
 
 ```bash
-cd apps/customer
-npx expo export --platform web       # produit apps/customer/dist
-cd ../..
-npx firebase-tools deploy --only hosting
+(cd apps/customer && npx expo export --platform web)
+(cd apps/seller && npx expo export --platform web)
+(cd apps/admin && npx expo export --platform web)
+npx firebase-tools deploy --only hosting                 # les trois
+npx firebase-tools deploy --only hosting:pro             # un seul site
 ```
+
+`pro` et `admin` envoient l'en-tête `X-Robots-Tag: noindex` : ils n'apparaissent pas dans les moteurs de recherche. Chaque domaine doit aussi figurer dans Firebase Authentication → Paramètres → Domaines autorisés, sinon « Continuer avec Google / Apple » échoue.
 
 Les routes dynamiques (`/listing/…`, `/orders/…`, `/orders/withdraw/…`, `/post/…`, `/seller/…`, `/seller-order/…`, `/c/…`) ont une redirection dans `firebase.json` vers leur page générée. **Toute nouvelle route dynamique de l'app client doit y être ajoutée**, sinon elle tombe sur « page introuvable » sur le site hébergé.
 

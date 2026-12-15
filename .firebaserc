@@ -1,5 +1,21 @@
 {
   "projects": {
     "default": "aosell-3f431"
-  }
+  },
+  "targets": {
+    "aosell-3f431": {
+      "hosting": {
+        "customer": [
+          "aosell-3f431"
+        ],
+        "pro": [
+          "aosell-pro"
+        ],
+        "admin": [
+          "aosell-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
