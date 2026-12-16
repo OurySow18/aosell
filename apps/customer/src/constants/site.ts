@@ -1,6 +1,10 @@
 // Public address of the web app (also PUBLIC_SITE_URL in functions/src/mail.ts).
 export const SITE_URL = 'https://aosell.app';
 
+/** Seller app on the web (apps/seller, Firebase site aosell-pro). */
+export const SELLER_WEB_URL = 'https://pro.aosell.app';
+export const SELLER_WEB_HOST = 'pro.aosell.app';
+
 // Map tiles. OpenStreetMap's own servers are for light use only
 // (https://operations.osmfoundation.org/policies/tiles/): before real traffic,
 // point EXPO_PUBLIC_MAP_TILE_URL at a tile provider or a self-hosted server.

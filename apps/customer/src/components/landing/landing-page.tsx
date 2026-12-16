@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { SymbolView } from 'expo-symbols';
@@ -20,7 +21,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { AosellLogo } from '@/components/brand/aosell-logo';
 import { APP_STORE_URL, GOOGLE_PLAY_URL, areStoresLive } from '@/constants/app-links';
 import { DEFAULT_CITY } from '@/constants/location';
-import { SITE_URL } from '@/constants/site';
+import { SELLER_WEB_URL, SITE_URL } from '@/constants/site';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { trackEvent } from '@/lib/analytics/track-event';
@@ -910,6 +911,9 @@ function Footer({ theme, t, contentInset }: { theme: AppTheme; t: (key: string) 
         </Pressable>
         <Pressable onPress={() => router.push('/support' as never)}>
           <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.contact')}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(SELLER_WEB_URL)}>
+          <Text style={[styles.footerLink, { color: theme.colors.textMuted }]}>{t('landing.footer.sellerSpace')}</Text>
         </Pressable>
       </View>
       <Text style={[styles.footerCopyright, { color: theme.colors.textMuted }]}>{t('landing.footer.copyright')}</Text>

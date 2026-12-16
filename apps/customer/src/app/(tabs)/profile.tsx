@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
@@ -8,6 +9,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SELLER_WEB_HOST, SELLER_WEB_URL } from '@/constants/site';
 import { MaxContentWidth, palette } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
@@ -203,6 +205,15 @@ export default function ProfileScreen() {
                 </Text>
               </Pressable>
             </View>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(SELLER_WEB_URL)}
+              style={styles.sellerWebLink}>
+              <Text style={[styles.sellerWebText, { color: shopColors.muted, fontFamily: theme.typography.body.fontFamily }]}>
+                {t('profileScreen.sellerWebHint')}{' '}
+                <Text style={{ color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }}>{SELLER_WEB_HOST}</Text>
+              </Text>
+            </Pressable>
           </View>
 
           <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
@@ -383,6 +394,8 @@ const styles = StyleSheet.create({
   shopEyebrow: { fontSize: 11, lineHeight: 14, textTransform: 'uppercase', letterSpacing: 0.6 },
   shopName: { fontSize: 20, lineHeight: 26 },
   shopActions: { flexDirection: 'row', gap: 10 },
+  sellerWebLink: { paddingTop: 2, alignItems: 'center' },
+  sellerWebText: { fontSize: 13, textAlign: 'center' },
   shopButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   shopButtonOutline: { borderWidth: 1.5 },
   shopButtonText: { fontSize: 14, lineHeight: 18, textAlign: 'center' },
