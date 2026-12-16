@@ -176,17 +176,17 @@ function HeroSection({
   return (
     <View style={[styles.hero, { backgroundColor: theme.colors.accent, paddingHorizontal: contentInset }]}>
       <View style={styles.heroNav}>
-        <AosellLogo compact />
+        <AosellLogo compact color={theme.colors.onAccent} />
         {isDesktop ? (
           <View style={styles.heroNavLinks}>
-            <HeroNavLink label={t('landing.nav.howItWorks')} target="comment" />
-            <HeroNavLink label={t('landing.nav.dishes')} target="plats" />
-            <HeroNavLink label={t('landing.nav.app')} target="choisir" />
-            <HeroNavLink label={t('landing.nav.faq')} target="faq" />
+            <HeroNavLink label={t('landing.nav.howItWorks')} target="comment" color={theme.colors.onAccent} />
+            <HeroNavLink label={t('landing.nav.dishes')} target="plats" color={theme.colors.onAccent} />
+            <HeroNavLink label={t('landing.nav.app')} target="choisir" color={theme.colors.onAccent} />
+            <HeroNavLink label={t('landing.nav.faq')} target="faq" color={theme.colors.onAccent} />
           </View>
         ) : null}
-        <Pressable onPress={() => router.push('/auth')} style={[styles.heroSignIn, { borderColor: theme.colors.text }]}>
-          <Text style={[styles.heroSignInText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+        <Pressable onPress={() => router.push('/auth')} style={[styles.heroSignIn, { borderColor: theme.colors.onAccent }]}>
+          <Text style={[styles.heroSignInText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
             {t('landing.nav.signIn')}
           </Text>
         </Pressable>
@@ -201,10 +201,10 @@ function HeroSection({
             </Text>
           </View>
 
-          <Text style={[styles.heroTitle, { color: theme.colors.text, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+          <Text style={[styles.heroTitle, { color: theme.colors.onAccent, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
             {t('landing.hero.title')}
           </Text>
-          <Text style={[styles.heroSubtitle, { color: theme.colors.text }]}>{t('landing.hero.subtitle')}</Text>
+          <Text style={[styles.heroSubtitle, { color: theme.colors.onAccent }]}>{t('landing.hero.subtitle')}</Text>
 
           <View style={[styles.heroForm, { backgroundColor: theme.colors.background, borderRadius: 20 }, theme.shadows.lg]}>
             <Text style={[styles.heroFormLabel, { color: theme.colors.textMuted, fontFamily: theme.typography.label.fontFamily }]}>
@@ -229,8 +229,8 @@ function HeroSection({
             </View>
           </View>
 
-          <Text style={[styles.heroDownloadPrompt, { color: theme.colors.text }]}>{t('landing.hero.downloadPrompt')}</Text>
-          <StoreBadges theme={theme} tone="ink" />
+          <Text style={[styles.heroDownloadPrompt, { color: theme.colors.onAccent }]}>{t('landing.hero.downloadPrompt')}</Text>
+          <StoreBadges theme={theme} tone="onAccent" />
         </View>
 
         {isDesktop ? <HeroMockup theme={theme} t={t} dish={heroDish} sellerName={heroDishSeller} /> : null}
@@ -239,7 +239,7 @@ function HeroSection({
   );
 }
 
-function HeroNavLink({ label, target }: { label: string; target: string }) {
+function HeroNavLink({ label, target, color }: { label: string; target: string; color: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -247,7 +247,7 @@ function HeroNavLink({ label, target }: { label: string; target: string }) {
           document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
         }
       }}>
-      <Text style={styles.heroNavLinkText}>{label}</Text>
+      <Text style={[styles.heroNavLinkText, { color }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -263,8 +263,8 @@ function HeroMockup({ theme, t, dish, sellerName }: { theme: AppTheme; t: (key: 
 
   return (
     <View style={styles.heroMockup}>
-      <View style={[styles.heroMockupCircle, { backgroundColor: '#FFC633' }]} />
-      <View style={[styles.heroPhone, { backgroundColor: theme.colors.text, borderRadius: 40 }, theme.shadows.lg]}>
+      <View style={[styles.heroMockupCircle, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
+      <View style={[styles.heroPhone, { backgroundColor: theme.colors.inverse, borderRadius: 40 }, theme.shadows.lg]}>
         <View style={[styles.heroPhoneScreen, { backgroundColor: theme.colors.background, borderRadius: 30 }]}>
           {dish && image?.url ? (
             <>
@@ -296,21 +296,21 @@ function HeroMockup({ theme, t, dish, sellerName }: { theme: AppTheme; t: (key: 
         </View>
       </View>
 
-      <Animated.View style={[styles.heroFloatCard, { top: 24, left: -16, transform: [{ translateY: courierFloat }] }, theme.shadows.md]}>
+      <Animated.View style={[styles.heroFloatCard, { backgroundColor: theme.colors.surface, top: 24, left: -16, transform: [{ translateY: courierFloat }] }, theme.shadows.md]}>
         <SymbolView tintColor={theme.colors.success} size={16} name={{ ios: 'bicycle', android: 'directions_bike', web: 'directions_bike' }} />
         <Text style={[styles.heroFloatCardText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
           {t('landing.hero.cardCourier')}
         </Text>
       </Animated.View>
 
-      <Animated.View style={[styles.heroFloatCard, { top: '42%', right: -20, transform: [{ translateY: pickupFloat }] }, theme.shadows.md]}>
+      <Animated.View style={[styles.heroFloatCard, { backgroundColor: theme.colors.surface, top: '42%', right: -20, transform: [{ translateY: pickupFloat }] }, theme.shadows.md]}>
         <SymbolView tintColor={theme.colors.text} size={16} name={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }} />
         <Text style={[styles.heroFloatCardText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
           {t('landing.hero.cardPickup')}
         </Text>
       </Animated.View>
 
-      <Animated.View style={[styles.heroFloatCard, { bottom: 32, left: -8, transform: [{ translateY: preorderFloat }] }, theme.shadows.md]}>
+      <Animated.View style={[styles.heroFloatCard, { backgroundColor: theme.colors.surface, bottom: 32, left: -8, transform: [{ translateY: preorderFloat }] }, theme.shadows.md]}>
         <SymbolView tintColor={theme.colors.secondaryStrong} size={16} name={{ ios: 'clock.fill', android: 'schedule', web: 'schedule' }} />
         <Text style={[styles.heroFloatCardText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
           {t('landing.hero.cardPreorder')}
@@ -362,7 +362,7 @@ function MarqueeBanner({ theme, dishTitles }: { theme: AppTheme; dishTitles: str
   }, [rowWidth, translateX]);
 
   return (
-    <View style={[styles.marquee, { backgroundColor: theme.colors.text }]}>
+    <View style={[styles.marquee, { backgroundColor: theme.colors.inverse }]}>
       <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX }] }]}>
         <View style={styles.marqueeRow} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
           <MarqueeItems items={items} theme={theme} />
@@ -380,7 +380,7 @@ function MarqueeItems({ items, theme }: { items: string[]; theme: AppTheme }) {
     <>
       {items.map((dish, index) => (
         <View key={`${dish}-${index}`} style={styles.marqueeItem}>
-          <Text style={[styles.marqueeText, { color: theme.colors.accent, fontFamily: theme.typography.fontFamily.headingHeavy }]}>{dish}</Text>
+          <Text style={[styles.marqueeText, { color: theme.colors.accentOnInverse, fontFamily: theme.typography.fontFamily.headingHeavy }]}>{dish}</Text>
           <View style={[styles.marqueeDot, { backgroundColor: theme.colors.secondary }]} />
         </View>
       ))}
@@ -404,9 +404,9 @@ function WaysSection({
   sectionGap: number;
 }) {
   const ways = [
-    { key: 'delivery', color: theme.colors.accent, icon: { ios: 'bicycle', android: 'directions_bike', web: 'directions_bike' } },
-    { key: 'pickup', color: theme.colors.text, icon: { ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' } },
-    { key: 'preorder', color: theme.colors.secondary, icon: { ios: 'clock.fill', android: 'schedule', web: 'schedule' } },
+    { key: 'delivery', color: theme.colors.accent, fg: theme.colors.onAccent, icon: { ios: 'bicycle', android: 'directions_bike', web: 'directions_bike' } },
+    { key: 'pickup', color: theme.colors.text, fg: theme.colors.background, icon: { ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' } },
+    { key: 'preorder', color: theme.colors.secondary, fg: theme.colors.onSecondary, icon: { ios: 'clock.fill', android: 'schedule', web: 'schedule' } },
   ] as const;
 
   return (
@@ -419,7 +419,7 @@ function WaysSection({
         {ways.map((way) => (
           <View key={way.key} style={[styles.stepCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
             <View style={[styles.stepNumber, { backgroundColor: way.color }]}>
-              <SymbolView tintColor={theme.colors.background} size={24} name={way.icon} />
+              <SymbolView tintColor={way.fg} size={24} name={way.icon} />
             </View>
             <Text style={[styles.stepTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
               {t(`landing.ways.${way.key}Title`)}
@@ -565,12 +565,12 @@ function MapTeaser({
 }) {
   return (
     <View style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
-      <View style={[styles.mapCard, { backgroundColor: theme.colors.text, borderRadius: theme.radii.xl }]}>
+      <View style={[styles.mapCard, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.xl }]}>
         <View style={styles.mapCopy}>
-          <Text style={[styles.mapTitle, { color: theme.colors.background, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+          <Text style={[styles.mapTitle, { color: theme.colors.onInverse, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
             {t('landing.map.title')}
           </Text>
-          <Text style={[styles.mapBody, { color: theme.colors.background }]}>{t('landing.map.body')}</Text>
+          <Text style={[styles.mapBody, { color: theme.colors.onInverseMuted }]}>{t('landing.map.body')}</Text>
           <Pressable
             onPress={() => router.push({ pathname: '/map', params: { city: DEFAULT_CITY } })}
             style={[styles.mapCta, { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md }]}>
@@ -587,7 +587,7 @@ function MapTeaser({
             { top: '28%', left: '74%' },
           ].map((pin, index) => (
             <View key={index} style={[styles.mapPin, { top: pin.top as `${number}%`, left: pin.left as `${number}%`, backgroundColor: index % 2 ? theme.colors.secondary : theme.colors.accent }]}>
-              <SymbolView tintColor={theme.colors.text} size={16} name={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }} />
+              <SymbolView tintColor={index % 2 ? theme.colors.onSecondary : theme.colors.onAccent} size={16} name={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }} />
             </View>
           ))}
         </View>
@@ -660,19 +660,19 @@ function ChooseSection({
   return (
     <View nativeID="choisir" style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
       <View style={styles.chooseGrid}>
-        <View style={[styles.chooseCard, { backgroundColor: theme.colors.text, borderRadius: theme.radii.xl }]}>
+        <View style={[styles.chooseCard, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.xl }]}>
           <View style={[styles.choosePill, { backgroundColor: theme.colors.accent }]}>
-            <Text style={[styles.choosePillText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+            <Text style={[styles.choosePillText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
               {t('landing.choose.appBadge')}
             </Text>
           </View>
-          <Text style={[styles.chooseTitle, { color: theme.colors.background, fontFamily: theme.typography.heading.fontFamily }]}>
+          <Text style={[styles.chooseTitle, { color: theme.colors.onInverse, fontFamily: theme.typography.heading.fontFamily }]}>
             {t('landing.choose.appTitle')}
           </Text>
-          <ChooseBenefit label={t('landing.choose.appBenefit1')} color={theme.colors.background} />
-          <ChooseBenefit label={t('landing.choose.appBenefit2')} color={theme.colors.background} />
-          <ChooseBenefit label={t('landing.choose.appBenefit3')} color={theme.colors.background} />
-          <StoreBadges theme={theme} tone="light" />
+          <ChooseBenefit label={t('landing.choose.appBenefit1')} color={theme.colors.onInverse} />
+          <ChooseBenefit label={t('landing.choose.appBenefit2')} color={theme.colors.onInverse} />
+          <ChooseBenefit label={t('landing.choose.appBenefit3')} color={theme.colors.onInverse} />
+          <StoreBadges theme={theme} tone="onInverse" />
           {isDesktop && areStoresLive ? (
             <View style={[styles.qrWrap, { backgroundColor: theme.colors.background, borderRadius: theme.radii.lg }]}>
               <QRCode value={APP_STORE_URL || GOOGLE_PLAY_URL} size={118} backgroundColor={theme.colors.background} color={theme.colors.text} />
@@ -722,10 +722,10 @@ function ChooseBenefit({ label, color }: { label: string; color: string }) {
 // Store badges (shared)
 // ---------------------------------------------------------------------------
 
-function StoreBadges({ theme, tone }: { theme: AppTheme; tone: 'ink' | 'light' }) {
+function StoreBadges({ theme, tone }: { theme: AppTheme; tone: 'onAccent' | 'onInverse' }) {
   const { t } = useLocale();
-  const textColor = tone === 'ink' ? theme.colors.text : theme.colors.background;
-  const borderColor = tone === 'ink' ? theme.colors.text : theme.colors.background;
+  const textColor = tone === 'onAccent' ? theme.colors.onAccent : theme.colors.onInverse;
+  const borderColor = textColor;
 
   function handlePress(store: 'store_ios' | 'store_android', url: string) {
     trackEvent(store);
@@ -829,7 +829,7 @@ function FaqSection({
                     styles.faqIcon,
                     { backgroundColor: isOpen ? theme.colors.accent : theme.colors.surfaceMuted, transform: [{ rotate: isOpen ? '45deg' : '0deg' }] },
                   ]}>
-                  <Text style={[styles.faqIconText, { color: theme.colors.text }]}>+</Text>
+                  <Text style={[styles.faqIconText, { color: isOpen ? theme.colors.onAccent : theme.colors.text }]}>+</Text>
                 </View>
               </View>
               {isOpen ? <Text style={[styles.faqAnswer, { color: theme.colors.textMuted }]}>{item.a}</Text> : null}
@@ -861,9 +861,9 @@ function FinalCtaSection({
   return (
     <View style={[styles.section, { paddingHorizontal: contentInset, paddingTop: sectionGap }]}>
       <View style={[styles.finalCard, { backgroundColor: theme.colors.accent, borderRadius: 32 }]}>
-        <View style={[styles.finalCircle, styles.finalCircleTop, { backgroundColor: '#FFC633' }]} />
-        <View style={[styles.finalCircle, styles.finalCircleBottom, { backgroundColor: '#FFC633' }]} />
-        <Text style={[styles.finalTitle, { color: theme.colors.text, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
+        <View style={[styles.finalCircle, styles.finalCircleTop, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
+        <View style={[styles.finalCircle, styles.finalCircleBottom, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
+        <Text style={[styles.finalTitle, { color: theme.colors.onAccent, fontFamily: theme.typography.fontFamily.headingHeavy }]}>
           {t('landing.finalCta.title')}
         </Text>
         <View style={styles.finalActions}>
@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   hero: { paddingTop: 24, paddingBottom: 56 },
   heroNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 40 },
   heroNavLinks: { flexDirection: 'row', gap: 24, flex: 1, justifyContent: 'center' },
-  heroNavLinkText: { fontSize: 14, lineHeight: 19, color: '#14213D', fontWeight: '600' },
+  heroNavLinkText: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
   heroSignIn: { height: 40, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   heroSignInText: { fontSize: 14, lineHeight: 19 },
 
@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
   heroPhoneCta: { marginTop: 'auto', borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
   heroPhoneCtaText: { fontSize: 13, lineHeight: 18 },
   heroPhoneEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  heroFloatCard: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
+  heroFloatCard: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
   heroFloatCardText: { fontSize: 13, lineHeight: 18 },
 
   marquee: { paddingVertical: 20, overflow: 'hidden' },

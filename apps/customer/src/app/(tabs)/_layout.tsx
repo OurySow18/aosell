@@ -142,7 +142,7 @@ function TabIcon({
         style={[
           styles.label,
           {
-            color: focused ? (theme.dark ? theme.colors.accent : theme.colors.text) : theme.colors.tabIcon,
+            color: focused ? (theme.dark ? theme.colors.accentText : theme.colors.text) : theme.colors.tabIcon,
             fontFamily: focused ? 'Inter_700Bold' : 'Inter_500Medium',
           },
         ]}>

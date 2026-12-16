@@ -496,9 +496,9 @@ export default function CartScreen() {
                 onPress={() => void handleApplyPromo()}
                 style={[styles.promoButton, { backgroundColor: theme.colors.text }]}>
                 {isApplyingPromo ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={theme.colors.background} size="small" />
                 ) : (
-                  <Text style={[styles.promoButtonText, { color: '#FFFFFF', fontFamily: theme.typography.label.fontFamily }]}>
+                  <Text style={[styles.promoButtonText, { color: theme.colors.background, fontFamily: theme.typography.label.fontFamily }]}>
                     {t('cart.promoApply')}
                   </Text>
                 )}

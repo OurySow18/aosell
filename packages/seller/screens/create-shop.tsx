@@ -23,9 +23,7 @@ import { useSellerUi } from '../context';
 import { intlLocale } from '../i18n';
 import { Button, Chip, Icon, Muted, Title, fonts, useIsWide } from '../ui';
 
-const INK = '#14213D';
 const INK_MUTED = '#C9CEDA';
-const GOLD = '#FFB400';
 
 type Step = 'type' | 'details' | 'delivery' | 'sent';
 const FORM_STEPS = ['type', 'details', 'delivery'] as const;
@@ -158,9 +156,9 @@ export function CreateShopScreen({
   if (wide) {
     return (
       <View style={[styles.wideRoot, { backgroundColor: theme.colors.background }]}>
-        <View style={[styles.aside, { paddingTop: 32 + insets.top, paddingBottom: 20 + insets.bottom }]}>
+        <View style={[styles.aside, { backgroundColor: theme.colors.inverse, paddingTop: 32 + insets.top, paddingBottom: 20 + insets.bottom }]}>
           <Text style={styles.asideBrand}>
-            AoSell <Text style={{ color: GOLD }}>{t('nav.brand')}</Text>
+            AoSell <Text style={{ color: theme.colors.accentOnInverse }}>{t('nav.brand')}</Text>
           </Text>
           <Text accessibilityRole="header" style={styles.asideTitle}>
             {t('create.asideTitle')}
@@ -172,8 +170,8 @@ export function CreateShopScreen({
               const done = index < stepIndex;
               return (
                 <View key={id} style={[styles.asideStep, current && { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
-                  <View style={[styles.asideDot, { backgroundColor: done ? theme.colors.success : current ? GOLD : 'rgba(255,255,255,0.15)' }]}>
-                    {done ? <Icon name="check" size={14} color="#FFFFFF" /> : <Text style={[styles.asideDotText, { color: current ? INK : INK_MUTED }]}>{index + 1}</Text>}
+                  <View style={[styles.asideDot, { backgroundColor: done ? theme.colors.success : current ? theme.colors.accent : 'rgba(255,255,255,0.15)' }]}>
+                    {done ? <Icon name="check" size={14} color={theme.colors.onStatus} /> : <Text style={[styles.asideDotText, { color: current ? theme.colors.onAccent : INK_MUTED }]}>{index + 1}</Text>}
                   </View>
                   <Text style={[styles.asideStepText, { color: current ? '#FFFFFF' : INK_MUTED, fontFamily: current ? fonts.bold : fonts.semi }]}>
                     {t(`create.steps.${id}`)}
@@ -542,7 +540,7 @@ function SentStep({ name, sentAt, timeLocale }: { name: string; sentAt: Date; ti
       <Muted style={{ fontSize: 15, lineHeight: 22 }}>{t('create.sentBody', { name })}</Muted>
       <View style={{ marginTop: 8 }}>
         {timeline.map((item, index) => {
-          const dot = item.state === 'done' ? theme.colors.success : item.state === 'now' ? GOLD : theme.colors.surface;
+          const dot = item.state === 'done' ? theme.colors.success : item.state === 'now' ? theme.colors.accent : theme.colors.surface;
           const ring = item.state === 'later' ? theme.colors.borderStrong : dot;
           return (
             <View key={item.title} style={styles.timelineRow}>
@@ -566,7 +564,7 @@ function SentStep({ name, sentAt, timeLocale }: { name: string; sentAt: Date; ti
 
 const styles = StyleSheet.create({
   wideRoot: { flex: 1, flexDirection: 'row' },
-  aside: { width: 340, backgroundColor: INK, paddingHorizontal: 28, gap: 12 },
+  aside: { width: 340, paddingHorizontal: 28, gap: 12 },
   asideBrand: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: '#FFFFFF', marginBottom: 28 },
   asideTitle: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 34, color: '#FFFFFF' },
   asideBody: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: INK_MUTED },

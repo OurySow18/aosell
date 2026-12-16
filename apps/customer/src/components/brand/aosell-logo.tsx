@@ -1,18 +1,25 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { palette, typography } from '@/constants/theme';
+import { onPhoto as photoColors, typography } from '@/constants/theme';
+import { useAppTheme } from '@/hooks/use-theme';
 
 const officialMark = require('../../../assets/images/aosell-mark-official.png');
 
-export function AosellLogo({ compact = false }: { compact?: boolean }) {
+/**
+ * `onPhoto`: the logo sits on a light chip over a photo, so the wordmark stays
+ * ink in every theme. `color` overrides the wordmark color (e.g. onAccent).
+ */
+export function AosellLogo({ compact = false, onPhoto = false, color }: { compact?: boolean; onPhoto?: boolean; color?: string }) {
+  const theme = useAppTheme();
+  const wordColor = { color: color ?? (onPhoto ? photoColors.text : theme.colors.text) };
   if (!compact) {
     return (
       <View style={styles.fullLockup}>
         <View style={styles.markFrameLarge}>
           <Image contentFit="contain" source={officialMark} style={styles.markLarge} />
         </View>
-        <Text style={styles.wordmarkLarge}>AoSell</Text>
+        <Text style={[styles.wordmarkLarge, wordColor]}>AoSell</Text>
       </View>
     );
   }
@@ -22,7 +29,7 @@ export function AosellLogo({ compact = false }: { compact?: boolean }) {
       <View style={styles.markFrame}>
         <Image contentFit="contain" source={officialMark} style={styles.mark} />
       </View>
-      <Text style={styles.wordmark}>AoSell</Text>
+      <Text style={[styles.wordmark, wordColor]}>AoSell</Text>
     </View>
   );
 }
@@ -42,7 +49,6 @@ const styles = StyleSheet.create({
   },
   markLarge: { width: 76, height: 80 },
   wordmarkLarge: {
-    color: palette.ink,
     fontFamily: typography.fontFamily.headingHeavy,
     fontSize: 34,
     lineHeight: 40,
@@ -62,7 +68,6 @@ const styles = StyleSheet.create({
   },
   mark: { width: 48, height: 50 },
   wordmark: {
-    color: palette.ink,
     fontFamily: typography.fontFamily.headingHeavy,
     fontSize: 25,
     lineHeight: 30,

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { SellerProfile } from '@/types/domain';
 
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getDeliveryModeLabel, getSellerTypeLabel } from '@/lib/i18n';
 
@@ -31,8 +32,8 @@ export function SellerCard({
         ) : null}
         {seller.coverImageUrl ? <View style={[StyleSheet.absoluteFillObject, { backgroundColor: theme.colors.overlay }]} /> : null}
         <View style={styles.coverTop}>
-          <View style={[styles.typeBadge, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-            <Text style={[styles.typeBadgeText, { color: theme.colors.text, fontFamily: theme.typography.micro.fontFamily }]}>
+          <View style={[styles.typeBadge, { backgroundColor: onPhoto.chip }]}>
+            <Text style={[styles.typeBadgeText, { color: onPhoto.text, fontFamily: theme.typography.micro.fontFamily }]}>
               {getSellerTypeLabel(seller.type)}
             </Text>
           </View>

@@ -125,7 +125,7 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
           <View style={styles.inline}>
             <Text style={[styles.body, textStyle]}>{t('food.referenceDishSelected', { dish: selectedDish.name[locale] })}</Text>
             <Pressable accessibilityRole="button" onPress={() => onChange({ ...value, dishKey: undefined })}>
-              <Text style={[styles.link, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>{t('food.clearReferenceDish')}</Text>
+              <Text style={[styles.link, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>{t('food.clearReferenceDish')}</Text>
             </Pressable>
           </View>
         ) : (

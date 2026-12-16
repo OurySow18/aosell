@@ -32,7 +32,7 @@ export function AppButton({
           ? theme.colors.error
           : theme.colors.surface;
 
-  const textColor = variant === 'primary' ? theme.colors.onAccent : variant === 'danger' ? '#FFFFFF' : theme.colors.text;
+  const textColor = variant === 'primary' ? theme.colors.onAccent : variant === 'danger' ? theme.colors.onStatus : theme.colors.text;
 
   const borderColor = variant === 'primary' || variant === 'danger' ? backgroundColor : theme.colors.border;
   const isDisabled = disabled || loading;

@@ -10,7 +10,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SELLER_WEB_HOST, SELLER_WEB_URL } from '@/constants/site';
-import { MaxContentWidth, palette } from '@/constants/theme';
+import { MaxContentWidth } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getI18nLocale } from '@/lib/i18n';
@@ -85,11 +85,9 @@ export default function ProfileScreen() {
   const hasPlaceholderName = isPlaceholderDisplayName(userProfile.displayName);
   const shownName = hasPlaceholderName ? generatedDisplayName(currentUser.id) : userProfile.displayName;
 
-  // The store card is the one dark block on the page in light mode; in dark
-  // mode the ink background would disappear, so it falls back to a surface.
-  const shopColors = theme.dark
-    ? { bg: theme.colors.surface, text: theme.colors.text, muted: theme.colors.textMuted }
-    : { bg: palette.ink, text: '#FFFFFF', muted: '#C9CEDA' };
+  // The store card is the one contrasting block on the page (ink in light,
+  // a raised surface in dark, brown in sepia, black in high contrast).
+  const shopColors = { bg: theme.colors.inverse, text: theme.colors.onInverse, muted: theme.colors.onInverseMuted };
 
   const contentWidth = Math.min(width, MaxContentWidth) - 40;
   const tileSize = (contentWidth - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
@@ -175,9 +173,9 @@ export default function ProfileScreen() {
 
       {currentSellerProfile ? (
         <>
-          <View style={[styles.shopCard, { backgroundColor: shopColors.bg, borderRadius: theme.radii.sheet, borderColor: theme.colors.border, borderWidth: theme.dark ? 1 : 0 }]}>
+          <View style={[styles.shopCard, { backgroundColor: shopColors.bg, borderRadius: theme.radii.sheet, borderColor: theme.colors.border, borderWidth: theme.outlined ? 1 : 0 }]}>
             <View style={styles.shopHeader}>
-              <Text style={[styles.shopEyebrow, { color: theme.colors.accent, fontFamily: theme.typography.micro.fontFamily }]}>
+              <Text style={[styles.shopEyebrow, { color: theme.colors.accentOnInverse, fontFamily: theme.typography.micro.fontFamily }]}>
                 {t('profileScreen.shopEyebrow')}
               </Text>
               <Text numberOfLines={1} style={[styles.shopName, { color: shopColors.text, fontFamily: theme.typography.title.fontFamily }]}>
@@ -211,7 +209,7 @@ export default function ProfileScreen() {
               style={styles.sellerWebLink}>
               <Text style={[styles.sellerWebText, { color: shopColors.muted, fontFamily: theme.typography.body.fontFamily }]}>
                 {t('profileScreen.sellerWebHint')}{' '}
-                <Text style={{ color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }}>{SELLER_WEB_HOST}</Text>
+                <Text style={{ color: theme.colors.accentOnInverse, fontFamily: theme.typography.label.fontFamily }}>{SELLER_WEB_HOST}</Text>
               </Text>
             </Pressable>
           </View>
@@ -359,7 +357,7 @@ function PostGridTile({
         // Fixed ink background regardless of theme, matching post-media.tsx's
         // text-post card — theme.colors.text flips to near-white in dark
         // mode, which would leave this white caption unreadable against it.
-        <View style={[StyleSheet.absoluteFillObject, styles.textTile, { backgroundColor: palette.ink }]}>
+        <View style={[StyleSheet.absoluteFillObject, styles.textTile, { backgroundColor: theme.colors.inverse }]}>
           <Text numberOfLines={5} style={styles.textTileCaption}>
             {post.caption}
           </Text>

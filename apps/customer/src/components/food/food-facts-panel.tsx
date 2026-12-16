@@ -77,7 +77,7 @@ export function FoodFactsPanel({
           accessibilityRole="alert"
           style={[styles.alert, { backgroundColor: fit?.allergens === 'contains' ? theme.colors.error : theme.colors.warning, borderRadius: theme.radii.md }]}>
           {fitMessages.map((message) => (
-            <Text key={message} style={[styles.alertText, { fontFamily: theme.typography.label.fontFamily }]}>
+            <Text key={message} style={[styles.alertText, { color: theme.colors.onStatus, fontFamily: theme.typography.label.fontFamily }]}>
               {message}
             </Text>
           ))}
@@ -164,7 +164,7 @@ export function FoodFactsPanel({
         <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('food.askSeller')}</Text>
         {showPreferencesLink ? (
           <Pressable accessibilityRole="link" onPress={() => router.push('/dietary-preferences')} hitSlop={6}>
-            <Text style={[styles.link, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>{t('dietary.setPreferencesLink')} →</Text>
+            <Text style={[styles.link, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>{t('dietary.setPreferencesLink')} →</Text>
           </Pressable>
         ) : null}
       </View>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, padding: 16, gap: 14 },
   title: { fontSize: 17, lineHeight: 22 },
   alert: { padding: 12, gap: 4 },
-  alertText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20 },
+  alertText: { fontSize: 14, lineHeight: 20 },
   section: { gap: 6, flexGrow: 1 },
   label: { fontSize: 11, lineHeight: 14, textTransform: 'uppercase', letterSpacing: 0.2 },
   body: { fontSize: 14, lineHeight: 20 },

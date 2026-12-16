@@ -207,7 +207,7 @@ export default function AuthScreen() {
             <PromoBadge style={styles.promoMiddle} theme={theme} />
             <PromoBadge style={styles.promoBottom} theme={theme} />
             <View style={[styles.heroBrand, { top: insets.top + 12 }]}>
-              <AosellLogo compact />
+              <AosellLogo compact onPhoto />
             </View>
           </View>
 
@@ -417,7 +417,7 @@ function DividerLabel({ theme }: { theme: AppTheme }) {
 function PromoBadge({ style, theme }: { style: StyleProp<ViewStyle>; theme: AppTheme }) {
   return (
     <View style={[styles.discountTag, { backgroundColor: theme.colors.secondary }, style]}>
-      <Text style={[styles.discountText, { fontFamily: theme.typography.heading.fontFamily }]}>%</Text>
+      <Text style={[styles.discountText, { color: theme.colors.onSecondary, fontFamily: theme.typography.heading.fontFamily }]}>%</Text>
     </View>
   );
 }
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   promoTop: { right: 24, top: 58 },
   promoMiddle: { left: 20, top: 150 },
   promoBottom: { right: 30, bottom: 28 },
-  discountText: { color: '#FFFFFF', fontSize: 17, lineHeight: 22 },
+  discountText: { fontSize: 17, lineHeight: 22 },
   heroDots: { position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: 6 },
   heroDot: { width: 6, height: 6, borderRadius: 3 },
   content: { width: '90%', alignSelf: 'center', paddingBottom: 40, paddingTop: 20, gap: 20 },

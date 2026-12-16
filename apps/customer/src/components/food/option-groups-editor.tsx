@@ -136,7 +136,7 @@ export function OptionGroupsEditor({ value, onChange }: { value: OptionGroup[]; 
             })}
             {group.choices.length < MAX_OPTION_CHOICES ? (
               <Pressable accessibilityRole="button" onPress={() => addChoice(group)}>
-                <Text style={[styles.link, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>+ {t('options.addChoice')}</Text>
+                <Text style={[styles.link, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>+ {t('options.addChoice')}</Text>
               </Pressable>
             ) : null}
             {groupIssues.map((issue) => (

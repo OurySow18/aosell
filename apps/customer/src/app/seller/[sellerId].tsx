@@ -10,6 +10,7 @@ import { sellerOffersPickup } from '@aosell/core/fulfilment';
 import { CART_DELIVERY_FEE_CENTS, cartLineKey } from '@/lib/cart';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
@@ -375,7 +376,7 @@ export default function SellerProfileScreen() {
             theme.shadows.accent,
           ]}>
           <View style={[styles.cartBarCount, { backgroundColor: theme.colors.text }]}>
-            <Text style={[styles.cartBarCountText, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>
+            <Text style={[styles.cartBarCountText, { color: theme.colors.accentOnText, fontFamily: theme.typography.label.fontFamily }]}>
               {cartItemCount}
             </Text>
           </View>
@@ -406,7 +407,7 @@ function RoundButton({
     <Pressable
       onPress={onPress}
       style={[styles.roundButton, { backgroundColor: 'rgba(255,255,255,0.95)' }]}>
-      <SymbolView tintColor={iconColor ?? theme.colors.text} size={20} name={icon} />
+      <SymbolView tintColor={iconColor ?? onPhoto.text} size={20} name={icon} />
     </Pressable>
   );
 }

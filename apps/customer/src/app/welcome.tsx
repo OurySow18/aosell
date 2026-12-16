@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AosellLogo } from '@/components/brand/aosell-logo';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import type { Locale } from '@/lib/i18n';
@@ -97,7 +98,7 @@ export default function WelcomeScreen() {
 
       <View style={styles.topRow}>
         <View style={styles.logoPill}>
-          <AosellLogo compact />
+          <AosellLogo compact onPhoto />
         </View>
         <View style={styles.languagePill}>
           <SegmentedControl options={LANGUAGE_OPTIONS} value={locale} onChange={(next) => void setLocale(next)} />
@@ -106,10 +107,10 @@ export default function WelcomeScreen() {
 
       <View style={styles.captionRow}>
         <View style={[styles.captionCard, { borderRadius: theme.radii.md }]}>
-          <Text style={[styles.captionDish, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+          <Text style={[styles.captionDish, { color: onPhoto.text, fontFamily: theme.typography.heading.fontFamily }]}>
             {WELCOME_SLIDES[slideIndex].dish}
           </Text>
-          <Text style={[styles.captionPlace, { color: theme.colors.textMuted, fontFamily: theme.typography.micro.fontFamily }]}>
+          <Text style={[styles.captionPlace, { color: onPhoto.textMuted, fontFamily: theme.typography.micro.fontFamily }]}>
             {WELCOME_SLIDES[slideIndex].place}
           </Text>
         </View>

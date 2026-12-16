@@ -43,7 +43,7 @@ export default function ListingCodeScreen() {
         </View>
       ) : (
         <View style={styles.box} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={theme.colors.accent} />
+          <ActivityIndicator color={theme.colors.accentText} />
           <Text style={[styles.body, { color: theme.colors.textMuted }]}>{t('listingCode.opening')}</Text>
         </View>
       )}

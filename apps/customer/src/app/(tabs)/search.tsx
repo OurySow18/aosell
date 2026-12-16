@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ListingCard } from '@/components/cards/listing-card';
 import { ListingCodeJump } from '@/components/listings/listing-code-jump';
 import { DEFAULT_CITY } from '@/constants/location';
+import { onPhoto, palette } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getCuisineLabel, getDeliveryModeLabel, getListingTypeLabel, getSellerTypeLabel } from '@/lib/i18n';
@@ -224,7 +225,7 @@ export default function SearchScreen() {
             // "all" uses theme.colors.text as its background, which flips light/dark
             // per theme, so its label must flip with it (background) rather than a
             // fixed white that would be invisible in dark mode.
-            const textColor = option === 'meal' ? theme.colors.text : option === 'all' ? theme.colors.background : '#FFFFFF';
+            const textColor = option === 'meal' ? theme.colors.text : option === 'all' ? theme.colors.background : theme.colors.onStatus;
             return (
               <Pressable
                 key={option}
@@ -250,20 +251,20 @@ export default function SearchScreen() {
         </ScrollView>
 
         {showFilters ? (
-          <View style={[styles.filterPanel, { backgroundColor: theme.colors.text, borderRadius: theme.radii.sheet }]}>
+          <View style={[styles.filterPanel, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.sheet }]}>
             <View style={styles.filterPanelHeader}>
               <View>
-                <Text style={[styles.eyebrow, { color: theme.colors.accent, fontFamily: theme.typography.caption.fontFamily }]}>
+                <Text style={[styles.eyebrow, { color: theme.colors.accentOnInverse, fontFamily: theme.typography.caption.fontFamily }]}>
                   {t('searchScreen.refine')}
                 </Text>
-                <Text style={[styles.filterTitle, { color: theme.colors.background, fontFamily: theme.typography.heading.fontFamily }]}>
+                <Text style={[styles.filterTitle, { color: theme.colors.onInverse, fontFamily: theme.typography.heading.fontFamily }]}>
                   {t('searchScreen.results', { count: results.length })}
                 </Text>
               </View>
               <Pressable
                 onPress={() => setShowFilters(false)}
                 style={[styles.closeButton, { borderRadius: theme.radii.pill, borderColor: 'rgba(255,255,255,0.24)' }]}>
-                <SymbolView tintColor={theme.colors.background} size={18} name={{ ios: 'xmark', android: 'close', web: 'close' }} />
+                <SymbolView tintColor={theme.colors.onInverse} size={18} name={{ ios: 'xmark', android: 'close', web: 'close' }} />
               </Pressable>
             </View>
             <FilterRow
@@ -376,7 +377,7 @@ function SpotlightCard({
       style={[
         styles.spotlightCard,
         { backgroundColor: theme.colors.surface, borderRadius: theme.radii.xl },
-        theme.dark ? { borderWidth: 1, borderColor: theme.colors.border } : theme.shadows.md,
+        theme.outlined ? { borderWidth: 1, borderColor: theme.colors.border } : theme.shadows.md,
       ]}>
       <View style={[styles.spotlightMedia, { backgroundColor: theme.colors.accentTint }]}>
         {image?.url ? <Image contentFit="cover" source={{ uri: image.url }} style={StyleSheet.absoluteFillObject} transition={200} /> : null}
@@ -394,7 +395,7 @@ function SpotlightCard({
           onPress={() => setIsFavorite((current) => !current)}
           style={[styles.favoriteButton, { backgroundColor: 'rgba(255,255,255,0.95)' }]}>
           <SymbolView
-            tintColor={isFavorite ? theme.colors.secondaryStrong : theme.colors.text}
+            tintColor={isFavorite ? palette.secondaryStrong : onPhoto.text}
             size={18}
             name={isFavorite ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' } : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
           />

@@ -64,9 +64,8 @@ export function ShopSetupScreen() {
   const counted = steps.filter((step) => step.key !== 'business' || isBusiness || step.done);
   const doneCount = counted.filter((step) => step.done).length;
 
-  const panel = theme.dark
-    ? { bg: theme.colors.surface, text: theme.colors.text, muted: theme.colors.textMuted, track: theme.colors.surfaceMuted }
-    : { bg: theme.colors.text, text: '#FFFFFF', muted: '#C9CEDA', track: 'rgba(255,255,255,0.15)' };
+  // `inverse` is a dark block in every theme (ink, raised surface, brown, black).
+  const panel = { bg: theme.colors.inverse, text: theme.colors.onInverse, muted: theme.colors.onInverseMuted, track: 'rgba(255,255,255,0.15)' };
   const panelCopy = isPublic
     ? { overline: seller.brandName, title: t('setup.liveTitle'), body: t('setup.liveBody') }
     : rejected
@@ -81,7 +80,7 @@ export function ShopSetupScreen() {
       </View>
 
       <View style={[styles.panel, { backgroundColor: panel.bg, borderColor: rejected ? theme.colors.error : panel.bg }]}>
-        <Text style={[styles.overline, { color: theme.colors.accent }]}>{panelCopy.overline}</Text>
+        <Text style={[styles.overline, { color: theme.colors.accentOnInverse }]}>{panelCopy.overline}</Text>
         <Text style={[styles.panelTitle, { color: panel.text }]}>{panelCopy.title}</Text>
         <Text style={[styles.panelBody, { color: panel.muted }]}>{panelCopy.body}</Text>
         <View

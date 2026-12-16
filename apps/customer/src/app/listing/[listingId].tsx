@@ -377,7 +377,7 @@ function availabilityText(availability: ListingAvailability, t: ReturnType<typeo
 
 function Pill({ label, tone, theme }: { label: string; tone: 'accent' | 'neutral' | 'warning'; theme: AppTheme }) {
   const backgroundColor = tone === 'accent' ? theme.colors.accent : tone === 'warning' ? theme.colors.warning : theme.colors.surfaceMuted;
-  const color = tone === 'accent' ? theme.colors.onAccent : tone === 'warning' ? '#FFFFFF' : theme.colors.text;
+  const color = tone === 'accent' ? theme.colors.onAccent : tone === 'warning' ? theme.colors.onStatus : theme.colors.text;
   return (
     <View style={[styles.pill, { backgroundColor, borderRadius: theme.radii.pill }]}>
       <Text style={[styles.pillText, { color, fontFamily: theme.typography.label.fontFamily }]}>{label}</Text>

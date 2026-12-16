@@ -297,7 +297,7 @@ function TypeStep({
                     { backgroundColor: isSelected ? theme.colors.text : theme.colors.surfaceMuted, borderRadius: theme.radii.lg },
                   ]}>
                   <SymbolView
-                    tintColor={isSelected ? theme.colors.accent : theme.colors.text}
+                    tintColor={isSelected ? theme.colors.accentOnText : theme.colors.text}
                     size={24}
                     name={SELLER_TYPE_ICONS[option]}
                   />
@@ -366,8 +366,8 @@ function DetailsStep(props: {
     <>
       <View style={styles.titleBlock}>
         <View style={[styles.typePill, { backgroundColor: theme.colors.text, borderRadius: theme.radii.pill }]}>
-          <SymbolView tintColor={theme.colors.accent} size={14} name={SELLER_TYPE_ICONS[type]} />
-          <Text style={[styles.typePillText, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>
+          <SymbolView tintColor={theme.colors.accentOnText} size={14} name={SELLER_TYPE_ICONS[type]} />
+          <Text style={[styles.typePillText, { color: theme.colors.accentOnText, fontFamily: theme.typography.label.fontFamily }]}>
             {t(`sellerOnboarding.types.${type}.title`)}
           </Text>
         </View>
@@ -510,7 +510,7 @@ function SubmittedStep({ brandName, type, theme, t }: { brandName: string; type:
           const isLast = index === steps.length - 1;
           const dot =
             item.state === 'done'
-              ? { bg: theme.colors.success, border: theme.colors.success, fg: '#FFFFFF' }
+              ? { bg: theme.colors.success, border: theme.colors.success, fg: theme.colors.onStatus }
               : item.state === 'current'
                 ? { bg: theme.colors.accent, border: theme.colors.accent, fg: theme.colors.onAccent }
                 : { bg: theme.colors.surface, border: theme.colors.borderStrong, fg: theme.colors.textMuted };
@@ -593,7 +593,7 @@ function Badge({ label, tone, theme }: { label: string; tone: 'success' | 'warni
   const colors =
     tone === 'success'
       ? { bg: theme.colors.successTint, fg: theme.colors.success }
-      : { bg: theme.colors.accentTint, fg: theme.dark ? theme.colors.accent : theme.colors.warning };
+      : { bg: theme.colors.accentTint, fg: theme.colors.accentText };
   return (
     <View style={[styles.badge, { backgroundColor: colors.bg, borderRadius: theme.radii.pill }]}>
       <View style={[styles.badgeDot, { backgroundColor: colors.fg }]} />

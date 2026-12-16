@@ -292,19 +292,19 @@ export default function CreatePostScreen() {
                 style={[
                   styles.topBarAction,
                   styles.topBarSubmit,
-                  { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily, fontVariant: ['tabular-nums'] },
+                  { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily, fontVariant: ['tabular-nums'] },
                 ]}>
                 {`${Math.round(uploadProgress * 100)}%`}
               </Text>
             ) : (
-              <ActivityIndicator color={theme.colors.accent} size="small" />
+              <ActivityIndicator color={theme.colors.accentText} size="small" />
             )
           ) : (
             <Text
               style={[
                 styles.topBarAction,
                 styles.topBarSubmit,
-                { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily, opacity: canSubmit ? 1 : 0.4 },
+                { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily, opacity: canSubmit ? 1 : 0.4 },
               ]}>
               {t('createPost.submit')}
             </Text>

@@ -17,7 +17,7 @@ export function QuantityStepper({
 }) {
   const theme = useAppTheme();
   const solid = variant === 'solid';
-  const textColor = solid ? '#FFFFFF' : theme.colors.text;
+  const textColor = solid ? theme.colors.background : theme.colors.text;
 
   return (
     <View

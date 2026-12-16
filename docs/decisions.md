@@ -41,6 +41,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Position des vendeurs sur la carte : exacte pour les professionnels, arrondie à environ 500 m pour les particuliers ; posée par le vendeur lui-même |
 | Déc. 2026 | Domaine `aosell.app` (Cloudflare), site sur Firebase Hosting, e-mail `kontakt@aosell.app` via Google Workspace (domaine secondaire) |
 | Déc. 2026 | Page d'entrée du web : page de présentation tant qu'il y a moins de 15 vendeurs actifs (publics, avec une annonce active illustrée), puis directement le fil ; la présentation reste sur `/decouvrir` (`packages/core/entry-page.ts`) |
+| Déc. 2026 | Thèmes de l'app client : Système, Clair, Sombre, Sépia, Contraste élevé (WCAG AAA), combinables avec 4 couleurs d'accent (Mangue, Bissap, Baobab, Indigo). Couleurs dans `packages/core/theme.ts` (`buildTheme`), contrastes vérifiés par `theme-contrast.test.ts`. Règles : texte sur l'accent = `onAccent`, accent en texte = `accentText`, bloc foncé = `inverse`, pastilles sur photo = `onPhoto` |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

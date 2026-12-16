@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Listing } from '@/types/domain';
 
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getDeliveryModeLabel, getListingTypeLabel } from '@/lib/i18n';
@@ -40,8 +41,8 @@ export function ListingCard({
           <Image contentFit="cover" source={{ uri: primaryImage.url }} style={StyleSheet.absoluteFillObject} transition={250} />
         ) : null}
         <View style={styles.mediaTop}>
-          <View style={[styles.typeBadge, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-            <Text style={[styles.typeBadgeText, { color: theme.colors.text, fontFamily: theme.typography.micro.fontFamily }]}>
+          <View style={[styles.typeBadge, { backgroundColor: onPhoto.chip }]}>
+            <Text style={[styles.typeBadgeText, { color: onPhoto.text, fontFamily: theme.typography.micro.fontFamily }]}>
               {getListingTypeLabel(listing.type)}
             </Text>
           </View>

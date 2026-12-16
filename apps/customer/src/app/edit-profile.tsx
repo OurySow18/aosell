@@ -126,7 +126,7 @@ export default function EditProfileScreen() {
             <SymbolView tintColor={theme.colors.onAccent} size={15} name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} />
           </View>
         </View>
-        <Text style={[styles.changePhotoLabel, { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily }]}>
+        <Text style={[styles.changePhotoLabel, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>
           {t('editProfile.changePhoto')}
         </Text>
       </Pressable>

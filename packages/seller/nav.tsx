@@ -40,7 +40,7 @@ export function SellerNav({
   if (wide) {
     return (
       <View style={[styles.wide, { backgroundColor: theme.colors.background }]}>
-        <View style={[styles.sidebar, { backgroundColor: '#14213D', paddingTop: 24 + insets.top, paddingBottom: 16 + insets.bottom }]}>
+        <View style={[styles.sidebar, { backgroundColor: theme.colors.inverse, paddingTop: 24 + insets.top, paddingBottom: 16 + insets.bottom }]}>
           {exit ? (
             <Pressable accessibilityRole="link" onPress={exit.onPress} style={styles.exitWide}>
               <Icon name="chevronLeft" size={18} color="#C9CEDA" />
@@ -48,7 +48,7 @@ export function SellerNav({
             </Pressable>
           ) : null}
           <Text style={styles.brand}>
-            AoSell <Text style={{ color: '#FFB400' }}>{t('nav.brand')}</Text>
+            AoSell <Text style={{ color: theme.colors.accentOnInverse }}>{t('nav.brand')}</Text>
           </Text>
           <Text style={styles.sellerName} numberOfLines={1}>
             {seller.brandName}

@@ -111,7 +111,7 @@ export default function OrderDetailScreen() {
       <>
         {/* Status journey (drives the actual status shown — the map above, when present, is static) */}
         {!isTerminal ? (
-          <View style={[styles.journeyCard, { backgroundColor: theme.colors.text, borderRadius: theme.radii.xl }]}>
+          <View style={[styles.journeyCard, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.xl }]}>
             <View style={styles.journeyRow}>
               <JourneyNode icon={{ ios: 'storefront', android: 'storefront', web: 'storefront' }} label={t('orderDetail.journeyStore')} active={journeyStage >= 0} current={journeyStage === 0} theme={theme} />
               <View style={[styles.journeyLine, { backgroundColor: journeyStage >= 1 ? theme.colors.accent : 'rgba(255,255,255,0.24)' }]} />

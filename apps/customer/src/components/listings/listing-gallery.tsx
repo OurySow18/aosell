@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Listing } from '@/types/domain';
 
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { getListingTypeLabel } from '@/lib/i18n';
 import { useLocale } from '@/hooks/use-locale';
@@ -29,38 +30,38 @@ export function ListingGallery({ listing }: { listing: Listing }) {
 
   return (
     <View style={styles.shell}>
-      <View style={[styles.hero, { backgroundColor: theme.colors.text, borderRadius: theme.radii.sheet }]}>
+      <View style={[styles.hero, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.sheet }]}>
         {activeItem?.thumbnailUrl ? (
           <Image contentFit="cover" source={{ uri: activeItem.thumbnailUrl }} style={StyleSheet.absoluteFillObject} transition={250} />
         ) : null}
         <View
           style={[
             StyleSheet.absoluteFillObject,
-            { backgroundColor: activeItem?.thumbnailUrl ? theme.colors.overlay : theme.colors.text },
+            { backgroundColor: activeItem?.thumbnailUrl ? theme.colors.overlay : theme.colors.inverse },
           ]}
         />
         <View style={styles.heroTop}>
           <View style={styles.heroLead}>
-            <Pressable onPress={() => router.back()} style={[styles.backButton, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-              <SymbolView tintColor={theme.colors.text} size={19} name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} />
+            <Pressable onPress={() => router.back()} style={[styles.backButton, { backgroundColor: onPhoto.chip }]}>
+              <SymbolView tintColor={onPhoto.text} size={19} name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} />
             </Pressable>
-            <View style={[styles.pill, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-              <Text style={[styles.pillText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+            <View style={[styles.pill, { backgroundColor: onPhoto.chip }]}>
+              <Text style={[styles.pillText, { color: onPhoto.text, fontFamily: theme.typography.label.fontFamily }]}>
                 {getListingTypeLabel(listing.type)}
               </Text>
             </View>
           </View>
           <View style={styles.heroBadges}>
             {listing.isFeatured ? (
-              <View style={[styles.pill, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-                <Text style={[styles.pillText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              <View style={[styles.pill, { backgroundColor: onPhoto.chip }]}>
+                <Text style={[styles.pillText, { color: onPhoto.text, fontFamily: theme.typography.label.fontFamily }]}>
                   {t('common.featured')}
                 </Text>
               </View>
             ) : null}
             {activeItem?.kind === 'video' ? (
               <View style={[styles.pill, { backgroundColor: theme.colors.warning }]}>
-                <Text style={[styles.pillText, { color: '#FFFFFF', fontFamily: theme.typography.label.fontFamily }]}>
+                <Text style={[styles.pillText, { color: theme.colors.onStatus, fontFamily: theme.typography.label.fontFamily }]}>
                   {t('common.video')}
                 </Text>
               </View>
@@ -75,7 +76,7 @@ export function ListingGallery({ listing }: { listing: Listing }) {
         {activeItem?.kind === 'video' ? (
           <View style={styles.videoMarker}>
             <View style={[styles.videoIcon, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
-              <SymbolView tintColor={theme.colors.text} size={22} name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} />
+              <SymbolView tintColor={onPhoto.text} size={22} name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} />
             </View>
             <Text style={[styles.videoMarkerText, { color: '#FFFFFF', fontFamily: theme.typography.label.fontFamily }]}>
               {t('gallery.videoPreview')}
@@ -83,8 +84,8 @@ export function ListingGallery({ listing }: { listing: Listing }) {
           </View>
         ) : null}
         <View style={styles.heroFooter}>
-          <View style={[styles.footerChip, { backgroundColor: 'rgba(255,255,255,0.94)' }]}>
-            <Text style={[styles.footerChipText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+          <View style={[styles.footerChip, { backgroundColor: onPhoto.chip }]}>
+            <Text style={[styles.footerChipText, { color: onPhoto.text, fontFamily: theme.typography.label.fontFamily }]}>
               {activeItem?.kind === 'video' ? t('gallery.tapToReview') : t('gallery.photosAvailable', { count: imageCount || 1 })}
             </Text>
           </View>

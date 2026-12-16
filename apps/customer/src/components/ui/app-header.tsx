@@ -68,7 +68,7 @@ export function AppHeader() {
         backgroundColor={theme.colors.text}
         borderColor={theme.colors.text}
         icon={{ ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' }}
-        iconColor={theme.colors.accent}
+        iconColor={theme.colors.accentOnText}
         onPress={() => router.push('/cart')}
       />
     </View>

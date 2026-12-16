@@ -7,23 +7,17 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { SectionTitle } from '@/components/ui/section-title';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAppTheme, useThemeMode, type ThemeMode } from '@/hooks/use-theme';
+import { AppearancePicker } from '@/components/settings/appearance-picker';
+import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { useAosell } from '@/providers/aosell-provider';
 
 export default function SettingsScreen() {
   const theme = useAppTheme();
   const { t } = useLocale();
-  const { themeMode, setThemeMode } = useThemeMode();
   const { addresses, logout, notifications } = useAosell();
   const unreadCount = notifications.filter((item) => !item.isRead).length;
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const themeModeOptions: { value: ThemeMode; label: string }[] = [
-    { value: 'system', label: t('profileScreen.appearanceSystem') },
-    { value: 'light', label: t('profileScreen.appearanceLight') },
-    { value: 'dark', label: t('profileScreen.appearanceDark') },
-  ];
 
   function handleLogout() {
     if (isLoggingOut) {
@@ -65,7 +59,7 @@ export default function SettingsScreen() {
         <Text style={[styles.heading, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
           {t('profileScreen.appearance')}
         </Text>
-        <SegmentedControl options={themeModeOptions} value={themeMode} onChange={(mode) => void setThemeMode(mode)} />
+        <AppearancePicker />
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>

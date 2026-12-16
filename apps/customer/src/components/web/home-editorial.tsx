@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import { DEFAULT_CITY } from '@/constants/location';
+import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { getCuisineLabel, getDeliveryModeLabel } from '@/lib/i18n';
@@ -127,10 +128,10 @@ export function HomeEditorial() {
         {slides.length ? (
           <View style={styles.bannerFooter}>
             <View style={[styles.slideCaption, { backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: theme.radii.md }]}>
-              <Text style={[styles.slideDish, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              <Text style={[styles.slideDish, { color: onPhoto.text, fontFamily: theme.typography.label.fontFamily }]}>
                 {activeSlide?.title}
               </Text>
-              <Text style={[styles.slidePlace, { color: theme.colors.textMuted, fontFamily: theme.typography.micro.fontFamily }]}>
+              <Text style={[styles.slidePlace, { color: onPhoto.textMuted, fontFamily: theme.typography.micro.fontFamily }]}>
                 {activeSeller?.brandName}
               </Text>
             </View>

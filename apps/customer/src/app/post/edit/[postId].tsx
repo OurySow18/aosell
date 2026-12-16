@@ -94,13 +94,13 @@ export default function EditPostScreen() {
         </Text>
         <Pressable accessibilityRole="button" disabled={isSubmitting} hitSlop={8} onPress={() => void handleSubmit()}>
           {isSubmitting ? (
-            <ActivityIndicator color={theme.colors.accent} size="small" />
+            <ActivityIndicator color={theme.colors.accentText} size="small" />
           ) : (
             <Text
               style={[
                 styles.topBarAction,
                 styles.topBarSubmit,
-                { color: theme.colors.accent, fontFamily: theme.typography.label.fontFamily },
+                { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily },
               ]}>
               {t('editPost.submit')}
             </Text>
