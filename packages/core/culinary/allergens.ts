@@ -196,14 +196,16 @@ export const ALLERGEN_INFO: Record<Allergen, AllergenInfo> = {
 export type AllergenPresence = 'contains' | 'mayContain';
 
 /** Result of checking a dish against a buyer's allergies. */
-export type AllergenMatch = 'safe' | 'mayContain' | 'contains';
+export type AllergenMatch = 'safe' | 'mayContain' | 'unknown' | 'contains';
 
 export function allergenMatch(
-  food: { allergens: readonly Allergen[]; mayContain: readonly Allergen[] },
+  food: { allergens: readonly Allergen[]; mayContain: readonly Allergen[]; allergensUnknown?: boolean },
   avoid: readonly Allergen[]
 ): AllergenMatch {
   if (avoid.some((allergen) => food.allergens.includes(allergen))) return 'contains';
   if (avoid.some((allergen) => food.mayContain.includes(allergen))) return 'mayContain';
+  // Not checked by the cook: never "safe" for someone with allergies.
+  if (food.allergensUnknown && avoid.length) return 'unknown';
   return 'safe';
 }
 

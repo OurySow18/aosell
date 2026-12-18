@@ -68,6 +68,8 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
   const dishMatches = searchDishes(dishQuery).slice(0, 6);
   const ingredientMatches = searchIngredients(ingredientQuery, 8).filter((key) => !value.ingredientKeys.includes(key));
   const selectedDish = value.dishKey && isDishKey(value.dishKey) ? referenceDish(value.dishKey) : undefined;
+  // Allergen question: unanswered, "I know them" (lists shown) or "I don't know".
+  const allergensKnown = value.allergensUnknown === false || (!value.allergensUnknown && Boolean(value.allergensConfirmedAt));
 
   // Content changed → refresh derived facts, drop diets that no longer fit and
   // ask for a fresh confirmation.
@@ -189,7 +191,21 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
         </View>
       </FormGroup>
 
-      {/* Allergens */}
+      {/* Allergens: many home cooks don't know the word, so the lists only open once they say they know them. */}
+      <FormGroup title={t('food.allergenQuestion')} hint={t('food.allergenQuestionHint')}>
+        <View accessibilityRole="radiogroup" style={styles.wrap}>
+          <Chip label={t('food.allergenKnown')} on={allergensKnown} onPress={() => onChange({ ...value, allergensUnknown: false })} />
+          <Chip
+            label={t('food.allergenUnknown')}
+            on={Boolean(value.allergensUnknown)}
+            onPress={() => onChange({ ...value, allergensUnknown: true, allergensConfirmedAt: undefined })}
+          />
+        </View>
+        {value.allergensUnknown ? <Text style={[styles.hint, mutedStyle]}>{t('food.allergenUnknownNote')}</Text> : null}
+      </FormGroup>
+
+      {allergensKnown ? (
+      <>
       <FormGroup title={t('food.allergensTitle')} hint={t('food.allergensHint')}>
         <View style={styles.wrap}>
           {ALLERGENS.map((allergen) => {
@@ -238,6 +254,8 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
           ))}
         </View>
       </FormGroup>
+      </>
+      ) : null}
 
       <FormGroup title={t('food.dietsTitle')} hint={t('food.halalHint')}>
         <View style={styles.wrap}>
@@ -265,12 +283,14 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
 
       {issues.length ? <IssueList issues={issues} theme={theme} /> : null}
 
-      <CheckRow
-        label={t('food.confirm')}
-        checked={Boolean(value.allergensConfirmedAt)}
-        onPress={() => onChange({ ...value, allergensConfirmedAt: value.allergensConfirmedAt ? undefined : new Date().toISOString() })}
-        strong
-      />
+      {allergensKnown ? (
+        <CheckRow
+          label={t('food.confirm')}
+          checked={Boolean(value.allergensConfirmedAt)}
+          onPress={() => onChange({ ...value, allergensConfirmedAt: value.allergensConfirmedAt ? undefined : new Date().toISOString() })}
+          strong
+        />
+      ) : null}
     </View>
   );
 }

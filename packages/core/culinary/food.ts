@@ -109,6 +109,13 @@ export interface FoodDetails {
   reheatingInstructions?: string;
   /** When the cook last confirmed the allergen declaration. */
   allergensConfirmedAt?: string;
+  /**
+   * The cook answered "I don't know" to the allergen question: the dish can
+   * be published, buyers are told the allergens are not checked, and it is
+   * never shown as safe to someone avoiding allergens. Allergens coming from
+   * catalog ingredients are still listed.
+   */
+  allergensUnknown?: boolean;
 }
 
 export function emptyFoodDetails(overrides: Partial<FoodDetails> = {}): FoodDetails {
@@ -222,7 +229,7 @@ export function validateFoodDetails(food: FoodDetails): FoodIssue[] {
   if (!food.ingredientKeys.length && !food.extraIngredients.length) {
     issues.push({ code: 'noIngredients', severity: 'error' });
   }
-  if (!food.allergensConfirmedAt) {
+  if (!food.allergensConfirmedAt && !food.allergensUnknown) {
     issues.push({ code: 'allergensNotConfirmed', severity: 'error' });
   }
   for (const allergen of derived.allergens) {

@@ -192,3 +192,22 @@ describe('listingNeedsFoodDetails', () => {
     expect(listingNeedsFoodDetails('product', ['fabrics'])).toBe(false);
   });
 });
+
+describe('allergens: "I don\'t know"', () => {
+  const { emptyFoodDetails, canPublishFood, validateFoodDetails } = jest.requireActual('@aosell/core/culinary');
+  const { allergenMatch } = jest.requireActual('@aosell/core/culinary/allergens');
+  const base = emptyFoodDetails({ extraIngredients: ['riz'] });
+
+  it('lets an unconfirmed dish be published when the cook does not know', () => {
+    expect(canPublishFood(base)).toBe(false);
+    expect(canPublishFood({ ...base, allergensUnknown: true })).toBe(true);
+    expect(validateFoodDetails({ ...base, allergensUnknown: true }).some((issue: { code: string }) => issue.code === 'allergensNotConfirmed')).toBe(false);
+  });
+
+  it('is never "safe" for a buyer avoiding allergens', () => {
+    const unknown = { allergens: [], mayContain: [], allergensUnknown: true };
+    expect(allergenMatch(unknown, ['peanuts'])).toBe('unknown');
+    expect(allergenMatch(unknown, [])).toBe('safe');
+    expect(allergenMatch({ ...unknown, allergens: ['peanuts'] }, ['peanuts'])).toBe('contains');
+  });
+});

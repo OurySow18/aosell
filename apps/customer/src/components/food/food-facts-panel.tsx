@@ -60,6 +60,8 @@ export function FoodFactsPanel({
   const fitMessages: string[] = [];
   if (fit?.allergens === 'contains') {
     fitMessages.push(t('food.fitContains', { allergens: food.allergens.filter((a) => avoided.includes(a)).map(allergenLabel).join(', ') }));
+  } else if (fit?.allergens === 'unknown') {
+    fitMessages.push(t('food.fitUnknown'));
   } else if (fit?.allergens === 'mayContain') {
     fitMessages.push(t('food.fitMayContain', { allergens: food.mayContain.filter((a) => avoided.includes(a)).map(allergenLabel).join(', ') }));
   }
@@ -84,7 +86,13 @@ export function FoodFactsPanel({
         </View>
       ) : null}
 
-      <Section label={t('food.contains')} theme={theme}>
+      {food.allergensUnknown && fit?.allergens !== 'unknown' ? (
+        <View style={[styles.alert, { backgroundColor: theme.colors.warningTint, borderRadius: theme.radii.md }]}>
+          <Text style={[styles.body, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('food.allergensUnknownBuyer')}</Text>
+        </View>
+      ) : null}
+
+      <Section label={t(food.allergensUnknown ? 'food.containsAtLeast' : 'food.contains')} theme={theme}>
         {food.allergens.length ? (
           <View style={styles.wrap}>
             {food.allergens.map((allergen) => (
@@ -92,7 +100,7 @@ export function FoodFactsPanel({
             ))}
           </View>
         ) : (
-          <Text style={[styles.body, { color: theme.colors.text }]}>{t('food.noAllergens')}</Text>
+          <Text style={[styles.body, { color: theme.colors.text }]}>{t(food.allergensUnknown ? 'food.allergensNotGiven' : 'food.noAllergens')}</Text>
         )}
       </Section>
 
