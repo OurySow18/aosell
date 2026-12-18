@@ -14,7 +14,6 @@ import { AvailabilityEditor, OptionGroupsEditor } from '@/components/food/option
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { AppScreen } from '@/components/ui/app-screen';
-import { CondimentTagInput } from '@/components/ui/condiment-tag-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
 import { onPhoto } from '@/constants/theme';
@@ -165,6 +164,8 @@ function ListingEditorForm({
   const [dishMode, setDishMode] = useState<DishMode>(draft?.dishMode ?? (existing?.dishId ? 'catalog-picked' : 'none'));
   const [selectedDishId, setSelectedDishId] = useState<string | undefined>(draft ? draft.selectedDishId : existing?.dishId);
   const [newDishCuisine, setNewDishCuisine] = useState<Cuisine | undefined>(draft ? draft.newDishCuisine : currentSellerProfile?.cuisineSpecialties[0]);
+  // Condiments are no longer asked (they doubled the ingredients and buyers
+  // never saw them); existing ones are kept as they are when saving.
   const [condimentInputs, setCondimentInputs] = useState<string[]>(draft?.condimentInputs ?? existing?.condiments.map((entry) => entry.nameSnapshot) ?? []);
   const [food, setFood] = useState<FoodDetails>(draft?.food ?? existing?.food ?? emptyFoodDetails());
   const needsFood = listingNeedsFoodDetails(type, categories);
@@ -540,16 +541,6 @@ function ListingEditorForm({
                   })}
                 </View>
               </View>
-
-              {isMeal && dishMode !== 'none' ? (
-                <CondimentTagInput
-                  label={t('listingEditor.condimentsLabel')}
-                  values={condimentInputs}
-                  onChange={setCondimentInputs}
-                  suggestions={condiments}
-                  placeholder={t('listingEditor.condimentsPlaceholder')}
-                />
-              ) : null}
             </>
           ) : null}
 
