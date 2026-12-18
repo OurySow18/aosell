@@ -34,6 +34,8 @@ const listingStatuses = ['draft', 'active', 'paused', 'hidden', 'archived'] as c
 const deliveryModes = ['aosell', 'seller'] as const;
 
 type DishMode = 'none' | 'catalog-picked' | 'creating-new';
+const PHOTO_GAP = 10;
+
 type StepKey = 'dish' | 'photos' | 'price' | 'details' | 'availability' | 'publish';
 /** A photo already online (media) or just picked on the device (local, uploaded on save). */
 type PhotoItem = { key: string; media?: ListingMedia; local?: PickedPhoto };
@@ -74,6 +76,10 @@ export default function ListingEditorScreen() {
   const [categories, setCategories] = useState<string[]>(existing?.categories ?? []);
   // Legacy free-text categories stay selectable so editing never drops them.
   const categoryChoices = Array.from(new Set([...categoryOptions(sellerType), ...(existing?.categories ?? [])]));
+  // Tiles get a computed size: a percentage width with aspectRatio rendered
+  // them 0 pt wide on iOS (the photo was picked but nothing showed).
+  const [photoGridWidth, setPhotoGridWidth] = useState(0);
+  const photoTileSize = photoGridWidth ? Math.min(200, Math.floor((photoGridWidth - 2 * PHOTO_GAP) / 3)) : 96;
   const [photos, setPhotos] = useState<PhotoItem[]>(() =>
     [...(existing?.media ?? [])].filter((item) => item.type === 'image').sort((a, b) => a.sortOrder - b.sortOrder).map((media) => ({ key: media.id, media }))
   );
@@ -438,9 +444,9 @@ export default function ListingEditorScreen() {
                 {t('listingWizard.photosCount', { count: photos.length, max: MAX_LISTING_PHOTOS })}
               </Text>
               {photos.length ? (
-                <View style={styles.photoGrid}>
+                <View style={styles.photoGrid} onLayout={(event) => setPhotoGridWidth(event.nativeEvent.layout.width)}>
                   {photos.map((item, index) => (
-                    <View key={item.key} style={[styles.photoTile, { borderRadius: theme.radii.md, backgroundColor: theme.colors.imagePlaceholder }]}>
+                    <View key={item.key} style={[styles.photoTile, { width: photoTileSize, height: photoTileSize, borderRadius: theme.radii.md, backgroundColor: theme.colors.imagePlaceholder }]}>
                       <Image contentFit="cover" source={{ uri: item.local?.uri ?? item.media?.url }} style={StyleSheet.absoluteFillObject} />
                       {index === 0 ? (
                         <View style={[styles.coverBadge, { backgroundColor: theme.colors.accent }]}>
@@ -695,8 +701,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, lineHeight: 19 },
   hint: { fontSize: 13, lineHeight: 18 },
   error: { fontSize: 13, lineHeight: 18 },
-  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  photoTile: { width: '31%', flexGrow: 1, maxWidth: 200, aspectRatio: 1, overflow: 'hidden' },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: PHOTO_GAP },
+  photoTile: { overflow: 'hidden' },
   coverBadge: { position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   coverBadgeText: { fontSize: 11, lineHeight: 14 },
   removePhoto: { position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
