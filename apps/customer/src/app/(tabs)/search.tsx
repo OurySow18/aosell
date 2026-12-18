@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { buildCuisineFilter } from '@aosell/core/cuisine-filter';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,7 +33,7 @@ const quickCities = [DEFAULT_CITY, 'Berlin', 'Hamburg', 'München'];
 export default function SearchScreen() {
   const theme = useAppTheme();
   const { t } = useLocale();
-  const { searchListings, sellers, listings, getSellerById, addToCart } = useAosell();
+  const { searchListings, sellers, listings, dishes, getSellerById, addToCart } = useAosell();
   const params = useLocalSearchParams<{ type?: string; deliveryMode?: string }>();
   const initialType = toggleOptions.type.includes(params.type as (typeof toggleOptions.type)[number])
     ? (params.type as (typeof toggleOptions.type)[number])
@@ -56,18 +57,17 @@ export default function SearchScreen() {
   const results = searchListings({ query, type, deliveryMode, sellerType, countryCode, city });
 
   const visibleSellers = sellers.filter(isSellerPublic);
-  const availableCuisines = Array.from(new Set(visibleSellers.flatMap((seller) => seller.cuisineSpecialties)));
+  const cuisineFilter = buildCuisineFilter(listings, visibleSellers, dishes);
+  const availableCuisines = cuisineFilter.available;
   const cuisineFilteredListings =
-    selectedCuisine === 'all'
-      ? listings
-      : listings.filter((listing) => getSellerById(listing.sellerId)?.cuisineSpecialties.includes(selectedCuisine));
+    selectedCuisine === 'all' ? listings : listings.filter((listing) => cuisineFilter.listingMatches(listing, selectedCuisine));
   const mealListings = cuisineFilteredListings.filter((listing) => listing.type === 'meal');
   const spotlight = mealListings.find((listing) => listing.isFeatured) ?? mealListings[0];
   const spotlightSeller = spotlight ? getSellerById(spotlight.sellerId) : undefined;
   const nearbySellers =
     selectedCuisine === 'all'
       ? visibleSellers.slice(0, 6)
-      : visibleSellers.filter((seller) => seller.cuisineSpecialties.includes(selectedCuisine));
+      : visibleSellers.filter((seller) => cuisineFilter.sellerMatches(seller, selectedCuisine));
 
   async function handleAddSpotlight() {
     if (!spotlight) {
