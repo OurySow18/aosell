@@ -42,6 +42,8 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Déc. 2026 | Domaine `aosell.app` (Cloudflare), site sur Firebase Hosting, e-mail `kontakt@aosell.app` via Google Workspace (domaine secondaire) |
 | Déc. 2026 | Page d'entrée du web : page de présentation tant qu'il y a moins de 15 vendeurs actifs (publics, avec une annonce active illustrée), puis directement le fil ; la présentation reste sur `/decouvrir` (`packages/core/entry-page.ts`) |
 | Déc. 2026 | Thèmes de l'app client : Système, Clair, Sombre, Sépia, Contraste élevé (WCAG AAA), combinables avec 4 couleurs d'accent (Mangue, Bissap, Baobab, Indigo). Couleurs dans `packages/core/theme.ts` (`buildTheme`), contrastes vérifiés par `theme-contrast.test.ts`. Règles : texte sur l'accent = `onAccent`, accent en texte = `accentText`, bloc foncé = `inverse`, pastilles sur photo = `onPhoto` |
+| Déc. 2026 | Plats : nombre de portions par semaine (lundi–dimanche, heure allemande) au lieu d'un stock. Le serveur compte les portions des commandes payées dans `listings.weekSales` (Cloud Function `countWeeklyPortions`), les rend à l'annulation, et `createPaymentIntent` refuse un paiement qui dépasserait (`weekFull`). Une précommande compte dans la semaine de son créneau. Logique : `packages/core/weekly-portions.ts` |
+| Déc. 2026 | Création d'annonce en étapes avec barre de progression : le plat, photos (6 max, la première en couverture), prix en euros et portions, ingrédients ou étiquetage, disponibilité et livraison, vérification |
 | Avant déc. 2026 | Un panier = un seul vendeur |
 | Avant déc. 2026 | Commission livreur : 15 % du total de la commande, payée hors de l'app pour l'instant |
 

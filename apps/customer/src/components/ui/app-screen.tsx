@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, type Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSegments } from 'expo-router';
@@ -10,9 +10,11 @@ import { useAppTheme } from '@/hooks/use-theme';
 type AppScreenProps = {
   children: ReactNode;
   padded?: boolean;
+  /** To scroll back to the top, e.g. between the steps of a form. */
+  scrollRef?: Ref<ScrollView>;
 };
 
-export function AppScreen({ children, padded = true }: AppScreenProps) {
+export function AppScreen({ children, padded = true, scrollRef }: AppScreenProps) {
   const theme = useAppTheme();
   const segments = useSegments();
   const isSearchScreen = segments[segments.length - 1] === 'search';
@@ -20,6 +22,7 @@ export function AppScreen({ children, padded = true }: AppScreenProps) {
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, padded && { paddingHorizontal: 20, paddingTop: 12, paddingBottom: theme.spacing[8] }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>

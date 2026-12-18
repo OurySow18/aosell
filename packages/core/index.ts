@@ -12,6 +12,7 @@ export * from './seller-orders';
 export * from './seller-onboarding';
 export * from './listing-codes';
 export * from './slug';
+export * from './weekly-portions';
 export * from './places';
 export * from './legal';
 export * from './fulfilment';

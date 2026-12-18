@@ -66,6 +66,8 @@ function orderLineAllergens(listing: Listing | undefined, selectedOptions: Selec
 
 type SaveListingInput = {
   id?: string;
+  inventory?: Listing['inventory'];
+  media?: Listing['media'];
   title: string;
   description: string;
   amountCents: number;
@@ -150,6 +152,7 @@ type AosellContextValue = {
   complianceDocuments: ComplianceDocument[];
   submitComplianceDocument: (input: ComplianceSubmission) => Promise<void>;
   saveListing: (input: SaveListingInput) => Promise<Listing | null>;
+  setListingMedia: (listing: Listing, media: Listing['media']) => Promise<Listing>;
   getListingById: (id: string) => Listing | undefined;
   getSellerById: (id: string) => SellerProfile | undefined;
   getDishById: (id: string) => Dish | undefined;
@@ -576,6 +579,13 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     setComplianceDocuments((documents) => [...documents.filter((document) => document.type !== saved.type), saved]);
   }
 
+  async function setListingMedia(listing: Listing, media: Listing['media']) {
+    const updated = await ListingRepository.updateMedia(listing, media);
+    setOwnedListings((current) => mergeById(current, [updated]));
+    if (updated.status === 'active') setPublicListings((current) => mergeById(current, [updated]));
+    return updated;
+  }
+
   async function saveListing(input: SaveListingInput) {
     if (!currentSellerProfile) {
       return null;
@@ -982,6 +992,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         complianceDocuments,
         submitComplianceDocument,
         saveListing,
+        setListingMedia,
         getListingById,
         getSellerById,
         getDishById,

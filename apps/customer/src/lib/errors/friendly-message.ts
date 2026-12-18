@@ -87,9 +87,15 @@ export function getFriendlyPaymentError(error: unknown): string {
     case 'Failed':
     case 'auth/network-request-failed':
       return translate('payment.errors.network');
-    // Pre-order capacity, from createPaymentIntent.
+    // Pre-order capacity and weekly portions, from createPaymentIntent.
     case 'functions/resource-exhausted':
-      return translate(errorMessage(error) === 'dayFull' ? 'payment.errors.dayFull' : 'payment.errors.slotFull');
+      return translate(
+        errorMessage(error) === 'weekFull'
+          ? 'payment.errors.weekFull'
+          : errorMessage(error) === 'dayFull'
+            ? 'payment.errors.dayFull'
+            : 'payment.errors.slotFull'
+      );
     default:
       return translate('payment.errors.generic');
   }

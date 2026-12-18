@@ -3,6 +3,7 @@ import { canPublishFood } from './culinary/food';
 import { canPublishProduct } from './product';
 import { listingNeedsFoodDetails } from './seller-types';
 import { isPickupOrder } from './fulfilment';
+import { weeklyRemaining } from './weekly-portions';
 import type { Listing, Order, OrderStatus } from './types';
 
 // ---------------------------------------------------------------------------
@@ -201,7 +202,9 @@ export function canListingGoLive(listing: CatalogueFields) {
   return true;
 }
 
-export function isOutOfStock(listing: Pick<Listing, 'inventory'>) {
+/** No units left, or (dishes) every portion of this week already sold. */
+export function isOutOfStock(listing: Pick<Listing, 'inventory' | 'weekSales'>) {
+  if (weeklyRemaining(listing) === 0) return true;
   return !listing.inventory.isUnlimited && (listing.inventory.quantity ?? 0) <= 0;
 }
 

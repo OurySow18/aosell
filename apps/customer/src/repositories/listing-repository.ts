@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
+import { Timestamp, collection, deleteField, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import { buildSearchTokens } from '@/lib/firebase/search-tokens';
 import { db } from '@aosell/core/lib/firebase/config';
@@ -6,7 +6,7 @@ import { logFirestoreListenerError } from '@aosell/core/lib/firebase/listener-er
 import { fromFirestoreListingDoc, toFirestoreListingDoc } from '@aosell/core/lib/firebase/mappers';
 import { demoListings } from '@/services/mock-data';
 import type { FoodDetails, ListingAvailability, OptionGroup } from '@aosell/core/culinary';
-import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';
+import type { Inventory, Listing, ListingCondimentEntry, ListingMedia, SellerProfile } from '@/types/domain';
 import type { FirestoreListingDoc } from '@/types/firestore';
 import type { ProductDetails } from '@aosell/core/product';
 import { listingSlug } from '@aosell/core/slug';
@@ -63,6 +63,10 @@ export const ListingRepository = {
       options?: OptionGroup[];
       availability?: ListingAvailability;
       product?: ProductDetails;
+      /** Stock and weekly portions; the server-side weekly count is never sent. */
+      inventory?: Inventory;
+      /** Photos, first = cover. Absent = keep the current ones. */
+      media?: ListingMedia[];
     },
     existing?: Listing
   ) {
@@ -82,9 +86,9 @@ export const ListingRepository = {
       city: input.city,
       tags: input.tags,
       categories: input.categories,
-      media: existing?.media ?? [],
+      media: (input.media ?? existing?.media ?? []).map((item, index) => ({ ...item, sortOrder: index })),
       attributes: existing?.attributes ?? [],
-      inventory: existing?.inventory ?? { isUnlimited: false, quantity: 10 },
+      inventory: input.inventory ?? existing?.inventory ?? { isUnlimited: true },
       dishId: input.dishId,
       condiments: input.condiments,
       food: input.food,
@@ -112,7 +116,24 @@ export const ListingRepository = {
     for (const key of ['food', 'options', 'availability', 'product'] as const) {
       if (listing[key] === undefined && existing?.[key] !== undefined) document[key] = deleteField();
     }
+    // The inventory map is merged too: a limit the seller removed is deleted.
+    const inventory: Record<string, unknown> = { ...listing.inventory };
+    for (const key of ['quantity', 'weeklyPortions'] as const) {
+      if (listing.inventory[key] === undefined && existing?.inventory[key] !== undefined) inventory[key] = deleteField();
+    }
+    document.inventory = inventory;
     await setDoc(ref, document, { merge: true });
     return listing;
+  },
+
+  /** Replaces a saved listing's photos (first = cover), e.g. right after uploading new ones. */
+  async updateMedia(listing: Listing, media: ListingMedia[]): Promise<Listing> {
+    const ordered = media.map((item, index) => ({ ...item, sortOrder: index }));
+    await updateDoc(doc(db, 'listings', listing.id), {
+      media: ordered,
+      primaryImageUrl: ordered[0]?.url ?? deleteField(),
+      updatedAt: Timestamp.now(),
+    });
+    return { ...listing, media: ordered, updatedAt: new Date().toISOString() };
   },
 };

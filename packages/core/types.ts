@@ -261,6 +261,8 @@ export interface Inventory {
   quantity?: number;
   isUnlimited: boolean;
   sku?: string;
+  /** Dishes: portions the cook can make per week (Monday–Sunday). Absent = no limit. See weekly-portions.ts. */
+  weeklyPortions?: number;
 }
 
 export interface Listing {
@@ -284,6 +286,8 @@ export interface Listing {
   media: ListingMedia[];
   attributes: ListingAttribute[];
   inventory: Inventory;
+  /** Portions sold per week ("2026-W51" → 12), counted by the server only. */
+  weekSales?: Record<string, number>;
   dishId?: UUID;
   condiments: ListingCondimentEntry[];
   /** Ingredients, allergens, diets, portion… for meals and food products. */

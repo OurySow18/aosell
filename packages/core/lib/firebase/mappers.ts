@@ -233,6 +233,7 @@ export function fromFirestoreListingDoc(id: string, doc: FirestoreListingDoc): L
     media: doc.media ?? [],
     attributes: doc.attributes ?? [],
     inventory: doc.inventory ?? { isUnlimited: true },
+    weekSales: doc.weekSales,
     dishId: doc.dishId,
     condiments: doc.condiments ?? [],
     food: doc.food,
@@ -256,9 +257,9 @@ export function toFirestoreListingDoc(
   // Several of these are routinely undefined in practice (no video, not yet
   // published, no dish linked, no photos) — setDoc() rejects a literal
   // undefined field value, so each one is only included when actually set.
-  // shortCode is never written by a client: the server assigns it, and the
-  // merge on save keeps it (firestore.rules refuses any change).
-  const { shortCode: _serverAssigned, dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, food, options, availability, product, ...rest } = listing;
+  // shortCode and weekSales are never written by a client: the server owns
+  // them, and the merge on save keeps them (firestore.rules refuses any change).
+  const { shortCode: _serverAssigned, weekSales: _serverCounted, dishId, linkedVideoUrl, publishedAt, compareAtPrice, averageRating, reviewCount, food, options, availability, product, ...rest } = listing;
   const primaryImageUrl = listing.media[0]?.url;
   return {
     ...rest,

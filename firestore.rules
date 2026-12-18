@@ -135,7 +135,9 @@ service cloud.firestore {
     function isSafeListingUpdate() {
       return request.resource.data.sellerId == resource.data.sellerId
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.get('shortCode', null) == resource.data.get('shortCode', null);
+        && request.resource.data.get('shortCode', null) == resource.data.get('shortCode', null)
+        // Weekly sales are counted by the server only (packages/core/weekly-portions.ts).
+        && request.resource.data.get('weekSales', null) == resource.data.get('weekSales', null);
     }
 
     // Mirrors CUISINES in packages/core/culinary/cuisines.ts.
@@ -538,7 +540,8 @@ service cloud.firestore {
         )
         && request.resource.data.searchTokens is list
         && request.resource.data.hasVideo is bool
-        && !('shortCode' in request.resource.data);
+        && !('shortCode' in request.resource.data)
+        && !('weekSales' in request.resource.data);
 
       allow update: if (isSellerOwnerBySellerId(resource.data.sellerId) || isAdmin())
         && isPublicListingData()

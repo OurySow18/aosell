@@ -13,6 +13,7 @@ import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
 import { listingSlug } from './slug';
+import { assertWeeklyPortions, countOrderPortions } from './weekly-portions';
 
 export { sendQueuedMail } from './send-mail';
 import {
@@ -84,6 +85,7 @@ export const createPaymentIntent = onCall({ secrets: [stripeSecretKey] }, async 
   }
 
   await assertSlotCapacity(orderId, order);
+  await assertWeeklyPortions(db, order);
 
   const stripe = getStripeClient();
   const intent = await stripe.paymentIntents.create({
@@ -669,6 +671,12 @@ export const onOrderDelivered = onDocumentUpdated('orders/{orderId}', async (eve
 // so a new listing is coded within seconds and the title stored next to the
 // code stays current; once coded, a write only touches listing_codes when the
 // title changed, so this does not loop.
+// Portions per week (packages/core/weekly-portions.ts): paid orders count
+// towards each dish's weekly portions, cancelled or refunded ones give them back.
+export const countWeeklyPortions = onDocumentWritten('orders/{orderId}', async (event) => {
+  await countOrderPortions(db, event.data?.before.data(), event.data?.after.data());
+});
+
 export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}', async (event) => {
   if (!event.data?.after.exists) return;
   const after = event.data.after.data() ?? {};

@@ -14,6 +14,7 @@ import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
 import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
+import { weeklyRemaining } from '@aosell/core/weekly-portions';
 import { CookInfoPanel } from '@/components/food/cook-info-panel';
 import { SellerLegalFooter } from '@/components/legal/seller-legal-footer';
 import { ImpressumPanel, RestaurantInfoPanel, ShopInfoPanel } from '@/components/food/restaurant-info-panel';
@@ -507,7 +508,8 @@ function MenuRow({
   const { cart, updateCartQuantity } = useAosell();
   const hasOptions = Boolean(listing.options?.length || listing.product?.variants.length);
   const unitPrice = basePriceText(listing.price.amountCents, listing.product);
-  const availableNow = isAvailableAt(listing.availability);
+  const portionsLeft = weeklyRemaining(listing);
+  const availableNow = isAvailableAt(listing.availability) && portionsLeft !== 0;
   // Lines with options are managed in the cart; only plain lines get a stepper here.
   const cartItem =
     cart?.sellerId === listing.sellerId && !hasOptions ? cart.items.find((item) => cartLineKey(item) === listing.id) : undefined;
@@ -537,6 +539,11 @@ function MenuRow({
         {listing.availability?.days?.length ? (
           <Text style={[styles.menuRowDescription, { color: availableNow ? theme.colors.textMuted : theme.colors.warning, fontFamily: theme.typography.label.fontFamily }]}>
             {t('options.servedOn', { days: listing.availability.days.map((day) => WEEKDAY_LABELS[day][getI18nLocale()]).join(', ') })}
+          </Text>
+        ) : null}
+        {portionsLeft !== undefined ? (
+          <Text style={[styles.menuRowDescription, { color: portionsLeft ? theme.colors.textMuted : theme.colors.warning, fontFamily: theme.typography.label.fontFamily }]}>
+            {portionsLeft ? t('listingDetail.portionsLeftThisWeek', { count: portionsLeft }) : t('listingDetail.soldOutThisWeek')}
           </Text>
         ) : null}
         <View style={styles.menuRowPriceLine}>

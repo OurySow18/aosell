@@ -1,4 +1,4 @@
-import { Timestamp, collection, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { Timestamp, collection, deleteField, doc, onSnapshot, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import { COMPLIANCE_DOCUMENT_TYPES, type ComplianceDocument } from '../culinary';
 import { db } from '../lib/firebase/config';
@@ -12,7 +12,7 @@ import type { Listing, Order, SellerProfile } from '../types';
 /** The listing fields the seller screens need. */
 export type SellerListing = Pick<
   Listing,
-  'id' | 'sellerId' | 'type' | 'title' | 'shortCode' | 'status' | 'price' | 'categories' | 'inventory' | 'food' | 'product' | 'options' | 'createdAt'
+  'id' | 'sellerId' | 'type' | 'title' | 'shortCode' | 'status' | 'price' | 'categories' | 'inventory' | 'weekSales' | 'food' | 'product' | 'options' | 'createdAt'
 > & { imageUrl?: string };
 
 function toSellerListing(id: string, data: Record<string, any>): SellerListing {
@@ -26,6 +26,7 @@ function toSellerListing(id: string, data: Record<string, any>): SellerListing {
     price: data.price ?? { amountCents: 0, currency: 'EUR' },
     categories: data.categories ?? [],
     inventory: data.inventory ?? { isUnlimited: true },
+    weekSales: data.weekSales,
     food: data.food,
     product: data.product,
     options: data.options,
@@ -153,8 +154,10 @@ export const SellerWorkspaceRepository = {
 
   /** Units in stock; null means unlimited. */
   async setStock(listingId: string, quantity: number | null) {
+    // Field paths, not a new map: the weekly portion limit must survive.
     await updateDoc(doc(db, 'listings', listingId), {
-      inventory: quantity === null ? { isUnlimited: true } : { isUnlimited: false, quantity: Math.max(0, Math.round(quantity)) },
+      'inventory.isUnlimited': quantity === null,
+      'inventory.quantity': quantity === null ? deleteField() : Math.max(0, Math.round(quantity)),
       updatedAt: createTimestamp(),
     });
   },

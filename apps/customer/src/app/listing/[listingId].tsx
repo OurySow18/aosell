@@ -23,6 +23,7 @@ import {
 } from '@aosell/core/culinary';
 import { dishIngredients } from '@aosell/core/ingredient-basket';
 import { variantAsSelectedOption } from '@aosell/core/product';
+import { weeklyRemaining } from '@aosell/core/weekly-portions';
 import { FoodFactsPanel } from '@/components/food/food-facts-panel';
 import { ProductFactsPanel, VariantPicker } from '@/components/shop/product-facts-panel';
 import { basePriceText } from '@/lib/listing-price';
@@ -62,7 +63,10 @@ export default function ListingDetailScreen() {
   // Until the buyer picks one, the first variant in stock (the listing may load after mount).
   const selectedVariant = variants.find((variant) => variant.id === variantId) ?? variants.find((variant) => variant.available);
   // A product with variants can only be bought once one is picked and in stock.
-  const availableNow = isAvailableAt(listing?.availability) && (!variants.length || Boolean(selectedVariant?.available));
+  // Dishes with a weekly limit: nothing left this week means it cannot be ordered until Monday.
+  const portionsLeft = listing ? weeklyRemaining(listing) : undefined;
+  const availableNow =
+    isAvailableAt(listing?.availability) && (!variants.length || Boolean(selectedVariant?.available)) && portionsLeft !== 0;
 
   function chosenOptions() {
     const options = buildSelectedOptions(optionGroups, selection);
@@ -131,9 +135,14 @@ export default function ListingDetailScreen() {
     .slice(0, 3);
   const categoryText = listing.categories.length ? listing.categories.map(getCategoryLabel).join(', ') : t('listingDetail.general');
   const tagText = listing.tags.length ? listing.tags.join(', ') : t('listingDetail.noTags');
-  const stockLabel = listing.inventory.isUnlimited
-    ? t('listingDetail.availableOnDemand')
-    : t('listingDetail.leftCount', { count: listing.inventory.quantity ?? 0 });
+  const stockLabel =
+    portionsLeft !== undefined
+      ? portionsLeft
+        ? t('listingDetail.portionsLeftThisWeek', { count: portionsLeft })
+        : t('listingDetail.soldOutThisWeek')
+      : listing.inventory.isUnlimited
+        ? t('listingDetail.availableOnDemand')
+        : t('listingDetail.leftCount', { count: listing.inventory.quantity ?? 0 });
   const ratingLabel = listing.averageRating
     ? t('listingDetail.reviews', { rating: listing.averageRating.toFixed(1), count: listing.reviewCount ?? 0 })
     : t('listingDetail.newListing');
