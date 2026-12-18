@@ -1,4 +1,4 @@
-import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 
 import type { BusinessInfo } from '../business';
 import type { ShopProfile } from '../shop';
@@ -161,6 +161,16 @@ export const SellerRepository = {
     await updateDoc(doc(db, 'seller_profiles', sellerId), {
       cook: stripUndefined(cook),
       cuisineSpecialties: cook.cuisines,
+      updatedAt: createTimestamp(),
+    });
+  },
+
+  /** Adds cuisines to the shop's specialties (and to the cook profile, which they mirror). */
+  async addCuisineSpecialties(sellerId: string, cuisines: Cuisine[], hasCook: boolean) {
+    if (!cuisines.length) return;
+    await updateDoc(doc(db, 'seller_profiles', sellerId), {
+      cuisineSpecialties: arrayUnion(...cuisines),
+      ...(hasCook ? { 'cook.cuisines': arrayUnion(...cuisines) } : {}),
       updatedAt: createTimestamp(),
     });
   },

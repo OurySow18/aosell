@@ -145,6 +145,7 @@ type AosellContextValue = {
   ensureSellerProfile: () => Promise<SellerProfile | null>;
   setSellerOpen: (isOpen: boolean) => Promise<void>;
   saveCookProfile: (cook: CookProfile) => Promise<void>;
+  addCuisineSpecialties: (cuisines: Cuisine[]) => Promise<void>;
   saveRestaurantProfile: (restaurant: RestaurantProfile) => Promise<void>;
   saveBusinessInfo: (business: BusinessInfo) => Promise<void>;
   saveShopProfile: (shop: ShopProfile) => Promise<void>;
@@ -538,6 +539,18 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     const apply = (seller: SellerProfile) => ({ ...seller, cook, cuisineSpecialties: cook.cuisines });
     setCurrentSellerProfile((current) => (current ? apply(current) : current));
     setSellers((current) => current.map((seller) => (seller.id === currentSellerProfile.id ? apply(seller) : seller)));
+  }
+
+  async function addCuisineSpecialties(cuisines: Cuisine[]) {
+    const seller = currentSellerProfile;
+    const added = cuisines.filter((cuisine) => !seller?.cuisineSpecialties.includes(cuisine));
+    if (!seller || !added.length) {
+      return;
+    }
+    await SellerRepository.addCuisineSpecialties(seller.id, added, Boolean(seller.cook));
+    const cuisineSpecialties = [...seller.cuisineSpecialties, ...added];
+    const cook = seller.cook ? { ...seller.cook, cuisines: Array.from(new Set([...seller.cook.cuisines, ...added])) } : seller.cook;
+    await patchCurrentSeller({ cuisineSpecialties, cook });
   }
 
   async function patchCurrentSeller(patch: Partial<SellerProfile>) {
@@ -986,6 +999,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         ensureSellerProfile,
         setSellerOpen,
         saveCookProfile,
+        addCuisineSpecialties,
         saveRestaurantProfile,
         saveBusinessInfo,
         saveShopProfile,

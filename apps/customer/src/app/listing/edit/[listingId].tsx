@@ -48,7 +48,7 @@ export default function ListingEditorScreen() {
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId ?? 'new';
   const theme = useAppTheme();
   const { t, locale } = useLocale();
-  const { currentSellerProfile, dishes, condiments, getListingById, saveListing, setListingMedia } = useAosell();
+  const { currentSellerProfile, addCuisineSpecialties, dishes, condiments, getListingById, saveListing, setListingMedia } = useAosell();
   const existing = listingId === 'new' ? undefined : getListingById(listingId);
   const sellerType = currentSellerProfile?.type ?? 'individual';
   const listingTypes = allowedListingTypes(sellerType);
@@ -366,6 +366,10 @@ export default function ListingEditorScreen() {
                         value={newDishCuisine ? [newDishCuisine] : []}
                         onChange={(next) => setNewDishCuisine(next[0])}
                         suggestions={currentSellerProfile.cuisineSpecialties}
+                        onAddSuggestions={(added) => {
+                          // Not blocking: the dish keeps its cuisine even if this write fails.
+                          addCuisineSpecialties(added).catch(() => undefined);
+                        }}
                       />
                     </SellerUiProvider>
                   ) : null}
