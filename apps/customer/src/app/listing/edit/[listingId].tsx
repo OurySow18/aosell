@@ -44,7 +44,6 @@ export default function ListingEditorScreen() {
   const statusOptions: readonly ListingStatus[] = canPublish ? listingStatuses : listingStatuses.filter((option) => option !== 'active');
 
   const [title, setTitle] = useState(existing?.title ?? '');
-  const [slug, setSlug] = useState(existing?.slug ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [amount, setAmount] = useState(String(existing?.price.amountCents ?? 0));
   const [type, setType] = useState<ListingType>(
@@ -120,7 +119,6 @@ export default function ListingEditorScreen() {
   async function handleSave() {
     const parsed = listingSchema.safeParse({
       title,
-      slug,
       description,
       amountCents: Number(amount),
       type,
@@ -196,7 +194,6 @@ export default function ListingEditorScreen() {
 
       <View style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
         <AppInput label={t('common.title')} value={title} onChangeText={setTitle} />
-        <AppInput label={t('common.slug')} value={slug} onChangeText={setSlug} />
         <AppInput label={t('common.description')} value={description} onChangeText={setDescription} multiline />
         <AppInput label={t('common.priceInCents')} value={amount} onChangeText={setAmount} />
         {type === 'product' && product.variants.length ? (

@@ -1,5 +1,7 @@
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 
+import { listingSlug } from './slug';
+
 // Mirrors packages/core/listing-codes.ts (functions cannot import the app
 // packages): 6 characters, no 0/O/1/I/L, always letters AND digits.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -17,7 +19,8 @@ export function generateListingCode(): string {
 /**
  * Gives a listing its permanent code, reserved in listing_codes/{code} in the
  * same transaction so two listings can never share one. Also keeps the title
- * stored next to the code current. Returns the listing's code, or null when
+ * stored next to the code current, and the listing's slug equal to
+ * "name-code" (unique because the code is; a seller never sets it). Returns the listing's code, or null when
  * the listing no longer exists.
  */
 export async function assignListingCode(db: Firestore, listingId: string): Promise<string | null> {
@@ -36,6 +39,8 @@ export async function assignListingCode(db: Firestore, listingId: string): Promi
         if (!reserved.exists || reserved.get('title') !== title) {
           tx.set(codeRef, { listingId, sellerId: data.sellerId, title, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
         }
+        const slug = listingSlug(title, data.shortCode);
+        if (data.slug !== slug) tx.update(listingRef, { slug });
         return { done: true, code: data.shortCode as string };
       }
 
@@ -49,7 +54,7 @@ export async function assignListingCode(db: Firestore, listingId: string): Promi
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      tx.update(listingRef, { shortCode: code });
+      tx.update(listingRef, { shortCode: code, slug: listingSlug(title, code) });
       return { done: true, code };
     });
     if (result.done) return result.code;

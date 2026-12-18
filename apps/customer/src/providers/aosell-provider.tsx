@@ -51,7 +51,6 @@ import { isSellerPublic } from '@/lib/seller-types';
 import { getNextStatuses } from '@/lib/utils/order';
 import { cartLineKey, computeCartTotals, resolveAddManyToCart, resolveAddToCart, resolvePromoCode, type AddToCartDecision } from '@/lib/cart';
 import { resolveCondimentEntries } from '@/lib/condiments';
-import { slugifyDishName } from '@/lib/dishes';
 import { searchListings as filterListings, type ListingSearchFilters } from '@/lib/search';
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
 
@@ -68,7 +67,6 @@ function orderLineAllergens(listing: Listing | undefined, selectedOptions: Selec
 type SaveListingInput = {
   id?: string;
   title: string;
-  slug: string;
   description: string;
   amountCents: number;
   type: Listing['type'];
@@ -601,7 +599,6 @@ export function AosellProvider({ children }: { children: ReactNode }) {
       const newDish = await DishRepository.create(currentSellerProfile, {
         cuisine: input.dishSelection.cuisine,
         name: input.dishSelection.name,
-        slug: slugifyDishName(input.dishSelection.name),
         description: input.dishSelection.description,
         imageUrl: input.dishSelection.imageUrl,
         defaultCondimentIds: resolvedCondiments.map((entry) => entry.condimentId),

@@ -9,6 +9,7 @@ import type { FoodDetails, ListingAvailability, OptionGroup } from '@aosell/core
 import type { Listing, ListingCondimentEntry, SellerProfile } from '@/types/domain';
 import type { FirestoreListingDoc } from '@/types/firestore';
 import type { ProductDetails } from '@aosell/core/product';
+import { listingSlug } from '@aosell/core/slug';
 
 export const ListingRepository = {
   subscribePublicActive(onChange: (listings: Listing[]) => void) {
@@ -46,7 +47,6 @@ export const ListingRepository = {
     input: {
       id?: string;
       title: string;
-      slug: string;
       description: string;
       amountCents: number;
       type: Listing['type'];
@@ -72,7 +72,8 @@ export const ListingRepository = {
       sellerId: seller.id,
       type: input.type,
       title: input.title,
-      slug: input.slug,
+      // Automatic and unique: name + public code (see packages/core/slug.ts).
+      slug: listingSlug(input.title, { id: ref.id, shortCode: existing?.shortCode }),
       description: input.description,
       price: { amountCents: input.amountCents, currency: 'EUR' },
       status: input.status,

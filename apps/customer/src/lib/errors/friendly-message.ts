@@ -57,8 +57,6 @@ export function getFriendlyListingError(issue: ZodIssue | undefined): string {
   switch (issue?.path[0]) {
     case 'title':
       return translate('listingEditor.errors.titleTooShort');
-    case 'slug':
-      return translate('listingEditor.errors.slugTooShort');
     case 'description':
       return translate('listingEditor.errors.descriptionTooShort');
     case 'city':

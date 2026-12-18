@@ -122,6 +122,10 @@ cd functions && npm run build && cd ..
 node functions/scripts/backfill-listing-codes.js
 ```
 
+### Slugs des articles existants
+
+Après le déploiement des Cloud Functions du 18 décembre 2026, lancer une fois `node functions/scripts/backfill-slugs.js` (mêmes identifiants que ci-dessus) : chaque article reçoit le slug `nom-code` et chaque plat du catalogue `nom-identifiant`. Sans lui, un ancien article est corrigé à sa prochaine modification.
+
 ## Avant chaque déploiement
 
 - `npm test` (racine) et `npx tsc --noEmit` dans chaque app modifiée : voir [tests.md](tests.md).

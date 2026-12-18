@@ -1,12 +1,9 @@
 import type { Cuisine, Dish } from '@/types/domain';
-import { stripAccents } from '@/lib/text';
+import { slugifyName } from '@aosell/core/slug';
 
+/** The name part of a slug; the full, unique slug comes from @aosell/core/slug. */
 export function slugifyDishName(name: string): string {
-  return stripAccents(name)
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+  return slugifyName(name);
 }
 
 export function filterDishesByCuisines(dishes: Dish[], cuisines: Cuisine[]): Dish[] {

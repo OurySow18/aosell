@@ -12,6 +12,7 @@ import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
+import { listingSlug } from './slug';
 
 export { sendQueuedMail } from './send-mail';
 import {
@@ -672,7 +673,8 @@ export const assignListingCodeOnWrite = onDocumentWritten('listings/{listingId}'
   if (!event.data?.after.exists) return;
   const after = event.data.after.data() ?? {};
   const before = event.data.before.exists ? event.data.before.data() ?? {} : null;
-  if (after.shortCode && before?.shortCode === after.shortCode && before?.title === after.title) return;
+  const slugIsCurrent = typeof after.shortCode === 'string' && after.slug === listingSlug(String(after.title ?? ''), after.shortCode);
+  if (after.shortCode && before?.shortCode === after.shortCode && before?.title === after.title && slugIsCurrent) return;
   await assignListingCode(db, event.params.listingId);
 });
 

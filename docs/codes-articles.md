@@ -23,6 +23,16 @@ Un nouvel article a donc son code quelques secondes après sa création. Les rè
 
 **Articles créés avant le 9 décembre 2026** : lancer une fois le script de rattrapage (voir [deploiement.md](deploiement.md#codes-des-articles-existants)). Sans lui, un ancien article reçoit son code à sa prochaine modification.
 
+## Slug
+
+Le slug n'est jamais saisi par le vendeur : il est automatique et unique pour chaque plat ou produit.
+
+- Article : nom + code en minuscules, par exemple `poulet-yassa-dgt8mh`. Le code étant unique, le slug l'est aussi, même si deux vendeurs donnent le même nom à leur plat.
+- Juste après la création, avant que le serveur ait attribué le code, le slug provisoire utilise l'identifiant Firestore ; `assignListingCodeOnWrite` le remplace par la forme définitive et le recalcule quand le nom change.
+- Plat du catalogue (`dishes`) : nom + identifiant Firestore ; les règles Firestore refusent tout autre slug.
+
+Logique : `packages/core/slug.ts`, copie serveur `functions/src/slug.ts`.
+
 ## Où on le voit et où on l'utilise
 
 | Endroit | Comportement |

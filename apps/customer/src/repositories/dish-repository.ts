@@ -7,6 +7,7 @@ import { fromFirestoreDishDoc, toFirestoreDishDoc } from '@aosell/core/lib/fireb
 import { demoDishes } from '@/services/mock-data';
 import type { Cuisine, Dish, SellerProfile } from '@/types/domain';
 import type { FirestoreDishDoc } from '@/types/firestore';
+import { dishSlug } from '@aosell/core/slug';
 
 export const DishRepository = {
   subscribeCatalog(onChange: (dishes: Dish[]) => void) {
@@ -27,7 +28,6 @@ export const DishRepository = {
     input: {
       cuisine: Cuisine;
       name: string;
-      slug: string;
       description: string;
       imageUrl?: string;
       defaultCondimentIds: string[];
@@ -38,7 +38,7 @@ export const DishRepository = {
       id: ref.id,
       cuisine: input.cuisine,
       name: input.name,
-      slug: input.slug,
+      slug: dishSlug(input.name, ref.id),
       description: input.description,
       imageUrl: input.imageUrl,
       defaultCondimentIds: input.defaultCondimentIds,
