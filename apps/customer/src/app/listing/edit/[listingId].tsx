@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
@@ -22,6 +22,7 @@ import { getFriendlyListingError } from '@/lib/errors/friendly-message';
 import { getDeliveryModeLabel, getListingStatusLabel, getListingTypeLabel } from '@/lib/i18n';
 import { useLocale } from '@/hooks/use-locale';
 import { MAX_LISTING_PHOTOS, pickListingPhotos, uploadListingPhoto, type PickedPhoto } from '@/lib/listing-photos';
+import { clearListingDraft, loadListingDraft, saveListingDraft, type ListingDraft } from '@/lib/listing-draft';
 import { formatEuroInput, parseEuroInput } from '@/lib/money-input';
 import { formatMoney } from '@/lib/utils/format';
 import { listingSchema } from '@/lib/validations/listing';
@@ -48,6 +49,54 @@ type PhotoItem = { key: string; media?: ListingMedia; local?: PickedPhoto };
 export default function ListingEditorScreen() {
   const params = useLocalSearchParams<{ listingId?: string | string[] }>();
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId ?? 'new';
+  const { currentSellerProfile } = useAosell();
+  // A new listing starts from the draft kept on the device, if any.
+  const draftSellerId = listingId === 'new' ? currentSellerProfile?.id : undefined;
+  const [loaded, setLoaded] = useState<{ sellerId?: string; draft?: ListingDraft }>();
+  const [formKey, setFormKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!draftSellerId) {
+      setLoaded({});
+      return;
+    }
+    setLoaded(undefined);
+    void loadListingDraft(draftSellerId).then((draft) => {
+      if (!cancelled) setLoaded({ sellerId: draftSellerId, draft });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [draftSellerId]);
+
+  if (!loaded || loaded.sellerId !== draftSellerId) return <AppScreen>{null}</AppScreen>;
+  return (
+    <ListingEditorForm
+      key={`${draftSellerId ?? 'none'}-${formKey}`}
+      listingId={listingId}
+      draft={loaded.draft}
+      draftSellerId={draftSellerId}
+      onStartOver={() => {
+        if (draftSellerId) void clearListingDraft(draftSellerId);
+        setLoaded({ sellerId: draftSellerId });
+        setFormKey((key) => key + 1);
+      }}
+    />
+  );
+}
+
+function ListingEditorForm({
+  listingId,
+  draft,
+  draftSellerId,
+  onStartOver,
+}: {
+  listingId: string;
+  draft?: ListingDraft;
+  draftSellerId?: string;
+  onStartOver: () => void;
+}) {
   const theme = useAppTheme();
   const { t, locale } = useLocale();
   const { currentSellerProfile, addCuisineSpecialties, dishes, condiments, getListingById, saveListing, setListingMedia } = useAosell();
@@ -59,21 +108,27 @@ export default function ListingEditorScreen() {
   const statusOptions: readonly ListingStatus[] = canPublish ? listingStatuses : listingStatuses.filter((option) => option !== 'active');
   const scrollRef = useRef<ScrollView>(null);
 
-  const [stepIndex, setStepIndex] = useState(0);
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [description, setDescription] = useState(existing?.description ?? '');
-  const [priceInput, setPriceInput] = useState(formatEuroInput(existing?.price.amountCents ?? 0));
+  const [stepIndex, setStepIndex] = useState(draft?.stepIndex ?? 0);
+  const [title, setTitle] = useState(draft?.title ?? existing?.title ?? '');
+  const [description, setDescription] = useState(draft?.description ?? existing?.description ?? '');
+  const [priceInput, setPriceInput] = useState(draft?.priceInput ?? formatEuroInput(existing?.price.amountCents ?? 0));
   const [type, setType] = useState<ListingType>(
-    existing && listingTypes.includes(existing.type) ? existing.type : listingTypes[0]
+    draft && listingTypes.includes(draft.type) ? draft.type : existing && listingTypes.includes(existing.type) ? existing.type : listingTypes[0]
   );
-  const [deliveryMode, setDeliveryMode] = useState<(typeof deliveryModes)[number]>(existing?.deliveryMode ?? 'aosell');
-  const [city, setCity] = useState(existing?.city ?? currentSellerProfile?.city ?? DEFAULT_CITY);
-  const [countryCode, setCountryCode] = useState(existing?.countryCode ?? currentSellerProfile?.countryCode ?? DEFAULT_COUNTRY_CODE);
+  const [deliveryMode, setDeliveryMode] = useState<(typeof deliveryModes)[number]>(draft?.deliveryMode ?? existing?.deliveryMode ?? 'aosell');
+  const [city, setCity] = useState(draft?.city ?? existing?.city ?? currentSellerProfile?.city ?? DEFAULT_CITY);
+  const [countryCode, setCountryCode] = useState(draft?.countryCode ?? existing?.countryCode ?? currentSellerProfile?.countryCode ?? DEFAULT_COUNTRY_CODE);
   const [status, setStatus] = useState<(typeof listingStatuses)[number]>(
-    existing && statusOptions.includes(existing.status) ? existing.status : canPublish ? 'active' : 'draft'
+    draft && statusOptions.includes(draft.status)
+      ? (draft.status as (typeof listingStatuses)[number])
+      : existing && statusOptions.includes(existing.status)
+        ? existing.status
+        : canPublish
+          ? 'active'
+          : 'draft'
   );
-  const [tags, setTags] = useState(existing?.tags.join(', ') ?? '');
-  const [categories, setCategories] = useState<string[]>(existing?.categories ?? []);
+  const [tags, setTags] = useState(draft?.tags ?? existing?.tags.join(', ') ?? '');
+  const [categories, setCategories] = useState<string[]>(draft?.categories ?? existing?.categories ?? []);
   // Legacy free-text categories stay selectable so editing never drops them.
   const categoryChoices = Array.from(new Set([...categoryOptions(sellerType), ...(existing?.categories ?? [])]));
   // Tiles get a computed size: a percentage width with aspectRatio rendered
@@ -81,16 +136,17 @@ export default function ListingEditorScreen() {
   const [photoGridWidth, setPhotoGridWidth] = useState(0);
   const photoTileSize = photoGridWidth ? Math.min(200, Math.floor((photoGridWidth - 2 * PHOTO_GAP) / 3)) : 96;
   const [photos, setPhotos] = useState<PhotoItem[]>(() =>
-    [...(existing?.media ?? [])].filter((item) => item.type === 'image').sort((a, b) => a.sortOrder - b.sortOrder).map((media) => ({ key: media.id, media }))
+    draft?.photos ?? [...(existing?.media ?? [])].filter((item) => item.type === 'image').sort((a, b) => a.sortOrder - b.sortOrder).map((media) => ({ key: media.id, media }))
   );
   // Weekly portions (dishes) or units in stock (products); '' = no limit.
   const [limitInput, setLimitInput] = useState(() => {
+    if (draft) return draft.limitInput;
     const inventory = existing?.inventory;
     if (inventory?.weeklyPortions) return String(inventory.weeklyPortions);
     if (inventory && !inventory.isUnlimited) return String(inventory.quantity ?? 0);
     return '';
   });
-  const [isLimited, setIsLimited] = useState(() => Boolean(existing?.inventory.weeklyPortions || (existing && !existing.inventory.isUnlimited)));
+  const [isLimited, setIsLimited] = useState(() => draft?.isLimited ?? Boolean(existing?.inventory.weeklyPortions || (existing && !existing.inventory.isUnlimited)));
 
   // One category per listing (a shop "aisle", a menu section…); tapping the
   // selected one again clears it.
@@ -105,21 +161,60 @@ export default function ListingEditorScreen() {
       setProduct(emptyProductDetails(kind, { brand, netQuantity, variantLabel, variants, minimumAge }));
     }
   }
-  const [hasVideo, setHasVideo] = useState(Boolean(existing?.linkedVideoUrl));
-  const [dishMode, setDishMode] = useState<DishMode>(existing?.dishId ? 'catalog-picked' : 'none');
-  const [selectedDishId, setSelectedDishId] = useState<string | undefined>(existing?.dishId);
-  const [newDishCuisine, setNewDishCuisine] = useState<Cuisine | undefined>(currentSellerProfile?.cuisineSpecialties[0]);
-  const [condimentInputs, setCondimentInputs] = useState<string[]>(existing?.condiments.map((entry) => entry.nameSnapshot) ?? []);
-  const [food, setFood] = useState<FoodDetails>(existing?.food ?? emptyFoodDetails());
+  const [hasVideo, setHasVideo] = useState(draft?.hasVideo ?? Boolean(existing?.linkedVideoUrl));
+  const [dishMode, setDishMode] = useState<DishMode>(draft?.dishMode ?? (existing?.dishId ? 'catalog-picked' : 'none'));
+  const [selectedDishId, setSelectedDishId] = useState<string | undefined>(draft ? draft.selectedDishId : existing?.dishId);
+  const [newDishCuisine, setNewDishCuisine] = useState<Cuisine | undefined>(draft ? draft.newDishCuisine : currentSellerProfile?.cuisineSpecialties[0]);
+  const [condimentInputs, setCondimentInputs] = useState<string[]>(draft?.condimentInputs ?? existing?.condiments.map((entry) => entry.nameSnapshot) ?? []);
+  const [food, setFood] = useState<FoodDetails>(draft?.food ?? existing?.food ?? emptyFoodDetails());
   const needsFood = listingNeedsFoodDetails(type, categories);
-  const [options, setOptions] = useState<OptionGroup[]>(existing?.options ?? []);
-  const [availability, setAvailability] = useState<ListingAvailability | undefined>(existing?.availability);
+  const [options, setOptions] = useState<OptionGroup[]>(draft?.options ?? existing?.options ?? []);
+  const [availability, setAvailability] = useState<ListingAvailability | undefined>(draft ? draft.availability : existing?.availability);
   const [product, setProduct] = useState<ProductDetails>(
-    () => existing?.product ?? emptyProductDetails(productKindForCategory(existing?.categories[0]))
+    () => draft?.product ?? existing?.product ?? emptyProductDetails(productKindForCategory(existing?.categories[0]))
   );
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const isSaved = useRef(false);
+
+  // Keep what was typed on the device (new listings only), a moment after each change.
+  const draftToKeep: ListingDraft | undefined = draftSellerId
+    ? {
+        version: 1,
+        stepIndex,
+        title,
+        description,
+        priceInput,
+        type,
+        deliveryMode,
+        city,
+        countryCode,
+        status,
+        tags,
+        categories,
+        photos: photos.flatMap((item) => (item.local ? [{ key: item.key, local: item.local }] : [])),
+        limitInput,
+        isLimited,
+        hasVideo,
+        dishMode,
+        selectedDishId,
+        newDishCuisine,
+        condimentInputs,
+        food,
+        options,
+        availability,
+        product,
+      }
+    : undefined;
+  const draftJson = draftToKeep ? JSON.stringify(draftToKeep) : '';
+  useEffect(() => {
+    if (!draftSellerId || !draftJson) return;
+    const timer = setTimeout(() => {
+      if (!isSaved.current) void saveListingDraft(draftSellerId, JSON.parse(draftJson) as ListingDraft);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draftSellerId, draftJson]);
 
   const isMeal = type === 'meal';
   const steps: StepKey[] = ['dish', 'photos', 'price', ...(needsFood || type === 'product' ? (['details'] as const) : []), 'availability', 'publish'];
@@ -304,6 +399,10 @@ export default function ListingEditorScreen() {
         await setListingMedia(result, media);
       }
 
+      if (draftSellerId) {
+        isSaved.current = true;
+        await clearListingDraft(draftSellerId);
+      }
       router.replace('/seller-center');
     } catch {
       setError(t('listingEditor.invalid'));
@@ -344,6 +443,16 @@ export default function ListingEditorScreen() {
           </Text>
           <Text style={[styles.stepIntro, { color: theme.colors.textMuted }]}>{stepIntro(step)}</Text>
         </View>
+
+        {draft ? (
+          <View style={[styles.draftBanner, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radii.md }]}>
+            <SymbolView tintColor={theme.colors.textMuted} size={16} name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }} />
+            <Text style={[styles.draftText, { color: theme.colors.textMuted }]}>{t('listingWizard.draftRestored')}</Text>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={onStartOver}>
+              <Text style={[styles.draftAction, { color: theme.colors.accentText }]}>{t('listingWizard.startOver')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={[styles.panel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
           {step === 'dish' ? (
@@ -680,6 +789,9 @@ export default function ListingEditorScreen() {
 }
 
 const styles = StyleSheet.create({
+  draftBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  draftText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  draftAction: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   scroll: { gap: 16 },
   progressBlock: { gap: 8 },
   eyebrow: { fontSize: 11, lineHeight: 14, letterSpacing: 0.4 },

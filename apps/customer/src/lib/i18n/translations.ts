@@ -1310,6 +1310,8 @@ export const translations = {
       label: 'Cuisine of this dish',
     },
     listingWizard: {
+      draftRestored: 'Draft restored: picking up where you left off.',
+      startOver: 'Start over',
       stepOf: 'Step {current} of {total}',
       steps: {
         dish: 'The dish',
@@ -2937,6 +2939,8 @@ export const translations = {
       label: 'Cuisine de ce plat',
     },
     listingWizard: {
+      draftRestored: 'Brouillon repris : vous reprenez là où vous en étiez.',
+      startOver: 'Recommencer',
       stepOf: 'Étape {current} sur {total}',
       steps: {
         dish: 'Le plat',
@@ -4564,6 +4568,8 @@ export const translations = {
       label: 'Küche dieses Gerichts',
     },
     listingWizard: {
+      draftRestored: 'Entwurf wiederhergestellt: Du machst da weiter, wo du warst.',
+      startOver: 'Neu beginnen',
       stepOf: 'Schritt {current} von {total}',
       steps: {
         dish: 'Das Gericht',
