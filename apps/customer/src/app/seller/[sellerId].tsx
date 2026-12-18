@@ -524,7 +524,21 @@ function MenuRow({
     : undefined;
 
   return (
-    <View style={[styles.menuRow, { borderBottomColor: theme.colors.surfaceMuted }]}>
+    // The whole card opens the dish; the buttons inside (add, stepper, edit) keep their own action.
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${listing.title}, ${formatMoney(listing.price)}`}
+      accessibilityHint={t('sellerProfileScreen.openDishHint')}
+      onPress={() => router.push(`/listing/${listing.id}`)}
+      style={({ pressed }) => [
+        styles.menuRow,
+        {
+          backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.surface,
+          borderColor: theme.colors.border,
+          borderRadius: theme.radii.lg,
+        },
+        !theme.outlined && theme.shadows.sm,
+      ]}>
       <View style={styles.menuRowInfo}>
         <View style={styles.menuRowNameLine}>
           <Text style={[styles.menuRowName, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={1}>
@@ -602,7 +616,7 @@ function MenuRow({
           </Pressable>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -629,7 +643,7 @@ const styles = StyleSheet.create({
   desktopRailTitle: { fontSize: 11, lineHeight: 14, textTransform: 'uppercase', letterSpacing: 0.2, marginBottom: 8 },
   railItem: { paddingVertical: 10 },
   railLabel: { fontSize: 15, lineHeight: 20 },
-  desktopMenu: { flex: 1, minWidth: 0 },
+  desktopMenu: { flex: 1, minWidth: 0, gap: 12 },
   desktopCartPanel: { width: 340, borderWidth: 1, padding: 20, gap: 16 },
   desktopCartTitle: { fontSize: 17, lineHeight: 22 },
   desktopCartItems: { gap: 14 },
@@ -676,8 +690,8 @@ const styles = StyleSheet.create({
   tabLabel: { fontSize: 15, lineHeight: 20 },
   tabUnderline: { height: 3, width: '100%', borderRadius: 2, marginTop: 8 },
 
-  menuList: { paddingHorizontal: 20 },
-  menuRow: { flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1 },
+  menuList: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
+  menuRow: { flexDirection: 'row', gap: 12, padding: 14, borderWidth: 1 },
   menuRowInfo: { flex: 1, gap: 4 },
   menuRowNameLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   menuRowName: { flexShrink: 1, fontSize: 15, lineHeight: 20 },

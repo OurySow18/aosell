@@ -1425,6 +1425,9 @@ export const translations = {
       removeCondiment: 'Remove {name}',
     },
     listingDetail: {
+      ownerTitle: 'This is your dish',
+      ownerDescription: 'Buyers see this page. Edit the dish to change its price, photos or portions.',
+      ownerEdit: 'Edit this dish',
       notFoundTitle: 'Listing not found',
       notFoundDescription: 'The requested listing is missing or no longer active.',
       sellerFallback: 'AoSell seller',
@@ -1463,6 +1466,7 @@ export const translations = {
       replaceCartDescription: 'AoSell allows one store per order. Replace the current cart?',
     },
     sellerProfileScreen: {
+      openDishHint: 'Opens the dish',
       notFoundTitle: 'Seller not found',
       ownerTitle: 'This is your shop',
       ownerBody: 'Customers see this page. Add your dishes and keep them up to date.',
@@ -3064,6 +3068,9 @@ export const translations = {
       removeCondiment: 'Retirer {name}',
     },
     listingDetail: {
+      ownerTitle: 'C’est votre plat',
+      ownerDescription: 'Les clients voient cette page. Modifiez le plat pour changer le prix, les photos ou les portions.',
+      ownerEdit: 'Modifier ce plat',
       notFoundTitle: 'Annonce introuvable',
       notFoundDescription: 'L’annonce demandée est absente ou n’est plus active.',
       sellerFallback: 'Vendeur AoSell',
@@ -3102,6 +3109,7 @@ export const translations = {
       replaceCartDescription: 'AoSell autorise une seule boutique par commande. Remplacer le panier actuel ?',
     },
     sellerProfileScreen: {
+      openDishHint: 'Ouvre le plat',
       notFoundTitle: 'Vendeur introuvable',
       ownerTitle: 'C’est votre boutique',
       ownerBody: 'Les clients voient cette page. Ajoutez vos plats et tenez-les à jour.',
@@ -4703,6 +4711,9 @@ export const translations = {
       removeCondiment: '{name} entfernen',
     },
     listingDetail: {
+      ownerTitle: 'Das ist dein Gericht',
+      ownerDescription: 'Käufer sehen diese Seite. Bearbeite das Gericht, um Preis, Fotos oder Portionen zu ändern.',
+      ownerEdit: 'Gericht bearbeiten',
       notFoundTitle: 'Angebot nicht gefunden',
       notFoundDescription: 'Das angeforderte Angebot fehlt oder ist nicht mehr aktiv.',
       sellerFallback: 'AoSell-Verkäufer',
@@ -4741,6 +4752,7 @@ export const translations = {
       replaceCartDescription: 'AoSell erlaubt nur einen Shop pro Bestellung. Den aktuellen Warenkorb ersetzen?',
     },
     sellerProfileScreen: {
+      openDishHint: 'Öffnet das Gericht',
       notFoundTitle: 'Verkäufer nicht gefunden',
       ownerTitle: 'Das ist dein Shop',
       ownerBody: 'Kund:innen sehen diese Seite. Füge deine Gerichte hinzu und halte sie aktuell.',

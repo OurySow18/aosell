@@ -50,7 +50,7 @@ export default function ListingDetailScreen() {
   const theme = useAppTheme();
   const { t, locale } = useLocale();
   const dialog = useDialog();
-  const { currentUser, dietaryPreferences, getListingById, getSellerById, addToCart, listings } = useAosell();
+  const { currentUser, currentSellerProfile, dietaryPreferences, getListingById, getSellerById, addToCart, listings } = useAosell();
   const [isAdding, setIsAdding] = useState(false);
   const [didRecoverIntent, setDidRecoverIntent] = useState(false);
   const listing = getListingById(listingId);
@@ -253,36 +253,56 @@ export default function ListingDetailScreen() {
 
         {optionGroups.length ? <OptionPicker groups={optionGroups} selection={selection} onChange={setSelection} issues={selectionIssues} /> : null}
 
-        <View style={[styles.buyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
-          <View style={styles.buyCopy}>
-            <Text style={[styles.buyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-              {t('listingDetail.readyToOrder')}
-            </Text>
-            <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>{t('listingDetail.readyDescription')}</Text>
+        {currentSellerProfile?.id === listing.sellerId ? (
+          // The owner sees their own dish as buyers do, with editing instead of buying.
+          <View style={[styles.buyCard, { backgroundColor: theme.colors.accentTint, borderColor: theme.colors.accent, borderRadius: theme.radii.lg }]}>
+            <View style={styles.buyCopy}>
+              <Text style={[styles.buyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+                {t('listingDetail.ownerTitle')}
+              </Text>
+              <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>{t('listingDetail.ownerDescription')}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/listing/edit/${listing.id}`)}
+              style={[styles.primaryButton, { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md }]}>
+              <Text style={[styles.primaryButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
+                {t('listingDetail.ownerEdit')}
+              </Text>
+            </Pressable>
           </View>
-          <Pressable
-            disabled={isAdding || !availableNow}
-            onPress={() => void handleAddToCart()}
-            style={[
-              styles.primaryButton,
-              { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
-            ]}>
-            <Text style={[styles.primaryButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
-              {t('common.addToCart')}
-            </Text>
-          </Pressable>
-          <Pressable
-            disabled={isAdding || !availableNow}
-            onPress={() => void handleAddToCart()}
-            style={[
-              styles.secondaryButton,
-              { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
-            ]}>
-            <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-              {t('common.orderNow')}
-            </Text>
-          </Pressable>
-        </View>
+        ) : (
+          <View style={[styles.buyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
+            <View style={styles.buyCopy}>
+              <Text style={[styles.buyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+                {t('listingDetail.readyToOrder')}
+              </Text>
+              <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>{t('listingDetail.readyDescription')}</Text>
+            </View>
+            <Pressable
+              disabled={isAdding || !availableNow}
+              onPress={() => void handleAddToCart()}
+              style={[
+                styles.primaryButton,
+                { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
+              ]}>
+              <Text style={[styles.primaryButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
+                {t('common.addToCart')}
+              </Text>
+            </Pressable>
+            <Pressable
+              disabled={isAdding || !availableNow}
+              onPress={() => void handleAddToCart()}
+              style={[
+                styles.secondaryButton,
+                { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
+              ]}>
+              <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                {t('common.orderNow')}
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
         <View style={styles.infoGrid}>
           <View style={[styles.infoCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.lg }]}>
