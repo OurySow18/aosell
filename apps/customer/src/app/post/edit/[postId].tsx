@@ -13,6 +13,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
 import { useAosell } from '@/providers/aosell-provider';
 import type { PostLinkTarget } from '@/types/domain';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
@@ -108,7 +109,8 @@ export default function EditPostScreen() {
         </Pressable>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {post.mediaType !== 'text' ? (
           <View style={[styles.mediaSquare, { borderRadius: theme.radii.md, overflow: 'hidden', backgroundColor: theme.colors.accentTint }]}>
             {post.mediaType === 'image' && post.mediaUrl ? (
@@ -176,6 +178,7 @@ export default function EditPostScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

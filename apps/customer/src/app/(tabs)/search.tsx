@@ -19,6 +19,7 @@ import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { isSellerPublic } from '@/lib/seller-types';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Cuisine, Listing, SellerProfile } from '@/types/domain';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -88,7 +89,8 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
-      <ScrollView
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: theme.spacing[8] }]}
         showsVerticalScrollIndicator={false}>
         <Text style={[styles.discoverTitle, { color: theme.colors.text, fontFamily: theme.typography.display.fontFamily }]}>
@@ -320,6 +322,7 @@ export default function SearchScreen() {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

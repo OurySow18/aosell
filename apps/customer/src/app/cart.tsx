@@ -22,6 +22,7 @@ import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { addressSchema } from '@/lib/validations/address';
 import { useAosell } from '@/providers/aosell-provider';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -598,10 +599,12 @@ export default function CartScreen() {
           <View style={styles.wideHeaderWrap}>{headerEl}</View>
         </SafeAreaView>
         <View style={styles.wideColumns}>
-          <ScrollView contentContainerStyle={styles.wideLeftColumn} showsVerticalScrollIndicator={false}>
+          <KeyboardAvoider>
+          <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.wideLeftColumn} showsVerticalScrollIndicator={false}>
             {itemsCard}
             {deliveryAndPromoCard}
           </ScrollView>
+          </KeyboardAvoider>
           <View style={[styles.wideSummaryPanel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
             {summaryContent}
             {orderError ? <Text style={[styles.errorText, { color: theme.colors.error, marginBottom: 8 }]}>{orderError}</Text> : null}
@@ -618,11 +621,13 @@ export default function CartScreen() {
         {headerEl}
       </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {itemsCard}
         {deliveryAndPromoCard}
         {summaryContent}
       </ScrollView>
+      </KeyboardAvoider>
 
       <View
         style={[

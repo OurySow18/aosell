@@ -27,6 +27,7 @@ import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
 import { storage } from '@aosell/core/lib/firebase/config';
 import { useAosell } from '@/providers/aosell-provider';
 import type { PostLinkTarget, PostMediaType } from '@/types/domain';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
@@ -312,7 +313,8 @@ export default function CreatePostScreen() {
         </Pressable>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.mediaTypeRow}>
           {mediaModes.map((mode) => {
             const active = mediaMode === mode;
@@ -415,6 +417,7 @@ export default function CreatePostScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

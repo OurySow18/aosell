@@ -9,6 +9,7 @@ import { sellerCategoryLabel } from '@aosell/core/seller-types';
 
 import { useSellerWorkspace } from '../context';
 import { Badge, Button, Card, Chip, Icon, Muted, Title, Toggle, fonts, useIsWide, type Tone } from '../ui';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type Filter = 'all' | 'offline' | 'outOfStock' | 'lowStock' | 'incomplete';
 type KindFilter = 'all' | ProductKind;
@@ -105,7 +106,8 @@ export function CatalogueScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.list, wide && styles.listWide]}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={[styles.list, wide && styles.listWide]}>
         {!isPublic ? (
           <View style={[styles.notice, { backgroundColor: theme.colors.surfaceMuted }]}>
             <Icon name="lock" size={18} color={theme.colors.textMuted} />
@@ -128,6 +130,7 @@ export function CatalogueScreen() {
           </View>
         ))}
       </ScrollView>
+      </KeyboardAvoider>
     </View>
   );
 }

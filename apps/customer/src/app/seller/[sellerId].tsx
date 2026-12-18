@@ -26,6 +26,7 @@ import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
 import type { Listing, SellerType } from '@/types/domain';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -113,7 +114,8 @@ export default function SellerProfileScreen() {
   if (isDesktop) {
     return (
       <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
-        <ScrollView contentContainerStyle={styles.desktopScroll} showsVerticalScrollIndicator={false}>
+        <KeyboardAvoider>
+        <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.desktopScroll} showsVerticalScrollIndicator={false}>
           <View style={[styles.desktopBanner, { backgroundColor: theme.colors.accentTint, borderRadius: theme.radii.xl }]}>
             {seller.coverImageUrl ? (
               <Image contentFit="cover" source={{ uri: seller.coverImageUrl }} style={StyleSheet.absoluteFillObject} transition={200} />
@@ -244,13 +246,15 @@ export default function SellerProfileScreen() {
             </View>
           </View>
         </ScrollView>
+        </KeyboardAvoider>
       </View>
     );
   }
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <ScrollView
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps}
         contentContainerStyle={{ paddingBottom: cartBelongsHere ? CART_BAR_BOTTOM + CART_BAR_HEIGHT + 12 : theme.spacing[6] }}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[1]}>
@@ -379,6 +383,7 @@ export default function SellerProfileScreen() {
           <SellerLegalFooter seller={seller} />
         </View>
       </ScrollView>
+      </KeyboardAvoider>
 
       {cartBelongsHere ? (
         <Pressable

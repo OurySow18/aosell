@@ -16,6 +16,7 @@ import { useCourierAuth } from '@/providers/courier-auth';
 import { useCourierOrders } from '@/providers/courier-orders';
 import { lightTheme } from '@aosell/core';
 import type { AppUser, CourierVehicleType } from '@aosell/core';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 const HERO_NAVY = '#14213D';
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
@@ -250,7 +251,8 @@ function AuthForm({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.webFormPane}>
+        <KeyboardAvoider>
+        <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.webFormPane}>
           <View style={styles.webFormTopRow}>
             <LanguageSwitcher theme={lightTheme} />
           </View>
@@ -260,6 +262,7 @@ function AuthForm({
             {formFields}
           </View>
         </ScrollView>
+        </KeyboardAvoider>
       </View>
     );
   }
@@ -279,11 +282,11 @@ function AuthForm({
         <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.formSheet, { backgroundColor: formColors.surface, borderRadius: theme.radii.sheet }]}
-        keyboardShouldPersistTaps="handled">
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={[styles.formSheet, { backgroundColor: formColors.surface, borderRadius: theme.radii.sheet }]}>
         {formFields}
       </ScrollView>
+      </KeyboardAvoider>
     </View>
   );
 }

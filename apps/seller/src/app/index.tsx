@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -23,6 +23,7 @@ import { AppleIcon, GoogleIcon } from '@/components/social-icons';
 import { useAppTheme, type AppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
 import { AppleSignInCanceledError, GoogleSignInCanceledError, useSellerAuth } from '@/providers/seller-auth';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 const SECTIONS: readonly SellerSection[] = ['orders', 'catalogue', 'sales', 'shop'];
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
@@ -159,8 +160,8 @@ function SignIn({ theme }: { theme: AppTheme }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.signInScroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoider>
+        <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.signInScroll}>
           <View style={styles.narrowBox}>
             <View style={styles.langRow}>
               <LanguageSwitcher theme={theme} />
@@ -234,7 +235,7 @@ function SignIn({ theme }: { theme: AppTheme }) {
             <Text style={[styles.body, { color: theme.colors.textMuted, textAlign: 'center' }]}>{t('auth.sameAccount')}</Text>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

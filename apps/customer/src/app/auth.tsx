@@ -16,6 +16,7 @@ import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
 import { authSignInSchema, authSignUpSchema } from '@/lib/validations/auth';
 import { useAosell } from '@/providers/aosell-provider';
 import { AppleSignInCanceledError, GoogleSignInCanceledError } from '@/repositories/auth-repository';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type AuthMode = 'signin' | 'signup';
@@ -199,7 +200,8 @@ export default function AuthScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.shell}>
           <View style={[styles.artStage, { backgroundColor: theme.colors.accentTint }]}>
             <HeroCarousel theme={theme} />
@@ -398,6 +400,7 @@ export default function AuthScreen() {
           </View>
         </View>
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

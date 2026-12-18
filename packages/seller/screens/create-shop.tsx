@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -22,6 +22,7 @@ import { CuisinePicker } from '../cuisine-picker';
 import { useSellerUi } from '../context';
 import { intlLocale } from '../i18n';
 import { Button, Icon, Muted, Title, fonts, useIsWide } from '../ui';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 const INK_MUTED = '#C9CEDA';
 
@@ -185,8 +186,8 @@ export function CreateShopScreen({
           </Text>
           {languageSwitcher?.(true)}
         </View>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={[styles.wideScroll, { paddingTop: 40 + insets.top }]} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoider>
+          <ScrollView {...keyboardScrollProps} contentContainerStyle={[styles.wideScroll, { paddingTop: 40 + insets.top }]}>
             <View style={styles.wideContent}>
               {stepHeader}
               {body}
@@ -202,7 +203,7 @@ export function CreateShopScreen({
               </View>
             </View>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </View>
     );
   }
@@ -226,15 +227,15 @@ export function CreateShopScreen({
           <View style={[styles.progressFill, { backgroundColor: theme.colors.accent, width: `${((stepIndex + 1) / FORM_STEPS.length) * 100}%` }]} />
         </View>
       ) : null}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.narrowScroll} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoider>
+        <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.narrowScroll}>
           {body}
         </ScrollView>
         <View style={[styles.narrowActions, { borderTopColor: theme.colors.border, backgroundColor: theme.colors.surface, paddingBottom: 12 + insets.bottom }]}>
           <View style={{ flexDirection: 'row' }}>{primary}</View>
           {step === 'type' ? <TextAction label={t('create.signOut')} onPress={onSignOut} centered /> : null}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

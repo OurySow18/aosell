@@ -6,6 +6,7 @@ import { useSegments } from 'expo-router';
 import { AppHeader } from '@/components/ui/app-header';
 import { MaxContentWidth } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 type AppScreenProps = {
   children: ReactNode;
@@ -21,16 +22,18 @@ export function AppScreen({ children, padded = true, scrollRef }: AppScreenProps
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <KeyboardAvoider>
       <ScrollView
+        {...keyboardScrollProps}
         ref={scrollRef}
         contentContainerStyle={[styles.content, padded && { paddingHorizontal: 20, paddingTop: 12, paddingBottom: theme.spacing[8] }]}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, { gap: theme.spacing[6] }]}>
           {padded && !isSearchScreen ? <AppHeader /> : null}
           {children}
         </View>
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

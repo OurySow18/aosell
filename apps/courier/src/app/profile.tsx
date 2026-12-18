@@ -14,6 +14,7 @@ import { VEHICLE_ICON, VehicleSelect } from '@/components/vehicle-select';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/lib/i18n';
 import { useCourierAuth } from '@/providers/courier-auth';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 // Same inbox the customer app's support screen uses — this is a
 // one-person team during testing, not a real support desk yet.
@@ -103,7 +104,8 @@ export default function ProfileScreen() {
         </View>
       </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.body}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.body}>
         <View style={[styles.statCard, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radii.lg }, theme.shadows.sm]}>
           <View style={[styles.statIconWrap, { backgroundColor: theme.colors.accentTint, borderRadius: theme.radii.md }]}>
             <Icon color={theme.colors.text} name="chart" size={18} />
@@ -188,6 +190,7 @@ export default function ProfileScreen() {
 
         <Text style={[styles.version, { color: theme.colors.textMuted }]}>{t('profile.version', { version: appVersion })}</Text>
       </ScrollView>
+      </KeyboardAvoider>
 
       <BottomNav active="profile" theme={theme} />
     </View>

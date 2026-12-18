@@ -18,6 +18,7 @@ import {
 import { useNow, useSellerWorkspace } from '../context';
 import { Badge, Button, Card, Icon, Muted, ScreenMessage, SectionTitle, Title, fonts, useIsWide } from '../ui';
 import { fulfilmentLabel, useOrderTiming } from './live-orders';
+import { KeyboardAvoider, keyboardScrollProps } from '@aosell/core/keyboard';
 
 export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack: () => void }) {
   const { orders, ordersLoaded, t, theme, money, time, locale, act } = useSellerWorkspace();
@@ -134,7 +135,8 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
       <BackBar onBack={onBack} />
-      <ScrollView contentContainerStyle={[styles.content, wide && styles.contentWide]}>
+      <KeyboardAvoider>
+      <ScrollView {...keyboardScrollProps} contentContainerStyle={[styles.content, wide && styles.contentWide]}>
         <View style={styles.titleRow}>
           <View style={{ flex: 1, gap: 2 }}>
             <Title>{t('detail.title', { ref: orderReference(order) })}</Title>
@@ -240,6 +242,7 @@ export function OrderDetailScreen({ orderId, onBack }: { orderId: string; onBack
         ) : null}
         {failed ? <Text style={[styles.error, { color: theme.colors.error }]}>{t('action.failed')}</Text> : null}
       </ScrollView>
+      </KeyboardAvoider>
 
       {(stopAction || forward) && !confirming ? (
         <View style={[styles.footer, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
