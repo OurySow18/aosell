@@ -24,7 +24,7 @@ import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
-import type { Listing } from '@/types/domain';
+import type { Listing, SellerType } from '@/types/domain';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -40,7 +40,7 @@ export default function SellerProfileScreen() {
   const insets = useSafeAreaInsets();
   const breakpoint = useBreakpoint();
   const isDesktop = Platform.OS === 'web' && breakpoint === 'desktop';
-  const { getSellerById, listings, cart, addToCart, updateCartQuantity } = useAosell();
+  const { getSellerById, listings, cart, addToCart, updateCartQuantity, currentSellerProfile } = useAosell();
   const seller = getSellerById(sellerId);
 
   const [isFavorite, setIsFavorite] = useState(false);
@@ -60,6 +60,14 @@ export default function SellerProfileScreen() {
   }
 
   const sellerListings = listings.filter((listing) => listing.sellerId === seller.id && listing.status === 'active');
+  // The owner sees their own shop as customers do, plus the actions to fill it.
+  const isOwner = currentSellerProfile?.id === seller.id;
+  const hiddenCount = isOwner ? listings.filter((listing) => listing.sellerId === seller.id && listing.status !== 'active').length : 0;
+  const ownerPanel = isOwner ? <OwnerPanel sellerType={seller.type} hiddenCount={hiddenCount} isEmpty={!sellerListings.length} theme={theme} t={t} /> : null;
+  const emptyMenu =
+    !isOwner && !sellerListings.length ? (
+      <Text style={[styles.emptyMenu, { color: theme.colors.textMuted }]}>{t('sellerProfileScreen.emptyMenu')}</Text>
+    ) : null;
   // Menu sections: the restaurant's own order, then the default order of its
   // seller type (starters → mains → sides → desserts → drinks…).
   const sections = groupIntoSections(sellerListings, seller.restaurant?.sectionOrder ?? seller.shop?.sectionOrder ?? [], SELLER_TYPE_RULES[seller.type].categories);
@@ -160,6 +168,7 @@ export default function SellerProfileScreen() {
           {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
           {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
           {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} /></View> : null}
+          {ownerPanel ? <View style={{ maxWidth: 640, marginTop: 16 }}>{ownerPanel}</View> : null}
 
           <View style={styles.desktopColumns}>
             <View style={styles.desktopRail}>
@@ -184,8 +193,9 @@ export default function SellerProfileScreen() {
 
             <View style={styles.desktopMenu}>
               {visibleListings.map((listing) => (
-                <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
+                <MenuRow key={listing.id} listing={listing} isOwner={isOwner} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
               ))}
+              {emptyMenu}
               {seller.business ? <ImpressumPanel business={seller.business} /> : null}
               <SellerLegalFooter seller={seller} />
             </View>
@@ -260,7 +270,7 @@ export default function SellerProfileScreen() {
                 />
                 <RoundButton
                   icon={isFavorite ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' } : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
-                  iconColor={isFavorite ? theme.colors.secondaryStrong : theme.colors.text}
+                  iconColor={isFavorite ? theme.colors.secondaryStrong : undefined}
                   onPress={() => setIsFavorite((current) => !current)}
                   theme={theme}
                 />
@@ -319,6 +329,7 @@ export default function SellerProfileScreen() {
             {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
             {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
             {seller.cook ? <CookInfoPanel cook={seller.cook} /> : null}
+            {ownerPanel}
 
             {isSearchOpen ? (
               <View style={[styles.searchInline, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
@@ -360,10 +371,11 @@ export default function SellerProfileScreen() {
         {/* Menu */}
         <View style={styles.menuList}>
           {visibleListings.map((listing) => (
-            <MenuRow key={listing.id} listing={listing} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
+            <MenuRow key={listing.id} listing={listing} isOwner={isOwner} onAdd={() => void handleAdd(listing)} theme={theme} t={t} />
           ))}
+          {emptyMenu}
           {seller.business ? <ImpressumPanel business={seller.business} /> : null}
-              <SellerLegalFooter seller={seller} />
+          <SellerLegalFooter seller={seller} />
         </View>
       </ScrollView>
 
@@ -388,6 +400,60 @@ export default function SellerProfileScreen() {
           </Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+function OwnerPanel({
+  sellerType,
+  hiddenCount,
+  isEmpty,
+  theme,
+  t,
+}: {
+  sellerType: SellerType;
+  hiddenCount: number;
+  isEmpty: boolean;
+  theme: AppTheme;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+}) {
+  const isShop = sellerType === 'shop';
+  return (
+    <View
+      style={[
+        styles.ownerPanel,
+        { backgroundColor: theme.colors.accentTint, borderColor: theme.colors.accentTintBorder, borderRadius: theme.radii.xl },
+      ]}>
+      <Text style={[styles.ownerTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+        {isEmpty ? t('sellerProfileScreen.ownerEmptyTitle') : t('sellerProfileScreen.ownerTitle')}
+      </Text>
+      <Text style={[styles.ownerBody, { color: theme.colors.text }]}>
+        {isEmpty
+          ? t(isShop ? 'sellerProfileScreen.ownerEmptyBodyProduct' : 'sellerProfileScreen.ownerEmptyBody')
+          : t('sellerProfileScreen.ownerBody')}
+      </Text>
+      {hiddenCount ? (
+        <Text style={[styles.ownerHint, { color: theme.colors.textMuted }]}>{t('sellerProfileScreen.ownerHidden', { count: hiddenCount })}</Text>
+      ) : null}
+      <View style={styles.ownerActions}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/listing/edit/new')}
+          style={[styles.ownerButton, { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md }]}>
+          <SymbolView tintColor={theme.colors.onAccent} size={16} name={{ ios: 'plus', android: 'add', web: 'add' }} />
+          <Text style={[styles.ownerButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
+            {t(isShop ? 'sellerProfileScreen.ownerAddProduct' : 'sellerProfileScreen.ownerAddDish')}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/seller-center')}
+          style={[styles.ownerButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderStrong, borderWidth: 1, borderRadius: theme.radii.md }]}>
+          <Text style={[styles.ownerButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+            {t('sellerProfileScreen.ownerManage')}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -427,11 +493,13 @@ function InfoCell({ value, label, theme }: { value: string; label: string; theme
 
 function MenuRow({
   listing,
+  isOwner,
   onAdd,
   theme,
   t,
 }: {
   listing: Listing;
+  isOwner: boolean;
   onAdd: () => void;
   theme: AppTheme;
   t: (key: string, vars?: Record<string, string | number>) => string;
@@ -491,7 +559,16 @@ function MenuRow({
           {image?.url ? <Image contentFit="cover" source={{ uri: image.url }} style={StyleSheet.absoluteFillObject} transition={200} /> : null}
         </View>
 
-        {cartItem ? (
+        {isOwner ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(`/listing/edit/${listing.id}`)}
+            style={[styles.addPill, { backgroundColor: theme.colors.surface, borderColor: theme.colors.text }]}>
+            <Text style={[styles.addPillText, { color: theme.colors.text, fontFamily: theme.typography.micro.fontFamily }]}>
+              ✎ {t('sellerProfileScreen.edit')}
+            </Text>
+          </Pressable>
+        ) : cartItem ? (
           <QuantityStepper
             variant="solid"
             style={styles.stepper}
@@ -519,6 +596,15 @@ function MenuRow({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+
+  ownerPanel: { borderWidth: 1, padding: 16, gap: 8, marginTop: 16 },
+  ownerTitle: { fontSize: 17, lineHeight: 22 },
+  ownerBody: { fontSize: 14, lineHeight: 20 },
+  ownerHint: { fontSize: 13, lineHeight: 18 },
+  ownerActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+  ownerButton: { flexGrow: 1, flexBasis: 140, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
+  ownerButtonText: { fontSize: 15, lineHeight: 20 },
+  emptyMenu: { fontSize: 14, lineHeight: 20, paddingVertical: 24, textAlign: 'center' },
 
   desktopScroll: { maxWidth: 1280, width: '100%', alignSelf: 'center', paddingHorizontal: 32, paddingTop: 24, paddingBottom: 64 },
   desktopBanner: { height: 280, overflow: 'hidden', position: 'relative' },
