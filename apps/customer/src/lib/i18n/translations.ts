@@ -1306,6 +1306,9 @@ export const translations = {
       addToCart: 'Add {count} product(s) to cart · {total}',
       nothingSelected: 'Select at least one product',
     },
+    cuisinePicker: {
+      label: 'Cuisine of this dish',
+    },
     listingWizard: {
       stepOf: 'Step {current} of {total}',
       steps: {
@@ -2930,6 +2933,9 @@ export const translations = {
       addToCart: 'Ajouter {count} produit(s) au panier · {total}',
       nothingSelected: 'Sélectionnez au moins un produit',
     },
+    cuisinePicker: {
+      label: 'Cuisine de ce plat',
+    },
     listingWizard: {
       stepOf: 'Étape {current} sur {total}',
       steps: {
@@ -4553,6 +4559,9 @@ export const translations = {
       quantityNote: 'Von jedem Produkt wird ein Stück hinzugefügt; Mengen im Warenkorb anpassen.',
       addToCart: '{count} Produkt(e) in den Warenkorb · {total}',
       nothingSelected: 'Mindestens ein Produkt auswählen',
+    },
+    cuisinePicker: {
+      label: 'Küche dieses Gerichts',
     },
     listingWizard: {
       stepOf: 'Schritt {current} von {total}',

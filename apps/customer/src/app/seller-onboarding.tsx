@@ -8,12 +8,11 @@ import { AppButton } from '@/components/ui/app-button';
 import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DEFAULT_CITY } from '@/constants/location';
-import { CityField, SellerUiProvider } from '@aosell/seller';
+import { CityField, CuisinePicker, SellerUiProvider } from '@aosell/seller';
 import { SUPPORTED_COUNTRY_CODE } from '@aosell/core/places';
 import { MaxContentWidth } from '@/constants/theme';
 import { getFriendlyAuthError } from '@/lib/errors/friendly-message';
-import { cuisinesByRegion, REGION_LABELS, type AfricanRegion } from '@aosell/core/culinary/cuisines';
-import { getCuisineLabel, getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
+import { getDeliveryModeLabel } from '@/lib/i18n';
 import { categoryOptions, getCategoryLabel, SELLER_TYPE_ICONS, SELLER_TYPE_ORDER, SELLER_TYPE_RULES } from '@/lib/seller-types';
 import { useLocale } from '@/hooks/use-locale';
 import { sellerProfileSchema } from '@/lib/validations/seller-profile';
@@ -25,7 +24,6 @@ type AppTheme = ReturnType<typeof useAppTheme>;
 type Step = 'type' | 'details' | 'submitted';
 
 const deliveryModes = ['aosell', 'seller'] as const;
-const CUISINE_REGION_ORDER: readonly AfricanRegion[] = ['west', 'central', 'east', 'north', 'southern', 'indianOcean', 'diaspora'];
 
 const FIELD_ERRORS: Record<string, string> = {
   brandName: 'sellerOnboarding.errors.brandTooShort',
@@ -404,35 +402,18 @@ function DetailsStep(props: {
             <Text style={sectionTitleStyle}>{t('sellerOnboarding.cuisineSpecialtiesTitle')}</Text>
             <Text style={[styles.small, { color: theme.colors.textMuted }]}>{t('sellerOnboarding.optional')}</Text>
           </View>
-          {CUISINE_REGION_ORDER.map((region) => (
-          <View key={region} style={{ gap: 8 }}>
-          <Text style={[styles.small, { color: theme.colors.textMuted }]}>{REGION_LABELS[region][getI18nLocale()]}</Text>
-          <View style={styles.wrap}>
-            {cuisinesByRegion(region).map((cuisine) => {
-              const on = props.cuisineSpecialties.includes(cuisine);
-              return (
-                <Pressable
-                  key={cuisine}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => props.toggleCuisine(cuisine)}
-                  style={[
-                    styles.toggleChip,
-                    {
-                      borderRadius: theme.radii.pill,
-                      backgroundColor: on ? theme.colors.accentTint : theme.colors.surface,
-                      borderColor: on ? theme.colors.accent : theme.colors.border,
-                    },
-                  ]}>
-                  <Text style={[styles.toggleChipText, { color: theme.colors.text, fontFamily: on ? theme.typography.label.fontFamily : theme.typography.body.fontFamily }]}>
-                    {getCuisineLabel(cuisine)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          </View>
-          ))}
+          <SellerUiProvider theme={theme} locale={locale}>
+            <CuisinePicker
+              multiple
+              label={t('sellerOnboarding.cuisineSpecialtiesTitle')}
+              value={props.cuisineSpecialties}
+              onChange={(next) => {
+                // The picker returns the new list; the form toggles one cuisine at a time.
+                const changed = [...next.filter((c) => !props.cuisineSpecialties.includes(c)), ...props.cuisineSpecialties.filter((c) => !next.includes(c))];
+                changed.forEach(props.toggleCuisine);
+              }}
+            />
+          </SellerUiProvider>
         </View>
       ) : null}
 

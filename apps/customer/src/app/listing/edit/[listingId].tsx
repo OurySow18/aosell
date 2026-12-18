@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
 import { canPublishProduct, emptyProductDetails, fromPriceCents, productKindForCategory, type ProductDetails } from '@aosell/core/product';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
+import { CuisinePicker, SellerUiProvider } from '@aosell/seller';
 import { FoodDeclarationEditor } from '@/components/food/food-declaration-editor';
 import { ProductDetailsEditor } from '@/components/shop/product-details-editor';
 import { AvailabilityEditor, OptionGroupsEditor } from '@/components/food/option-groups-editor';
@@ -18,12 +19,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
 import { onPhoto } from '@/constants/theme';
 import { getFriendlyListingError } from '@/lib/errors/friendly-message';
-import { getCuisineLabel, getDeliveryModeLabel, getListingStatusLabel, getListingTypeLabel } from '@/lib/i18n';
+import { getDeliveryModeLabel, getListingStatusLabel, getListingTypeLabel } from '@/lib/i18n';
 import { useLocale } from '@/hooks/use-locale';
 import { MAX_LISTING_PHOTOS, pickListingPhotos, uploadListingPhoto, type PickedPhoto } from '@/lib/listing-photos';
 import { formatEuroInput, parseEuroInput } from '@/lib/money-input';
 import { formatMoney } from '@/lib/utils/format';
-import { cuisineOptions } from '@/lib/validations/seller-profile';
 import { listingSchema } from '@/lib/validations/listing';
 import { allowedListingTypes, categoryOptions, getCategoryLabel, isNonFoodCategory, isSellerPublic, listingNeedsFoodDetails } from '@/lib/seller-types';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -47,7 +47,7 @@ export default function ListingEditorScreen() {
   const params = useLocalSearchParams<{ listingId?: string | string[] }>();
   const listingId = Array.isArray(params.listingId) ? params.listingId[0] : params.listingId ?? 'new';
   const theme = useAppTheme();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { currentSellerProfile, dishes, condiments, getListingById, saveListing, setListingMedia } = useAosell();
   const existing = listingId === 'new' ? undefined : getListingById(listingId);
   const sellerType = currentSellerProfile?.type ?? 'individual';
@@ -360,16 +360,14 @@ export default function ListingEditorScreen() {
                     onStartNewDish={handleStartNewDish}
                   />
                   {dishMode === 'creating-new' ? (
-                    <View style={styles.row}>
-                      {cuisineOptions.map((cuisine) => (
-                        <AppButton
-                          key={cuisine}
-                          label={getCuisineLabel(cuisine)}
-                          variant={newDishCuisine === cuisine ? 'secondary' : 'ghost'}
-                          onPress={() => setNewDishCuisine(cuisine)}
-                        />
-                      ))}
-                    </View>
+                    <SellerUiProvider theme={theme} locale={locale}>
+                      <CuisinePicker
+                        label={t('cuisinePicker.label')}
+                        value={newDishCuisine ? [newDishCuisine] : []}
+                        onChange={(next) => setNewDishCuisine(next[0])}
+                        suggestions={currentSellerProfile.cuisineSpecialties}
+                      />
+                    </SellerUiProvider>
                   ) : null}
                 </View>
               ) : null}

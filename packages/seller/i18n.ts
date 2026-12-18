@@ -5,6 +5,19 @@
 export type SellerLocale = 'en' | 'fr' | 'de';
 
 const fr = {
+  cuisinePicker: {
+    yours: 'Vos spécialités',
+    add: 'Ajouter une cuisine',
+    other: 'Une autre cuisine…',
+    choose: 'Choisir une cuisine',
+    search: 'Rechercher un pays ou une cuisine',
+    openHint: 'Ouvre la liste des cuisines',
+    noMatch: 'Aucune cuisine ne correspond.',
+    close: 'Fermer',
+    done: 'Terminé',
+    selected: '{count} sélectionnée(s)',
+    remove: 'Retirer {name}',
+  },
   nav: { brand: 'Vendeurs', orders: 'Commandes', menu: 'Carte', catalogue: 'Catalogue', sales: 'Ventes', shop: 'Boutique' },
   open: { open: 'Ouvert', paused: 'En pause', hint: 'Les clients peuvent commander', pausedHint: 'Les commandes sont suspendues' },
   stage: {
@@ -242,6 +255,19 @@ const fr = {
 type Dictionary = typeof fr;
 
 const en: Dictionary = {
+  cuisinePicker: {
+    yours: 'Your specialties',
+    add: 'Add a cuisine',
+    other: 'Another cuisine…',
+    choose: 'Choose a cuisine',
+    search: 'Search a country or cuisine',
+    openHint: 'Opens the list of cuisines',
+    noMatch: 'No cuisine matches.',
+    close: 'Close',
+    done: 'Done',
+    selected: '{count} selected',
+    remove: 'Remove {name}',
+  },
   nav: { brand: 'Sellers', orders: 'Orders', menu: 'Menu', catalogue: 'Catalogue', sales: 'Sales', shop: 'Shop' },
   open: { open: 'Open', paused: 'Paused', hint: 'Customers can order', pausedHint: 'Orders are paused' },
   stage: {
@@ -477,6 +503,19 @@ const en: Dictionary = {
 };
 
 const de: Dictionary = {
+  cuisinePicker: {
+    yours: 'Deine Spezialitäten',
+    add: 'Küche hinzufügen',
+    other: 'Eine andere Küche…',
+    choose: 'Küche wählen',
+    search: 'Land oder Küche suchen',
+    openHint: 'Öffnet die Liste der Küchen',
+    noMatch: 'Keine Küche gefunden.',
+    close: 'Schließen',
+    done: 'Fertig',
+    selected: '{count} ausgewählt',
+    remove: '{name} entfernen',
+  },
   nav: { brand: 'Verkäufer', orders: 'Bestellungen', menu: 'Speisekarte', catalogue: 'Sortiment', sales: 'Umsatz', shop: 'Shop' },
   open: { open: 'Geöffnet', paused: 'Pausiert', hint: 'Kunden können bestellen', pausedHint: 'Bestellungen sind pausiert' },
   stage: {

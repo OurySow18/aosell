@@ -34,7 +34,9 @@ export type IconName =
   | 'clock'
   | 'bike'
   | 'phone'
-  | 'lock';
+  | 'lock'
+  | 'close'
+  | 'chevronDown';
 
 const stroke = { fill: 'none', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -49,6 +51,8 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
       {name === 'check' ? <Path d="M5 12.5l4.5 4.5L19 7" {...s} strokeWidth={3} /> : null}
       {name === 'chevronRight' ? <Path d="M9 6l6 6-6 6" {...s} /> : null}
       {name === 'chevronLeft' ? <Path d="M15 6l-6 6 6 6" {...s} /> : null}
+      {name === 'chevronDown' ? <Path d="M6 9l6 6 6-6" {...s} /> : null}
+      {name === 'close' ? <Path d="M6 6l12 12M18 6L6 18" {...s} /> : null}
       {name === 'alert' ? <Path d="M12 3l10 18H2zM12 10v5M12 18v.5" {...s} /> : null}
       {name === 'search' ? (
         <>

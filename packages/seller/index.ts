@@ -18,4 +18,5 @@ export { CatalogueScreen } from './screens/catalogue';
 export { SalesScreen } from './screens/sales';
 export { ShopSetupScreen } from './screens/shop-setup';
 export { CityField, CreateShopScreen } from './screens/create-shop';
+export { CuisinePicker } from './cuisine-picker';
 export { SellerNav, type SellerSection } from './nav';

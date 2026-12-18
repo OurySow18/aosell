@@ -1,8 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { REGION_LABELS, cuisineLabels, cuisinesByRegion, type AfricanRegion, type Cuisine } from '@aosell/core/culinary/cuisines';
 import {
   BRAND_NAME_MAX,
   BRAND_NAME_MIN,
@@ -19,9 +18,10 @@ import { findGermanCity, isGermanCity, searchGermanCities } from '@aosell/core/p
 import { SELLER_TYPE_RULES } from '@aosell/core/seller-types';
 import type { DeliveryMode, SellerType } from '@aosell/core/types';
 
+import { CuisinePicker } from '../cuisine-picker';
 import { useSellerUi } from '../context';
 import { intlLocale } from '../i18n';
-import { Button, Chip, Icon, Muted, Title, fonts, useIsWide } from '../ui';
+import { Button, Icon, Muted, Title, fonts, useIsWide } from '../ui';
 
 const INK_MUTED = '#C9CEDA';
 
@@ -36,7 +36,6 @@ const TYPES: { type: SellerType; emoji: string }[] = [
 
 const MODES: DeliveryMode[] = ['aosell', 'seller'];
 
-const REGIONS = Object.keys(REGION_LABELS) as AfricanRegion[];
 
 /**
  * "Create my shop": what an account without a seller profile sees in the
@@ -407,14 +406,7 @@ function DetailsStep({
   update: (patch: Partial<ShopApplication>) => void;
   fieldIssue: (...issues: ShopApplicationIssue[]) => string | undefined;
 }) {
-  const { theme, t, locale } = useSellerUi();
-  const labels = useMemo(() => cuisineLabels(locale), [locale]);
-  const toggleCuisine = (cuisine: Cuisine) =>
-    update({
-      cuisineSpecialties: form.cuisineSpecialties.includes(cuisine)
-        ? form.cuisineSpecialties.filter((c) => c !== cuisine)
-        : [...form.cuisineSpecialties, cuisine],
-    });
+  const { theme, t } = useSellerUi();
   const descriptionLength = form.description.trim().length;
 
   return (
@@ -439,19 +431,12 @@ function DetailsStep({
       />
       <CityField value={form.city} onChange={(city) => update({ city })} error={fieldIssue('cityTooShort', 'cityUnknown')} />
       {sellerCooks(form.type) ? (
-        <View style={{ gap: 10 }}>
-          <Text style={[styles.label, { color: theme.colors.text }]}>{t('create.cuisines')}</Text>
-          {REGIONS.map((region) => (
-            <View key={region} style={{ gap: 6 }}>
-              <Text style={[styles.region, { color: theme.colors.textMuted }]}>{REGION_LABELS[region][locale]}</Text>
-              <View style={styles.chips}>
-                {cuisinesByRegion(region).map((cuisine) => (
-                  <Chip key={cuisine} label={labels[cuisine]} selected={form.cuisineSpecialties.includes(cuisine)} onPress={() => toggleCuisine(cuisine)} />
-                ))}
-              </View>
-            </View>
-          ))}
-        </View>
+        <CuisinePicker
+          multiple
+          label={t('create.cuisines')}
+          value={form.cuisineSpecialties}
+          onChange={(cuisineSpecialties) => update({ cuisineSpecialties })}
+        />
       ) : null}
     </View>
   );
