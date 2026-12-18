@@ -4,11 +4,11 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canPublishFood, emptyFoodDetails, foodDetailsFromDish, isDishKey, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
+import { allergensKnown, canPublishFood, emptyFoodDetails, foodDetailsFromDish, foodWithConfirmation, isDishKey, validateFoodDetails, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
 import { canPublishProduct, emptyProductDetails, fromPriceCents, productKindForCategory, type ProductDetails } from '@aosell/core/product';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
 import { CuisinePicker, SellerUiProvider } from '@aosell/seller';
-import { FoodDeclarationEditor } from '@/components/food/food-declaration-editor';
+import { FoodDeclarationEditor, useFoodIssueText } from '@/components/food/food-declaration-editor';
 import { ProductDetailsEditor } from '@/components/shop/product-details-editor';
 import { AvailabilityEditor, OptionGroupsEditor } from '@/components/food/option-groups-editor';
 import { AppButton } from '@/components/ui/app-button';
@@ -221,6 +221,12 @@ function ListingEditorForm({
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLastStep = step === 'publish';
   const priceCents = parseEuroInput(priceInput);
+  const foodIssueText = useFoodIssueText();
+  // What stops a food listing from going live (shown on the summary, not blocking a draft).
+  const foodError = needsFood ? validateFoodDetails(food).find((issue) => issue.severity === 'error') : undefined;
+  const productBlocked = type === 'product' && !canPublishProduct(product);
+  const publishProblem = (key: StepKey) =>
+    key === 'details' ? (foodError ? foodIssueText(foodError) : productBlocked ? t('product.publishBlocked') : '') : '';
 
   function stepTitle(key: StepKey) {
     switch (key) {
@@ -355,7 +361,7 @@ function ListingEditorForm({
 
     // Food can't go live without a confirmed, consistent allergen declaration.
     if (needsFood && parsed.data.status === 'active' && !canPublishFood(food)) {
-      setError(t('food.publishBlocked'));
+      setError(foodError ? `${t('food.publishBlocked')} ${foodIssueText(foodError)}` : t('food.publishBlocked'));
       return;
     }
 
@@ -380,7 +386,7 @@ function ListingEditorForm({
         // With variants, the listing price is the "from" price and variants add a delta.
         amountCents: type === 'product' && product.variants.length ? fromPriceCents(parsed.data.amountCents, product.variants) : parsed.data.amountCents,
         product: type === 'product' ? product : undefined,
-        food: needsFood ? food : undefined,
+        food: needsFood ? foodWithConfirmation(food) : undefined,
         options: isMeal ? options : [],
         availability: isMeal ? availability : undefined,
         inventory: inventoryToSave(),
@@ -715,16 +721,30 @@ function ListingEditorForm({
               </View>
 
               <View style={styles.summarySteps}>
-                {steps.slice(0, -1).map((key, index) => (
+                {steps.slice(0, -1).map((key, index) => {
+                  const problem = publishProblem(key);
+                  return (
                   <Pressable key={key} accessibilityRole="button" onPress={() => goTo(index)} style={[styles.summaryStep, { borderBottomColor: theme.colors.border }]}>
-                    <SymbolView tintColor={theme.colors.success} size={16} name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} />
-                    <Text style={[styles.summaryStepText, { color: theme.colors.text }]}>{stepTitle(key)}</Text>
+                    {problem ? (
+                      <SymbolView tintColor={theme.colors.error} size={16} name={{ ios: 'exclamationmark.circle.fill', android: 'error', web: 'error' }} />
+                    ) : (
+                      <SymbolView tintColor={theme.colors.success} size={16} name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} />
+                    )}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.summaryStepText, { flex: 0, color: theme.colors.text }]}>{stepTitle(key)}</Text>
+                      {problem ? <Text style={[styles.hint, { color: theme.colors.error }]}>{problem}</Text> : null}
+                    </View>
                     <Text style={[styles.summaryEdit, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>
                       {t('listingWizard.edit')}
                     </Text>
                   </Pressable>
-                ))}
+                  );
+                })}
               </View>
+
+              {needsFood && allergensKnown(food) ? (
+                <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('listingWizard.allergenConfirmNote')}</Text>
+              ) : null}
 
               <View style={styles.block}>
                 {canPublish ? (

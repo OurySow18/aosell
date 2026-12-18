@@ -229,7 +229,8 @@ export function validateFoodDetails(food: FoodDetails): FoodIssue[] {
   if (!food.ingredientKeys.length && !food.extraIngredients.length) {
     issues.push({ code: 'noIngredients', severity: 'error' });
   }
-  if (!food.allergensConfirmedAt && !food.allergensUnknown) {
+  // Unanswered "do you know the allergens?". Answering yes is confirmed when publishing.
+  if (!allergensAnswered(food)) {
     issues.push({ code: 'allergensNotConfirmed', severity: 'error' });
   }
   for (const allergen of derived.allergens) {
@@ -266,6 +267,22 @@ export function validateFoodDetails(food: FoodDetails): FoodIssue[] {
     issues.push({ code: 'storageMissing', severity: 'warning' });
   }
   return issues;
+}
+
+/** The cook said they know the allergens (or confirmed them before the question existed). */
+export function allergensKnown(food: Pick<FoodDetails, 'allergensUnknown' | 'allergensConfirmedAt'>) {
+  return food.allergensUnknown === false || (!food.allergensUnknown && Boolean(food.allergensConfirmedAt));
+}
+
+export function allergensAnswered(food: Pick<FoodDetails, 'allergensUnknown' | 'allergensConfirmedAt'>) {
+  return Boolean(food.allergensUnknown) || allergensKnown(food);
+}
+
+/** What is saved: a "yes, I know them" answer is stamped as confirmed now. */
+export function foodWithConfirmation(food: FoodDetails, now = new Date()): FoodDetails {
+  return allergensKnown(food)
+    ? { ...food, allergensUnknown: false, allergensConfirmedAt: now.toISOString() }
+    : { ...food, allergensConfirmedAt: undefined };
 }
 
 export function canPublishFood(food: FoodDetails) {

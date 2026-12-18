@@ -1013,9 +1013,9 @@ export const translations = {
       fitUnknown: 'You have allergies: the seller has not checked the allergens of this dish. Ask before ordering.',
       containsAtLeast: 'Contains at least',
       allergensNotGiven: 'Not given by the seller.',
-      publishBlocked: 'Complete the allergen declaration before putting this listing online.',
+      publishBlocked: 'To put it online, complete “Ingredients and allergens”:',
       issue: {
-        allergensNotConfirmed: 'Confirm the allergens, or choose “I don’t know”.',
+        allergensNotConfirmed: 'Answer the question “Do you know the allergens in this dish?”.',
         undeclaredAllergen: '{allergen} comes from an ingredient — it must stay declared.',
         undeclaredAdditive: 'An ingredient usually needs the mention “{additive}”.',
         dietConflict: '“{diet}” does not match the ingredients.',
@@ -1319,6 +1319,7 @@ export const translations = {
       label: 'Cuisine of this dish',
     },
     listingWizard: {
+      allergenConfirmNote: 'By publishing, you confirm that the allergens you listed are complete and correct.',
       draftRestored: 'Draft restored: picking up where you left off.',
       startOver: 'Start over',
       stepOf: 'Step {current} of {total}',
@@ -2651,9 +2652,9 @@ export const translations = {
       fitUnknown: 'Vous avez des allergies : le vendeur n’a pas vérifié les allergènes de ce plat. Demandez avant de commander.',
       containsAtLeast: 'Contient au moins',
       allergensNotGiven: 'Non renseignés par le vendeur.',
-      publishBlocked: 'Complétez la déclaration des allergènes avant de mettre cette annonce en ligne.',
+      publishBlocked: 'Pour la mise en ligne, complétez « Ingrédients et allergènes » :',
       issue: {
-        allergensNotConfirmed: 'Confirmez les allergènes, ou choisissez « Je ne sais pas ».',
+        allergensNotConfirmed: 'Répondez à la question « Connaissez-vous les allergènes de ce plat ? ».',
         undeclaredAllergen: '{allergen} vient d’un ingrédient — il doit rester déclaré.',
         undeclaredAdditive: 'Un ingrédient demande normalement la mention « {additive} ».',
         dietConflict: '« {diet} » ne correspond pas aux ingrédients.',
@@ -2957,6 +2958,7 @@ export const translations = {
       label: 'Cuisine de ce plat',
     },
     listingWizard: {
+      allergenConfirmNote: 'En publiant, vous confirmez que les allergènes indiqués sont complets et exacts.',
       draftRestored: 'Brouillon repris : vous reprenez là où vous en étiez.',
       startOver: 'Recommencer',
       stepOf: 'Étape {current} sur {total}',
@@ -4289,9 +4291,9 @@ export const translations = {
       fitUnknown: 'Du hast Allergien angegeben: Der Verkäufer hat die Allergene dieses Gerichts nicht geprüft. Frag vor der Bestellung nach.',
       containsAtLeast: 'Enthält mindestens',
       allergensNotGiven: 'Vom Verkäufer nicht angegeben.',
-      publishBlocked: 'Vervollständige die Allergenangaben, bevor du dieses Angebot online stellst.',
+      publishBlocked: 'Für die Veröffentlichung „Zutaten und Allergene“ vervollständigen:',
       issue: {
-        allergensNotConfirmed: 'Bestätige die Allergene oder wähle „Weiß ich nicht“.',
+        allergensNotConfirmed: 'Beantworte die Frage „Kennst du die Allergene in diesem Gericht?“.',
         undeclaredAllergen: '{allergen} stammt aus einer Zutat — muss angegeben bleiben.',
         undeclaredAdditive: 'Eine Zutat erfordert üblicherweise den Hinweis „{additive}“.',
         dietConflict: '„{diet}“ passt nicht zu den Zutaten.',
@@ -4595,6 +4597,7 @@ export const translations = {
       label: 'Küche dieses Gerichts',
     },
     listingWizard: {
+      allergenConfirmNote: 'Mit dem Veröffentlichen bestätigst du, dass die angegebenen Allergene vollständig und richtig sind.',
       draftRestored: 'Entwurf wiederhergestellt: Du machst da weiter, wo du warst.',
       startOver: 'Neu beginnen',
       stepOf: 'Schritt {current} von {total}',

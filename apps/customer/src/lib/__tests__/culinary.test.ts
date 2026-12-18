@@ -211,3 +211,20 @@ describe('allergens: "I don\'t know"', () => {
     expect(allergenMatch({ ...unknown, allergens: ['peanuts'] }, ['peanuts'])).toBe('contains');
   });
 });
+
+describe('allergens: "yes, I know them" is confirmed when publishing', () => {
+  const { emptyFoodDetails, canPublishFood, foodWithConfirmation } = jest.requireActual('@aosell/core/culinary');
+  const base = emptyFoodDetails({ extraIngredients: ['riz'] });
+
+  it('needs no separate confirmation tick', () => {
+    expect(canPublishFood({ ...base, allergensUnknown: false })).toBe(true);
+  });
+
+  it('stamps the confirmation on save, and never for "I don\'t know"', () => {
+    const now = new Date('2026-12-18T22:00:00Z');
+    expect(foodWithConfirmation({ ...base, allergensUnknown: false }, now).allergensConfirmedAt).toBe(now.toISOString());
+    expect(foodWithConfirmation({ ...base, allergensUnknown: true, allergensConfirmedAt: 'x' }, now).allergensConfirmedAt).toBeUndefined();
+    // Confirmed before the question existed: still a "yes".
+    expect(foodWithConfirmation({ ...base, allergensConfirmedAt: '2026-01-01' }, now).allergensUnknown).toBe(false);
+  });
+});

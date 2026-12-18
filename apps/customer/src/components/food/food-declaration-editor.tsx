@@ -19,6 +19,7 @@ import {
   searchDishes,
   searchIngredients,
   validateFoodDetails,
+  allergensKnown as isAllergensKnown,
   type AdditiveDeclaration,
   type Allergen,
   type DietTag,
@@ -69,14 +70,14 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
   const ingredientMatches = searchIngredients(ingredientQuery, 8).filter((key) => !value.ingredientKeys.includes(key));
   const selectedDish = value.dishKey && isDishKey(value.dishKey) ? referenceDish(value.dishKey) : undefined;
   // Allergen question: unanswered, "I know them" (lists shown) or "I don't know".
-  const allergensKnown = value.allergensUnknown === false || (!value.allergensUnknown && Boolean(value.allergensConfirmedAt));
+  const allergensKnown = isAllergensKnown(value);
 
-  // Content changed → refresh derived facts, drop diets that no longer fit and
-  // ask for a fresh confirmation.
+  // Content changed → refresh derived facts and drop diets that no longer fit.
+  // The allergen answer stays; a "yes" is confirmed again when publishing.
   function changeContent(next: FoodDetails) {
     const withFacts = applyDerivedFacts(next);
     const fits = allowedDiets(withFacts.ingredientKeys);
-    onChange({ ...withFacts, diets: withFacts.diets.filter((diet) => fits.has(diet)), allergensConfirmedAt: undefined });
+    onChange({ ...withFacts, diets: withFacts.diets.filter((diet) => fits.has(diet)) });
   }
 
   function pickDish(key: string) {
@@ -248,7 +249,7 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
               key={additive}
               label={ADDITIVE_INFO[additive].label[locale]}
               on={value.additives.includes(additive)}
-              onPress={() => onChange({ ...value, additives: toggle(value.additives, additive), allergensConfirmedAt: undefined })}
+              onPress={() => onChange({ ...value, additives: toggle(value.additives, additive) })}
              
             />
           ))}
@@ -283,31 +284,31 @@ export function FoodDeclarationEditor({ value, onChange }: Props) {
 
       {issues.length ? <IssueList issues={issues} theme={theme} /> : null}
 
-      {allergensKnown ? (
-        <CheckRow
-          label={t('food.confirm')}
-          checked={Boolean(value.allergensConfirmedAt)}
-          onPress={() => onChange({ ...value, allergensConfirmedAt: value.allergensConfirmedAt ? undefined : new Date().toISOString() })}
-          strong
-        />
-      ) : null}
+
     </View>
   );
 }
 
-function IssueList({ issues, theme }: { issues: FoodIssue[]; theme: AppTheme }) {
+/** One food issue as a sentence for the seller. */
+export function useFoodIssueText() {
   const { t } = useLocale();
   const locale = getI18nLocale();
+  return (issue: FoodIssue) =>
+    t(`food.issue.${issue.code}`, {
+      allergen: issue.allergen ? ALLERGEN_INFO[issue.allergen].label[locale] : '',
+      additive: issue.additive ? ADDITIVE_INFO[issue.additive].label[locale] : '',
+      diet: issue.diet ? DIET_LABELS[issue.diet][locale] : '',
+    });
+}
+
+function IssueList({ issues, theme }: { issues: FoodIssue[]; theme: AppTheme }) {
+  const issueText = useFoodIssueText();
   return (
     <View style={styles.issues}>
       {issues.map((issue, index) => (
         <Text key={`${issue.code}-${index}`} style={[styles.small, { color: issue.severity === 'error' ? theme.colors.error : theme.colors.textMuted }]}>
           {issue.severity === 'error' ? '● ' : '○ '}
-          {t(`food.issue.${issue.code}`, {
-            allergen: issue.allergen ? ALLERGEN_INFO[issue.allergen].label[locale] : '',
-            additive: issue.additive ? ADDITIVE_INFO[issue.additive].label[locale] : '',
-            diet: issue.diet ? DIET_LABELS[issue.diet][locale] : '',
-          })}
+          {issueText(issue)}
         </Text>
       ))}
     </View>
