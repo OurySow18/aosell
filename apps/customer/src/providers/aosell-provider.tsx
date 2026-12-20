@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
-import { validateSlotChoice } from '@aosell/core/preorder';
+import { validateCartSlot } from '@aosell/core/preorder';
 import { listingHasWithdrawalRight, sellerTraderStatus } from '@aosell/core/legal';
 import { TERMS_LAST_UPDATED } from '@/lib/legal/terms';
 import type {
@@ -869,7 +869,11 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     if (fulfilment === 'pickup' && !sellerOffersPickup(getSellerById(cart.sellerId))) {
       return null;
     }
-    if (validateSlotChoice(getSellerById(cart.sellerId), slot)) {
+    const timedItems = cart.items.flatMap((item) => {
+      const listing = getListingById(item.listingId);
+      return listing ? [{ listing, quantity: item.quantity }] : [];
+    });
+    if (validateCartSlot(getSellerById(cart.sellerId), timedItems, slot)) {
       return null;
     }
 

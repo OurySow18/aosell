@@ -13,6 +13,7 @@ import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
 import { listingSlug } from './slug';
+import { assertDishTiming } from './dish-timing';
 import { assertWeeklyPortions, countOrderPortions } from './weekly-portions';
 
 export { sendQueuedMail } from './send-mail';
@@ -86,6 +87,7 @@ export const createPaymentIntent = onCall({ secrets: [stripeSecretKey] }, async 
 
   await assertSlotCapacity(orderId, order);
   await assertWeeklyPortions(db, order);
+  await assertDishTiming(db, order);
 
   const stripe = getStripeClient();
   const intent = await stripe.paymentIntents.create({

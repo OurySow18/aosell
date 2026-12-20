@@ -1,5 +1,7 @@
-import { WEEKDAYS, type CookProfile, type OrderingMode } from './culinary/cook';
-import type { Order, OrderSlot, SellerProfile } from './types';
+import { WEEKDAYS, type CookProfile, type OpeningSlot, type OrderingMode } from './culinary/cook';
+import { isAvailableAt, type ListingAvailability } from './culinary/options';
+import type { Inventory, Order, OrderSlot, SellerProfile } from './types';
+import { weeklyRemaining } from './weekly-portions';
 
 // ---------------------------------------------------------------------------
 // Pre-orders. A seller with a kitchen profile (home cooks, restaurants) sets
@@ -16,6 +18,13 @@ import type { Order, OrderSlot, SellerProfile } from './types';
 
 export const PREORDER_SLOT_MINUTES = 30;
 export const PREORDER_HORIZON_DAYS = 7;
+/**
+ * How far ahead a dish can be pre-ordered: two weeks, so a dish served on
+ * one day, or sold out this week, can always be booked for next week.
+ */
+export const DISH_PREORDER_HORIZON_DAYS = 14;
+/** Hours offered for pre-orders when the seller has set none: every day, 11:00–21:00. */
+export const DEFAULT_PREORDER_SCHEDULE: OpeningSlot[] = WEEKDAYS.map((day) => ({ day, opensAt: '11:00', closesAt: '21:00' }));
 
 type OrderingSeller = Pick<SellerProfile, 'cook'> | undefined | null;
 type OrderingFields = Pick<CookProfile, 'ordering' | 'schedule' | 'closedDates'>;
@@ -70,6 +79,10 @@ export function offersSlots(seller: OrderingSeller): boolean {
 export function availableSlots(seller: OrderingSeller, now: Date = new Date(), horizonDays = PREORDER_HORIZON_DAYS): OrderSlot[] {
   const cook = seller?.cook;
   if (!cook || !offersSlots(seller)) return [];
+  return slotsFromSchedule(cook, now, horizonDays);
+}
+
+function slotsFromSchedule(cook: OrderingFields, now: Date, horizonDays: number): OrderSlot[] {
   const leadMs = Math.max(cook.ordering.minLeadTimeHours ?? 0, 0) * 3_600_000;
   const earliest = now.getTime() + Math.max(leadMs, PREORDER_SLOT_MINUTES * 60_000);
   const slots: OrderSlot[] = [];
@@ -120,4 +133,85 @@ export function formatSlot(slot: OrderSlot, locale: string) {
 
 export function isPreorder(order: Pick<Order, 'scheduledSlot'>) {
   return Boolean(order.scheduledSlot);
+}
+
+// ---------------------------------------------------------------------------
+// Dishes served on some days only, or sold out for the week, can be
+// pre-ordered at any time: the buyer picks a slot on a day the dish is
+// served, in a week with portions left. Slots come from the seller's opening
+// hours (DEFAULT_PREORDER_SCHEDULE when there are none), up to two weeks ahead.
+// ---------------------------------------------------------------------------
+
+type TimedListing = {
+  id: string;
+  availability?: ListingAvailability;
+  inventory: Pick<Inventory, 'weeklyPortions'>;
+  weekSales?: Record<string, number>;
+};
+export type TimedCartItem = { listing: TimedListing; quantity: number };
+
+function preorderHours(seller: OrderingSeller): OrderingFields {
+  const cook = seller?.cook;
+  return {
+    ordering: cook?.ordering ?? { mode: 'onDemand' },
+    schedule: cook?.schedule.length ? cook.schedule : DEFAULT_PREORDER_SCHEDULE,
+    closedDates: cook?.closedDates ?? [],
+  };
+}
+
+/** Every item can be served from `at` (to `endsAt`): its days and hours, and portions left that week. */
+export function itemsServableAt(items: readonly TimedCartItem[], at: Date, endsAt?: Date): boolean {
+  const byListing = new Map<string, TimedCartItem>();
+  for (const item of items) {
+    const known = byListing.get(item.listing.id);
+    byListing.set(item.listing.id, { listing: item.listing, quantity: (known?.quantity ?? 0) + item.quantity });
+  }
+  for (const { listing, quantity } of byListing.values()) {
+    if (!isAvailableAt(listing.availability, at)) return false;
+    if (endsAt && !isAvailableAt(listing.availability, new Date(endsAt.getTime() - 60_000))) return false;
+    const left = weeklyRemaining(listing, at);
+    if (left !== undefined && left < quantity) return false;
+  }
+  return true;
+}
+
+export type CartTiming = {
+  /** "As soon as possible" is allowed. */
+  asapAllowed: boolean;
+  /** The buyer sees the "when" choice (the seller offers slots, or a dish needs a pre-order). */
+  showWhen: boolean;
+  /** Slots that suit every item, earliest first. */
+  slots: OrderSlot[];
+};
+
+export function cartTiming(seller: OrderingSeller, items: readonly TimedCartItem[], now: Date = new Date()): CartTiming {
+  const asapAllowed = canOrderNow(seller, now) && itemsServableAt(items, now);
+  const showWhen = offersSlots(seller) || !asapAllowed;
+  const slots = showWhen
+    ? slotsFromSchedule(preorderHours(seller), now, DISH_PREORDER_HORIZON_DAYS).filter((slot) =>
+        itemsServableAt(items, new Date(slot.startsAt), new Date(slot.endsAt)),
+      )
+    : [];
+  return { asapAllowed, showWhen, slots };
+}
+
+/** Checks the buyer's choice for a whole cart: undefined = "as soon as possible". */
+export function validateCartSlot(
+  seller: OrderingSeller,
+  items: readonly TimedCartItem[],
+  slot: OrderSlot | undefined,
+  now: Date = new Date(),
+): SlotIssue | null {
+  const timing = cartTiming(seller, items, now);
+  if (!slot) return timing.asapAllowed ? null : 'slotRequired';
+  return timing.slots.some((entry) => entry.startsAt === slot.startsAt) ? null : 'slotUnavailable';
+}
+
+export type ListingOrdering = { kind: 'now' } | { kind: 'preorder'; firstSlot: OrderSlot } | { kind: 'unavailable' };
+
+/** How one portion of a dish can be ordered: now, as a pre-order (from its first slot), or not at all. */
+export function listingOrdering(seller: OrderingSeller, listing: TimedListing, now: Date = new Date()): ListingOrdering {
+  const timing = cartTiming(seller, [{ listing, quantity: 1 }], now);
+  if (timing.asapAllowed) return { kind: 'now' };
+  return timing.slots[0] ? { kind: 'preorder', firstSlot: timing.slots[0] } : { kind: 'unavailable' };
 }

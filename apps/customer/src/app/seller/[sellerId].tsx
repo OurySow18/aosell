@@ -13,8 +13,9 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { onPhoto } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
-import { WEEKDAY_LABELS, groupIntoSections, isAvailableAt, orderLineLabel } from '@aosell/core/culinary';
+import { WEEKDAY_LABELS, groupIntoSections, orderLineLabel } from '@aosell/core/culinary';
 import { weeklyRemaining } from '@aosell/core/weekly-portions';
+import { listingOrdering } from '@aosell/core/preorder';
 import { CookInfoPanel } from '@/components/food/cook-info-panel';
 import { SellerLegalFooter } from '@/components/legal/seller-legal-footer';
 import { ImpressumPanel, RestaurantInfoPanel, ShopInfoPanel } from '@/components/food/restaurant-info-panel';
@@ -497,6 +498,11 @@ function InfoCell({ value, label, theme }: { value: string; label: string; theme
   );
 }
 
+/** "Saturday 26 December" in the app's language. */
+function preorderDay(iso: string) {
+  return new Date(iso).toLocaleDateString(getI18nLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 function MenuRow({
   listing,
   isOwner,
@@ -510,11 +516,14 @@ function MenuRow({
   theme: AppTheme;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }) {
-  const { cart, updateCartQuantity } = useAosell();
+  const { cart, updateCartQuantity, getSellerById } = useAosell();
   const hasOptions = Boolean(listing.options?.length || listing.product?.variants.length);
   const unitPrice = basePriceText(listing.price.amountCents, listing.product);
   const portionsLeft = weeklyRemaining(listing);
-  const availableNow = isAvailableAt(listing.availability) && portionsLeft !== 0;
+  // Now, as a pre-order (another day, or next week once this week is sold out), or not at all.
+  const ordering = listingOrdering(getSellerById(listing.sellerId), listing);
+  const availableNow = ordering.kind === 'now';
+  const orderable = ordering.kind !== 'unavailable';
   // Lines with options are managed in the cart; only plain lines get a stepper here.
   const cartItem =
     cart?.sellerId === listing.sellerId && !hasOptions ? cart.items.find((item) => cartLineKey(item) === listing.id) : undefined;
@@ -565,6 +574,11 @@ function MenuRow({
             {portionsLeft ? t('listingDetail.portionsLeftThisWeek', { count: portionsLeft }) : t('listingDetail.soldOutThisWeek')}
           </Text>
         ) : null}
+        {ordering.kind === 'preorder' ? (
+          <Text style={[styles.menuRowDescription, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>
+            {t('listingDetail.preorderFrom', { date: preorderDay(ordering.firstSlot.startsAt) })}
+          </Text>
+        ) : null}
         <View style={styles.menuRowPriceLine}>
           <Text
             style={[
@@ -604,14 +618,14 @@ function MenuRow({
           />
         ) : (
           <Pressable
-            disabled={!availableNow}
+            disabled={!orderable}
             onPress={onAdd}
             style={[
               styles.addPill,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.text, opacity: availableNow ? 1 : theme.motion.disabledOpacity },
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.text, opacity: orderable ? 1 : theme.motion.disabledOpacity },
             ]}>
             <Text style={[styles.addPillText, { color: theme.colors.text, fontFamily: theme.typography.micro.fontFamily }]}>
-              {hasOptions ? t('options.choose') : `+ ${t('common.addToCart')}`}
+              {hasOptions ? t('options.choose') : `+ ${t(ordering.kind === 'preorder' ? 'listingDetail.preorder' : 'common.addToCart')}`}
             </Text>
           </Pressable>
         )}

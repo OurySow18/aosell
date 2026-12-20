@@ -15,7 +15,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { cartLineKey, resolvePromoCode } from '@/lib/cart';
 import { describeOptions } from '@aosell/core/culinary';
 import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
-import { availableSlots, canOrderNow, offersSlots, slotsByDay, validateSlotChoice } from '@aosell/core/preorder';
+import { canOrderNow, cartTiming, slotsByDay, validateCartSlot, type TimedCartItem } from '@aosell/core/preorder';
 import type { OrderFulfilment, OrderSlot } from '@aosell/core/types';
 import { getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
@@ -100,13 +100,19 @@ export default function CartScreen() {
 
   // When: "as soon as possible" or a pre-order slot (packages/core/preorder.ts).
   const now = new Date();
-  const showWhen = offersSlots(seller);
-  const asapAllowed = canOrderNow(seller, now);
-  const slotDays = showWhen ? slotsByDay(availableSlots(seller, now)) : [];
+  // The dishes count too: served on some days only, or sold out this week → pre-order.
+  const timedItems: TimedCartItem[] = cart.items.flatMap((item) => {
+    const listing = getListingById(item.listingId);
+    return listing ? [{ listing, quantity: item.quantity }] : [];
+  });
+  const timing = cartTiming(seller, timedItems, now);
+  const showWhen = timing.showWhen;
+  const asapAllowed = timing.asapAllowed;
+  const slotDays = showWhen ? slotsByDay(timing.slots) : [];
   const scheduling = showWhen && (wantsSlot || !asapAllowed);
   const chosenSlot = scheduling ? selectedSlot : undefined;
   const activeDay = slotDays.find((entry) => entry.day === selectedDay) ?? slotDays[0];
-  const slotIssue = validateSlotChoice(seller, chosenSlot, now);
+  const slotIssue = validateCartSlot(seller, timedItems, chosenSlot, now);
   const locale = getI18nLocale();
   const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
@@ -286,7 +292,9 @@ export default function CartScreen() {
                 })}
               </View>
             ) : (
-              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.slot.preorderOnly')}</Text>
+              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
+                {t(canOrderNow(seller, now) ? 'cart.slot.dishPreorder' : 'cart.slot.preorderOnly')}
+              </Text>
             )}
             {scheduling ? (
               activeDay ? (

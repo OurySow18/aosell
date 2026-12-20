@@ -24,6 +24,7 @@ import {
 import { dishIngredients } from '@aosell/core/ingredient-basket';
 import { variantAsSelectedOption } from '@aosell/core/product';
 import { weeklyRemaining } from '@aosell/core/weekly-portions';
+import { listingOrdering } from '@aosell/core/preorder';
 import { FoodFactsPanel } from '@/components/food/food-facts-panel';
 import { ProductFactsPanel, VariantPicker } from '@/components/shop/product-facts-panel';
 import { basePriceText } from '@/lib/listing-price';
@@ -65,8 +66,10 @@ export default function ListingDetailScreen() {
   // A product with variants can only be bought once one is picked and in stock.
   // Dishes with a weekly limit: nothing left this week means it cannot be ordered until Monday.
   const portionsLeft = listing ? weeklyRemaining(listing) : undefined;
-  const availableNow =
-    isAvailableAt(listing?.availability) && (!variants.length || Boolean(selectedVariant?.available)) && portionsLeft !== 0;
+  // Now, as a pre-order (another day, or next week once this week is sold out), or not at all.
+  const ordering = listing ? listingOrdering(getSellerById(listing.sellerId), listing) : ({ kind: 'unavailable' } as const);
+  const availableNow = ordering.kind === 'now';
+  const orderable = ordering.kind !== 'unavailable' && (!variants.length || Boolean(selectedVariant?.available));
 
   function chosenOptions() {
     const options = buildSelectedOptions(optionGroups, selection);
@@ -76,7 +79,7 @@ export default function ListingDetailScreen() {
   }
 
   async function handleAddToCart(forceReplace = false) {
-    if (!listing || !availableNow) {
+    if (!listing || !orderable) {
       return;
     }
     const issues = validateSelection(optionGroups, selection);
@@ -277,30 +280,38 @@ export default function ListingDetailScreen() {
               <Text style={[styles.buyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
                 {t('listingDetail.readyToOrder')}
               </Text>
-              <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>{t('listingDetail.readyDescription')}</Text>
+              <Text style={[styles.buyDescription, { color: theme.colors.textMuted }]}>
+                {ordering.kind === 'preorder'
+                  ? t('listingDetail.preorderHint', {
+                      date: new Date(ordering.firstSlot.startsAt).toLocaleDateString(getI18nLocale(), { weekday: 'long', day: 'numeric', month: 'long' }),
+                    })
+                  : t('listingDetail.readyDescription')}
+              </Text>
             </View>
             <Pressable
-              disabled={isAdding || !availableNow}
+              disabled={isAdding || !orderable}
               onPress={() => void handleAddToCart()}
               style={[
                 styles.primaryButton,
-                { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
+                { backgroundColor: theme.colors.accent, borderRadius: theme.radii.md, opacity: isAdding || !orderable ? theme.motion.disabledOpacity : 1 },
               ]}>
               <Text style={[styles.primaryButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }]}>
-                {t('common.addToCart')}
+                {t(ordering.kind === 'preorder' ? 'listingDetail.preorder' : 'common.addToCart')}
               </Text>
             </Pressable>
+            {ordering.kind === 'preorder' ? null : (
             <Pressable
-              disabled={isAdding || !availableNow}
+              disabled={isAdding || !orderable}
               onPress={() => void handleAddToCart()}
               style={[
                 styles.secondaryButton,
-                { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding || !availableNow ? theme.motion.disabledOpacity : 1 },
+                { borderColor: theme.colors.text, borderRadius: theme.radii.md, opacity: isAdding || !orderable ? theme.motion.disabledOpacity : 1 },
               ]}>
               <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
                 {t('common.orderNow')}
               </Text>
             </Pressable>
+            )}
           </View>
         )}
 

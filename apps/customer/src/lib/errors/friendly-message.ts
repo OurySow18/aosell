@@ -87,6 +87,9 @@ export function getFriendlyPaymentError(error: unknown): string {
     case 'Failed':
     case 'auth/network-request-failed':
       return translate('payment.errors.network');
+    // A dish served on other days or hours than the order's, from createPaymentIntent.
+    case 'functions/failed-precondition':
+      return translate(errorMessage(error) === 'dishNotServed' ? 'payment.errors.dishNotServed' : 'payment.errors.generic');
     // Pre-order capacity and weekly portions, from createPaymentIntent.
     case 'functions/resource-exhausted':
       return translate(
