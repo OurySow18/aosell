@@ -228,3 +228,13 @@ describe('allergens: "yes, I know them" is confirmed when publishing', () => {
     expect(foodWithConfirmation({ ...base, allergensConfirmedAt: '2026-01-01' }, now).allergensUnknown).toBe(false);
   });
 });
+
+describe('handover time (when the courier may come / delivery starts)', () => {
+  const { parseClockTime } = jest.requireActual('@aosell/core/culinary');
+  it('reads the usual ways of writing a time', () => {
+    expect(['12', '12h', '12h30', '12:30', '12.30', '9:5', ' 7 h 15 '].map(parseClockTime)).toEqual(['12:00', '12:00', '12:30', '12:30', '12:30', '09:05', '07:15']);
+  });
+  it('refuses what is not a time', () => {
+    expect(['', 'midi', '24:00', '12:60', '1230'].map(parseClockTime)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+});

@@ -902,6 +902,10 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         allergensSnapshot: orderLineAllergens(getListingById(item.listingId), item.selectedOptions),
         // Shown in the cart when ordering (§ 312g BGB): meals and perishable food have none.
         withdrawalRight: listingHasWithdrawalRight(getListingById(item.listingId)),
+        // For the admin: from when the dish can be collected / delivered.
+        ...(getListingById(item.listingId)?.availability?.handoverFrom
+          ? { handoverFromSnapshot: getListingById(item.listingId)?.availability?.handoverFrom }
+          : {}),
       })),
       subtotal: cart.subtotal,
       ...fulfilmentTotals(cart, fulfilment),

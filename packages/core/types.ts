@@ -344,6 +344,8 @@ export interface OrderItem {
   allergensSnapshot?: Allergen[];
   /** The 14-day right of withdrawal applied to this line when ordered (see legal.ts). */
   withdrawalRight?: boolean;
+  /** When the dish could leave the kitchen, as set on the listing (for the admin, see ListingAvailability.handoverFrom). */
+  handoverFromSnapshot?: string;
 }
 
 /** A withdrawal declared through the withdrawal button (§ 356a BGB). */

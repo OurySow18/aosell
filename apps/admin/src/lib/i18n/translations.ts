@@ -170,6 +170,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       courierLabel: 'Courier {id} ({status})',
       pickup: 'Pickup',
       bySeller: 'By the seller',
+      readyFrom: 'Ready from {time}',
       empty: 'No orders yet.',
     },
     moderation: {
@@ -408,6 +409,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       courierLabel: 'Livreur {id} ({status})',
       pickup: 'Retrait',
       bySeller: 'Par le vendeur',
+      readyFrom: 'Prêt dès {time}',
       empty: "Aucune commande pour l'instant.",
     },
     moderation: {
@@ -646,6 +648,7 @@ export const translations: Record<'en' | 'fr' | 'de', Record<string, unknown>> =
       courierLabel: 'Fahrer {id} ({status})',
       pickup: 'Abholung',
       bySeller: 'Durch den Verkäufer',
+      readyFrom: 'Bereit ab {time}',
       empty: 'Noch keine Bestellungen.',
     },
     moderation: {

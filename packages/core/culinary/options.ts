@@ -169,6 +169,22 @@ export interface ListingAvailability {
   /** Local time window "HH:mm"; absent = whenever the kitchen is open. */
   from?: string;
   until?: string;
+  /**
+   * From what time ("HH:mm") the dish can leave the kitchen: the AoSell courier
+   * may come for it, or the seller starts delivering. For the AoSell team
+   * (admin), not shown to buyers.
+   */
+  handoverFrom?: string;
+}
+
+/** "12", "12h", "12h30", "12.30", "9:5" → "12:00", "12:00", "12:30", "12:30", "09:05"; undefined when not a time. */
+export function parseClockTime(input: string): string | undefined {
+  const match = input.trim().toLowerCase().match(/^(\d{1,2})(?:\s*[h:.]\s*(\d{1,2})?)?$/);
+  if (!match) return undefined;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  if (hours > 23 || minutes > 59) return undefined;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 export function isAvailableAt(availability: ListingAvailability | undefined, date: Date = new Date()) {

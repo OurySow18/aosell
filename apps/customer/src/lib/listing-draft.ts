@@ -34,6 +34,7 @@ export type ListingDraft = {
   food: FoodDetails;
   options: OptionGroup[];
   availability?: ListingAvailability;
+  handoverInput?: string;
   product: ProductDetails;
 };
 

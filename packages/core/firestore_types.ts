@@ -155,6 +155,7 @@ export interface FirestoreOrderItemDoc {
   selectedOptions?: SelectedOption[];
   allergensSnapshot?: Allergen[];
   withdrawalRight?: boolean;
+  handoverFromSnapshot?: string;
 }
 
 export interface FirestoreOrderWithdrawalDoc {

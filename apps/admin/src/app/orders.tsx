@@ -74,6 +74,7 @@ export default function OrdersScreen() {
                     })
                   : t('orders.courierToAssign')
                 : t('orders.bySeller')}
+              {handoverText(order) ? `\n${t('orders.readyFrom', { time: handoverText(order) })}` : ''}
             </Text>
             <Text style={[styles.cell, styles.colAmount, { color: theme.colors.text }]}>{(order.total.amountCents / 100).toFixed(2)} €</Text>
             <View style={styles.colStatus}>
@@ -86,6 +87,14 @@ export default function OrdersScreen() {
       </View>
     </AdminScreen>
   );
+}
+
+/** From when the order can leave the kitchen: the latest time among its dishes (set by the seller). */
+function handoverText(order: Order) {
+  const times = order.items.map((item) => item.handoverFromSnapshot).filter((time): time is string => Boolean(time)).sort();
+  const time = times[times.length - 1];
+  if (!time) return '';
+  return order.scheduledSlot ? `${new Date(order.scheduledSlot.startsAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${time}` : time;
 }
 
 const styles = StyleSheet.create({

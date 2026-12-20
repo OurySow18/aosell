@@ -4,7 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { allergensKnown, canPublishFood, emptyFoodDetails, foodDetailsFromDish, foodWithConfirmation, isDishKey, validateFoodDetails, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
+import { allergensKnown, canPublishFood, parseClockTime, emptyFoodDetails, foodDetailsFromDish, foodWithConfirmation, isDishKey, validateFoodDetails, validateOptionGroups, type FoodDetails, type ListingAvailability, type OptionGroup } from '@aosell/core/culinary';
 import { canPublishProduct, emptyProductDetails, fromPriceCents, productKindForCategory, type ProductDetails } from '@aosell/core/product';
 import { DishCatalogPanel } from '@/components/dish/dish-catalog-panel';
 import { CuisinePicker, SellerUiProvider } from '@aosell/seller';
@@ -171,6 +171,8 @@ function ListingEditorForm({
   const needsFood = listingNeedsFoodDetails(type, categories);
   const [options, setOptions] = useState<OptionGroup[]>(draft?.options ?? existing?.options ?? []);
   const [availability, setAvailability] = useState<ListingAvailability | undefined>(draft ? draft.availability : existing?.availability);
+  // From when the courier may come (AoSell delivery) or the seller starts delivering. Admin only.
+  const [handoverInput, setHandoverInput] = useState(draft?.handoverInput ?? existing?.availability?.handoverFrom ?? '');
   const [product, setProduct] = useState<ProductDetails>(
     () => draft?.product ?? existing?.product ?? emptyProductDetails(productKindForCategory(existing?.categories[0]))
   );
@@ -205,6 +207,7 @@ function ListingEditorForm({
         food,
         options,
         availability,
+        handoverInput,
         product,
       }
     : undefined;
@@ -290,6 +293,9 @@ function ListingEditorForm({
         if (!Number.isInteger(limit) || limit < (isMeal ? 1 : 0)) return t(isMeal ? 'listingWizard.portionsInvalid' : 'listingWizard.stockInvalid');
       }
       if (isMeal && validateOptionGroups(options).length) return t('options.fixBeforeSaving');
+    }
+    if (key === 'availability' && isMeal && !parseClockTime(handoverInput)) {
+      return t(deliveryMode === 'aosell' ? 'listingWizard.handoverCourierInvalid' : 'listingWizard.handoverSellerInvalid');
     }
     return '';
   }
@@ -389,7 +395,7 @@ function ListingEditorForm({
         product: type === 'product' ? product : undefined,
         food: needsFood ? foodWithConfirmation(food) : undefined,
         options: isMeal ? options : [],
-        availability: isMeal ? availability : undefined,
+        availability: isMeal ? { ...availability, handoverFrom: parseClockTime(handoverInput) } : undefined,
         inventory: inventoryToSave(),
         media: savedPhotos,
       });
@@ -663,6 +669,18 @@ function ListingEditorForm({
                   ))}
                 </View>
               </View>
+              {isMeal ? (
+                <View style={styles.block}>
+                  <AppInput
+                    label={t(deliveryMode === 'aosell' ? 'listingWizard.handoverCourier' : 'listingWizard.handoverSeller')}
+                    value={handoverInput}
+                    onChangeText={setHandoverInput}
+                    placeholder="12:00"
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={[styles.hint, { color: theme.colors.textMuted }]}>{t('listingWizard.handoverHint')}</Text>
+                </View>
+              ) : null}
               <View style={styles.row}>
                 <View style={styles.grow}>
                   <AppInput label={t('common.city')} value={city} onChangeText={setCity} />
