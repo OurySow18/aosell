@@ -728,9 +728,14 @@ function formatSlotText(slot: Record<string, any> | undefined, locale: MailLocal
   const end = slot?.endsAt?.toDate?.() as Date | undefined;
   if (!start || !end) return undefined;
   const options = { timeZone: 'Europe/Berlin' } as const;
+  const time = (date: Date) => date.toLocaleTimeString('en-GB', { ...options, hour: '2-digit', minute: '2-digit', hour12: false });
+  // Home cooks: a whole-day slot (00:00–23:59, packages/core/preorder.ts) is just the day.
+  if (time(start) === '00:00' && time(end) === '23:59') {
+    return start.toLocaleDateString(SLOT_LOCALES[locale], { ...options, weekday: 'long', day: 'numeric', month: 'long' });
+  }
   const day = start.toLocaleDateString(SLOT_LOCALES[locale], { ...options, weekday: 'short', day: 'numeric', month: 'short' });
-  const time = (date: Date) => date.toLocaleTimeString(SLOT_LOCALES[locale], { ...options, hour: '2-digit', minute: '2-digit' });
-  return `${day}, ${time(start)}–${time(end)}`;
+  const localTime = (date: Date) => date.toLocaleTimeString(SLOT_LOCALES[locale], { ...options, hour: '2-digit', minute: '2-digit' });
+  return `${day}, ${localTime(start)}–${localTime(end)}`;
 }
 
 function pickupAddressText(address: PickupAddressDoc | undefined) {

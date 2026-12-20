@@ -384,12 +384,13 @@ export function isValidTime(value: string) {
 export type CookProfileIssue = 'invalidSlot' | 'noSchedule' | 'cateringRange';
 
 /** Consistency checks before saving a cook profile. */
-export function validateCookProfile(cook: CookProfile): CookProfileIssue[] {
+/** Opening hours are asked of restaurants only: a home cook ('individual') sells by day. */
+export function validateCookProfile(cook: CookProfile, sellerType?: 'shop' | 'restaurant' | 'individual'): CookProfileIssue[] {
   const issues: CookProfileIssue[] = [];
   if (cook.schedule.some((slot) => !isValidTime(slot.opensAt) || !isValidTime(slot.closesAt) || slot.opensAt >= slot.closesAt)) {
     issues.push('invalidSlot');
   }
-  if (!cook.schedule.length && cook.ordering.mode !== 'preorder') issues.push('noSchedule');
+  if (sellerType !== 'individual' && !cook.schedule.length && cook.ordering.mode !== 'preorder') issues.push('noSchedule');
   const { catering } = cook;
   if (catering?.available && catering.minGuests && catering.maxGuests && catering.minGuests > catering.maxGuests) {
     issues.push('cateringRange');

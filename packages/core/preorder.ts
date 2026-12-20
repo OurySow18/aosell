@@ -1,4 +1,4 @@
-import { WEEKDAYS, type CookProfile, type OpeningSlot, type OrderingMode } from './culinary/cook';
+import { WEEKDAYS, type CookProfile, type OrderingMode } from './culinary/cook';
 import { isAvailableAt, type ListingAvailability } from './culinary/options';
 import type { Inventory, Order, OrderSlot, SellerProfile } from './types';
 import { weeklyRemaining } from './weekly-portions';
@@ -23,10 +23,10 @@ export const PREORDER_HORIZON_DAYS = 7;
  * one day, or sold out this week, can always be booked for next week.
  */
 export const DISH_PREORDER_HORIZON_DAYS = 14;
-/** Hours offered for pre-orders when the seller has set none: every day, 11:00–21:00. */
-export const DEFAULT_PREORDER_SCHEDULE: OpeningSlot[] = WEEKDAYS.map((day) => ({ day, opensAt: '11:00', closesAt: '21:00' }));
+/** A whole-day slot (home cooks) runs from 00:00 to this time when the dish has no hours. */
+export const DAY_SLOT_END = '23:59';
 
-type OrderingSeller = Pick<SellerProfile, 'cook'> | undefined | null;
+type OrderingSeller = (Pick<SellerProfile, 'cook'> & Partial<Pick<SellerProfile, 'type'>>) | undefined | null;
 type OrderingFields = Pick<CookProfile, 'ordering' | 'schedule' | 'closedDates'>;
 
 /** The seller's ordering mode; sellers without a kitchen profile take orders for now only. */
@@ -67,6 +67,8 @@ export function canOrderNow(seller: OrderingSeller, now: Date = new Date()): boo
   const mode = sellerOrderingMode(seller);
   if (mode === 'onDemand') return true;
   if (mode === 'preorder' || !seller?.cook) return false;
+  // Opening hours are for restaurants and shops: a home cook takes orders whenever, until the daily cutoff.
+  if (usesDaySlots(seller)) return !isPastCutoff(seller.cook, now);
   return isKitchenOpenAt(seller.cook, now) && !isPastCutoff(seller.cook, now);
 }
 
@@ -127,6 +129,7 @@ export function slotsByDay(slots: readonly OrderSlot[]): { day: string; slots: O
 /** "Tue 12 Dec, 12:00–12:30" in the given BCP 47 locale. */
 export function formatSlot(slot: OrderSlot, locale: string) {
   const start = new Date(slot.startsAt);
+  if (isWholeDaySlot(slot)) return start.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const day = start.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   return `${day}, ${localTime(start)}–${localTime(new Date(slot.endsAt))}`;
 }
@@ -138,8 +141,9 @@ export function isPreorder(order: Pick<Order, 'scheduledSlot'>) {
 // ---------------------------------------------------------------------------
 // Dishes served on some days only, or sold out for the week, can be
 // pre-ordered at any time: the buyer picks a slot on a day the dish is
-// served, in a week with portions left. Slots come from the seller's opening
-// hours (DEFAULT_PREORDER_SCHEDULE when there are none), up to two weeks ahead.
+// served, in a week with portions left, up to two weeks ahead. Restaurants and
+// shops offer 30-minute slots in their opening hours; home cooks have no
+// opening hours, so the buyer picks a day (within the dish's hours, if any).
 // ---------------------------------------------------------------------------
 
 type TimedListing = {
@@ -150,13 +154,40 @@ type TimedListing = {
 };
 export type TimedCartItem = { listing: TimedListing; quantity: number };
 
-function preorderHours(seller: OrderingSeller): OrderingFields {
-  const cook = seller?.cook;
-  return {
-    ordering: cook?.ordering ?? { mode: 'onDemand' },
-    schedule: cook?.schedule.length ? cook.schedule : DEFAULT_PREORDER_SCHEDULE,
-    closedDates: cook?.closedDates ?? [],
-  };
+/**
+ * Home cooks have no opening hours: they get one slot per day (the dish's
+ * hours if it has some, else the whole day). Restaurants and shops get
+ * 30-minute slots from their opening hours.
+ */
+export function usesDaySlots(seller: OrderingSeller): boolean {
+  return seller?.type === 'individual' || !seller?.cook?.schedule.length;
+}
+
+/** A slot covering a whole day ("in the course of the day"), as home cooks get when the dish has no hours. */
+export function isWholeDaySlot(slot: OrderSlot): boolean {
+  return localTime(new Date(slot.startsAt)) === '00:00' && localTime(new Date(slot.endsAt)) === DAY_SLOT_END;
+}
+
+/** One slot per day: the hours shared by every dish, or the whole day. */
+function daySlots(seller: OrderingSeller, items: readonly TimedCartItem[], now: Date, horizonDays: number): OrderSlot[] {
+  const leadMs = Math.max(seller?.cook?.ordering.minLeadTimeHours ?? 0, 0) * 3_600_000;
+  const earliest = now.getTime() + Math.max(leadMs, PREORDER_SLOT_MINUTES * 60_000);
+  const from = items.map((item) => item.listing.availability?.from).filter((time): time is string => Boolean(time)).sort().reverse()[0] ?? '00:00';
+  const until = items.map((item) => item.listing.availability?.until).filter((time): time is string => Boolean(time)).sort()[0] ?? DAY_SLOT_END;
+  if (from >= until) return [];
+  const slots: OrderSlot[] = [];
+  for (let offset = 0; offset < horizonDays; offset += 1) {
+    const day = new Date(now);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() + offset);
+    if (seller?.cook?.closedDates.includes(localIsoDate(day))) continue;
+    if (offset === 0 && seller?.cook && isPastCutoff(seller.cook, now)) continue;
+    const startsAt = atLocalTime(day, from);
+    const endsAt = atLocalTime(day, until);
+    if (endsAt.getTime() < earliest) continue;
+    slots.push({ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() });
+  }
+  return slots;
 }
 
 /** Every item can be served from `at` (to `endsAt`): its days and hours, and portions left that week. */
@@ -180,6 +211,8 @@ export type CartTiming = {
   asapAllowed: boolean;
   /** The buyer sees the "when" choice (the seller offers slots, or a dish needs a pre-order). */
   showWhen: boolean;
+  /** One slot per day (home cooks): the buyer picks a day, not a time. */
+  byDay: boolean;
   /** Slots that suit every item, earliest first. */
   slots: OrderSlot[];
 };
@@ -187,12 +220,14 @@ export type CartTiming = {
 export function cartTiming(seller: OrderingSeller, items: readonly TimedCartItem[], now: Date = new Date()): CartTiming {
   const asapAllowed = canOrderNow(seller, now) && itemsServableAt(items, now);
   const showWhen = offersSlots(seller) || !asapAllowed;
-  const slots = showWhen
-    ? slotsFromSchedule(preorderHours(seller), now, DISH_PREORDER_HORIZON_DAYS).filter((slot) =>
-        itemsServableAt(items, new Date(slot.startsAt), new Date(slot.endsAt)),
-      )
-    : [];
-  return { asapAllowed, showWhen, slots };
+  const byDay = usesDaySlots(seller);
+  const candidates = !showWhen
+    ? []
+    : byDay
+      ? daySlots(seller, items, now, DISH_PREORDER_HORIZON_DAYS)
+      : slotsFromSchedule(seller!.cook!, now, DISH_PREORDER_HORIZON_DAYS);
+  const slots = candidates.filter((slot) => itemsServableAt(items, new Date(slot.startsAt), new Date(slot.endsAt)));
+  return { asapAllowed, showWhen, byDay, slots };
 }
 
 /** Checks the buyer's choice for a whole cart: undefined = "as soon as possible". */

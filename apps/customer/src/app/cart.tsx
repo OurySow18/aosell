@@ -15,7 +15,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { cartLineKey, resolvePromoCode } from '@/lib/cart';
 import { describeOptions } from '@aosell/core/culinary';
 import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
-import { canOrderNow, cartTiming, slotsByDay, validateCartSlot, type TimedCartItem } from '@aosell/core/preorder';
+import { canOrderNow, cartTiming, isWholeDaySlot, slotsByDay, validateCartSlot, type TimedCartItem } from '@aosell/core/preorder';
 import type { OrderFulfilment, OrderSlot } from '@aosell/core/types';
 import { getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
@@ -115,6 +115,7 @@ export default function CartScreen() {
   const slotIssue = validateCartSlot(seller, timedItems, chosenSlot, now);
   const locale = getI18nLocale();
   const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const longDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const canSubmit = Boolean(selectedAddressId) && !slotIssue;
 
@@ -301,13 +302,17 @@ export default function CartScreen() {
                 <>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotRow}>
                     {slotDays.map((entry) => {
-                      const selected = entry.day === activeDay.day;
+                      const selected = timing.byDay ? entry.slots[0]?.startsAt === chosenSlot?.startsAt : entry.day === activeDay.day;
                       return (
                         <Pressable
                           key={entry.day}
                           accessibilityRole="button"
                           accessibilityState={{ selected }}
-                          onPress={() => setSelectedDay(entry.day)}
+                          onPress={() => {
+                            setSelectedDay(entry.day);
+                            // Home cooks: one slot per day, picking the day picks it.
+                            if (timing.byDay) setSelectedSlot(entry.slots[0]);
+                          }}
                           style={[styles.slotChip, selected ? { backgroundColor: theme.colors.text, borderColor: theme.colors.text } : { borderColor: theme.colors.border }]}>
                           <Text style={[styles.infoRowSecondary, { color: selected ? theme.colors.background : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
                             {dayLabel(entry.day)}
@@ -316,6 +321,21 @@ export default function CartScreen() {
                       );
                     })}
                   </ScrollView>
+                  {timing.byDay ? (
+                    chosenSlot ? (
+                      <Text style={[styles.infoRowSecondary, { color: theme.colors.text }]}>
+                        {isWholeDaySlot(chosenSlot)
+                          ? t(isPickup ? 'cart.slot.dayPickup' : 'cart.slot.dayDelivery', { day: longDay(chosenSlot.startsAt) })
+                          : t(isPickup ? 'cart.slot.dayPickupBetween' : 'cart.slot.dayDeliveryBetween', {
+                              day: longDay(chosenSlot.startsAt),
+                              from: timeLabel(chosenSlot.startsAt),
+                              until: timeLabel(chosenSlot.endsAt),
+                            })}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.slot.chooseDay')}</Text>
+                    )
+                  ) : (
                   <View accessibilityRole="radiogroup" style={styles.slotGrid}>
                     {activeDay.slots.map((slot) => {
                       const selected = chosenSlot?.startsAt === slot.startsAt;
@@ -333,6 +353,7 @@ export default function CartScreen() {
                       );
                     })}
                   </View>
+                  )}
                 </>
               ) : (
                 <Text style={[styles.infoRowSecondary, { color: theme.colors.error }]}>{t('cart.slot.none')}</Text>

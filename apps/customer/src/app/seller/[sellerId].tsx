@@ -171,7 +171,7 @@ export default function SellerProfileScreen() {
 
           {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
           {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
-          {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} /></View> : null}
+          {seller.cook ? <View style={{ maxWidth: 640 }}><CookInfoPanel cook={seller.cook} showHours={seller.type !== 'individual'} /></View> : null}
           {ownerPanel ? <View style={{ maxWidth: 640, marginTop: 16 }}>{ownerPanel}</View> : null}
 
           <View style={styles.desktopColumns}>
@@ -334,7 +334,7 @@ export default function SellerProfileScreen() {
 
             {seller.restaurant ? <RestaurantInfoPanel restaurant={seller.restaurant} /> : null}
             {seller.shop ? <ShopInfoPanel shop={seller.shop} /> : null}
-            {seller.cook ? <CookInfoPanel cook={seller.cook} /> : null}
+            {seller.cook ? <CookInfoPanel cook={seller.cook} showHours={seller.type !== 'individual'} /> : null}
             {ownerPanel}
 
             {isSearchOpen ? (

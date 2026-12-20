@@ -17,7 +17,7 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { getI18nLocale } from '@/lib/i18n';
 
 /** Public summary of a cook profile on the seller page. */
-export function CookInfoPanel({ cook }: { cook: CookProfile }) {
+export function CookInfoPanel({ cook, showHours = true }: { cook: CookProfile; /** Home cooks have no opening hours. */ showHours?: boolean }) {
   const theme = useAppTheme();
   const { t } = useLocale();
   const locale = getI18nLocale();
@@ -51,7 +51,7 @@ export function CookInfoPanel({ cook }: { cook: CookProfile }) {
         </View>
       ))}
 
-      {cook.schedule.length ? (
+      {showHours && cook.schedule.length ? (
         <View style={styles.hours}>
           {hours.map((entry) => (
             <View key={entry.day} style={styles.hourCell}>

@@ -98,7 +98,7 @@ export default function CookProfileScreen() {
 
   async function handleSave() {
     setError('');
-    const issues = validateCookProfile(cook);
+    const issues = validateCookProfile(cook, currentSellerProfile?.type);
     if (issues.length) {
       setError(issues.map((issue) => t(`cookProfile.issue.${issue}`)).join(' '));
       return;
@@ -277,9 +277,12 @@ export default function CookProfileScreen() {
         ) : null}
       </FormCard>
 
-      <FormCard title={t('cookProfile.scheduleTitle')} hint={t('cookProfile.scheduleHint')}>
-        <ScheduleEditor value={cook.schedule} onChange={(schedule) => update({ schedule })} defaultSlot={DEFAULT_SLOT} />
-      </FormCard>
+      {/* Opening hours are for restaurants: a home cook's buyers pick a day. */}
+      {currentSellerProfile?.type === 'individual' ? null : (
+        <FormCard title={t('cookProfile.scheduleTitle')} hint={t('cookProfile.scheduleHint')}>
+          <ScheduleEditor value={cook.schedule} onChange={(schedule) => update({ schedule })} defaultSlot={DEFAULT_SLOT} />
+        </FormCard>
+      )}
 
       <FormCard title={t('cookProfile.fulfilmentTitle')}>
         <CheckRow label={t('cookProfile.pickup')} checked={cook.fulfilment.pickup} onPress={() => update({ fulfilment: { ...cook.fulfilment, pickup: !cook.fulfilment.pickup } })} />
