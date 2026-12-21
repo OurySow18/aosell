@@ -523,7 +523,7 @@ export const translations = {
       promoApplied: 'Code applied: −{amount} · {label}',
       promoInvalid: "This code isn't valid.",
       discount: 'Discount',
-      orderCta: 'Order with obligation to pay · {total}',
+      orderCta: 'Buy · {total}',
       addMoreDishes: 'Add more dishes',
       deliverTo: 'Deliver to',
       promoAdd: 'Add a promo code',
@@ -563,6 +563,9 @@ export const translations = {
       promo: {
         bremen10: '10% off dishes',
       },
+    },
+    cartBar: {
+      view: 'View cart',
     },
     checkoutScreen: {
       eyebrow: 'Checkout',
@@ -2216,7 +2219,7 @@ export const translations = {
       promoApplied: 'Code appliqué : −{amount} · {label}',
       promoInvalid: 'Ce code n’est pas valide.',
       discount: 'Réduction',
-      orderCta: 'Commander avec obligation de paiement · {total}',
+      orderCta: 'Acheter · {total}',
       addMoreDishes: 'Ajouter d’autres plats',
       deliverTo: 'Livrer à',
       promoAdd: 'Ajouter un code promo',
@@ -2256,6 +2259,9 @@ export const translations = {
       promo: {
         bremen10: '10 % sur les plats',
       },
+    },
+    cartBar: {
+      view: 'Voir le panier',
     },
     checkoutScreen: {
       eyebrow: 'Paiement',
@@ -3909,7 +3915,7 @@ export const translations = {
       promoApplied: 'Code angewendet: −{amount} · {label}',
       promoInvalid: 'Dieser Code ist ungültig.',
       discount: 'Rabatt',
-      orderCta: 'Zahlungspflichtig bestellen · {total}',
+      orderCta: 'Kaufen · {total}',
       addMoreDishes: 'Weitere Gerichte hinzufügen',
       deliverTo: 'Liefern an',
       promoAdd: 'Gutscheincode hinzufügen',
@@ -3949,6 +3955,9 @@ export const translations = {
       promo: {
         bremen10: '10 % auf Gerichte',
       },
+    },
+    cartBar: {
+      view: 'Warenkorb ansehen',
     },
     checkoutScreen: {
       eyebrow: 'Checkout',

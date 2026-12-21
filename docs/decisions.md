@@ -61,3 +61,7 @@ Ce fichier garde les choix déjà faits, pour ne pas les rediscuter, et la liste
 | Argent des ventes encaissé sur le compte Stripe de la plateforme | Risque de service de paiement soumis à agrément (ZAG / BaFin) | Passer à Stripe Connect avant le lancement public |
 | Plats publiés avec « Je ne sais pas » pour les allergènes | La LMIV (art. 9, 14 et 44) impose que les allergènes soient connus avant l'achat à distance, y compris pour les cuisiniers vendant régulièrement | Faire vérifier par un avocat avant le lancement public ; construire la liste des allergènes par plat dès que les données suffisent |
 | Adresse postale et téléphone de l'exploitant absents de l'Impressum | Impressum incomplet (§ 5 DDG) | Remplir les constantes dans `apps/customer/src/lib/legal/types.ts` |
+
+## Bouton de commande : « Acheter · total » (2026-12-21)
+
+Le § 312j al. 3 BGB impose que le bouton qui passe la commande dise lui-même que la commande est payante : « zahlungspflichtig bestellen » ou une formule aussi claire. Une mention ailleurs sur la page ne suffit pas ; sans elle, aucun contrat n'est conclu. « Commander avec obligation de paiement » était jugé trop agressif : le bouton dit désormais « Acheter / Kaufen / Buy · total ». L'exposé des motifs de la loi cite « kaufen » comme formule suffisante ; « Bestellen » seul ou « Bestellung abschließen » ne le sont pas. À faire confirmer par l'avocat avec le reste.

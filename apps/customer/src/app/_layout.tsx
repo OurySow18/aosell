@@ -13,6 +13,7 @@ import { AosellLogo } from '@/components/brand/aosell-logo';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
+import { FloatingCartBar } from '@/components/cart/floating-cart-bar';
 import { AosellProvider } from '@/providers/aosell-provider';
 import { DialogProvider } from '@/providers/dialog-provider';
 import { LocaleProvider } from '@/providers/locale-provider';
@@ -120,6 +121,7 @@ function RootNavigator() {
         <Stack.Screen name="seller-order/[orderId]" />
         <Stack.Screen name="notifications" />
       </Stack>
+      <FloatingCartBar />
     </>
   );
 }
