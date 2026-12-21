@@ -323,7 +323,8 @@ export function toFirestoreCartDoc(cart: Cart): FirestoreCartDoc {
     subtotalAmountCents: cart.subtotal.amountCents,
     deliveryFeeAmountCents: cart.deliveryFee.amountCents,
     discountAmountCents: cart.discount.amountCents,
-    promoCode: cart.promoCode,
+    // Firestore refuses undefined values: no promo code means no field.
+    ...(cart.promoCode ? { promoCode: cart.promoCode } : {}),
     totalAmountCents: cart.total.amountCents,
     currency: cart.total.currency,
     createdAt: toTimestamp(cart.createdAt),

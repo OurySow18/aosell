@@ -75,8 +75,14 @@ export default function SearchScreen() {
       return;
     }
     setAddingListingId(spotlight.id);
-    const result = await addToCart(spotlight.id);
-    setAddingListingId(null);
+    let result: Awaited<ReturnType<typeof addToCart>>;
+    try {
+      result = await addToCart(spotlight.id);
+    } catch {
+      return;
+    } finally {
+      setAddingListingId(null);
+    }
 
     if (result.requiresAuth) {
       router.push({ pathname: '/auth', params: { mode: 'signup', role: 'buyer' } });
