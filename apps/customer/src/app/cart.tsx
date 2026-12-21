@@ -8,7 +8,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DEFAULT_CITY, DEFAULT_COUNTRY_CODE } from '@/constants/location';
 import { CheckoutLegalNotice } from '@/components/legal/checkout-legal-notice';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
-import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useLocale } from '@/hooks/use-locale';
@@ -17,7 +16,7 @@ import { describeOptions } from '@aosell/core/culinary';
 import { fulfilmentTotals, sellerOffersPickup } from '@aosell/core/fulfilment';
 import { canOrderNow, cartTiming, isWholeDaySlot, slotsByDay, validateCartSlot, type TimedCartItem } from '@aosell/core/preorder';
 import type { OrderFulfilment, OrderSlot } from '@aosell/core/types';
-import { getDeliveryModeLabel, getI18nLocale } from '@/lib/i18n';
+import { getI18nLocale } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { addressSchema } from '@/lib/validations/address';
@@ -63,6 +62,7 @@ export default function CartScreen() {
   const [promoInput, setPromoInput] = useState('');
   const [promoError, setPromoError] = useState('');
   const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+  const [showPromo, setShowPromo] = useState(false);
 
   const [orderError, setOrderError] = useState('');
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -91,7 +91,6 @@ export default function CartScreen() {
 
   const seller = getSellerById(cart.sellerId);
   const selectedAddress = addresses.find((item) => item.id === selectedAddressId);
-  const firstListingDeliveryMode = getListingById(cart.items[0]?.listingId ?? '')?.deliveryMode;
   const pickupOffered = sellerOffersPickup(seller);
   // The seller may turn pickup off while the cart is open.
   const fulfilment: OrderFulfilment = pickupOffered ? fulfilmentChoice : 'delivery';
@@ -188,382 +187,398 @@ export default function CartScreen() {
     return order;
   }
 
-  const itemsCard = (
-    <>
-      {/* Items */}
-        <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
-          {cart.items.map((item) => {
-            const listing = getListingById(item.listingId);
-            const previewUrl = item.imageUrl ?? (listing ? getPrimaryListingImage(listing)?.url : undefined);
-            const lineTotal = { amountCents: item.quantity * item.unitPriceSnapshot.amountCents, currency: item.unitPriceSnapshot.currency };
+  // Cards: white on the page, a soft shadow (a border in dark and high-contrast themes).
+  const cardStyle = [
+    styles.card,
+    { backgroundColor: theme.colors.surface },
+    theme.outlined ? { borderWidth: 1, borderColor: theme.colors.border } : theme.shadows.sm,
+  ];
+  const divider = { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: theme.colors.surfaceMuted };
+  const chevron = <SymbolView tintColor={theme.colors.textDisabled} size={14} name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} />;
 
+  const itemsCard = (
+    <View style={cardStyle}>
+      {cart.items.map((item) => {
+        const listing = getListingById(item.listingId);
+        const previewUrl = item.imageUrl ?? (listing ? getPrimaryListingImage(listing)?.url : undefined);
+        const lineTotal = { amountCents: item.quantity * item.unitPriceSnapshot.amountCents, currency: item.unitPriceSnapshot.currency };
+        const key = cartLineKey(item);
+
+        return (
+          <View key={key} style={[styles.itemRow, divider]}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push(`/listing/${item.listingId}`)}
+              style={[styles.itemThumb, { backgroundColor: theme.colors.accentTint }]}>
+              {previewUrl ? <Image contentFit="cover" source={{ uri: previewUrl }} style={StyleSheet.absoluteFillObject} transition={200} /> : null}
+            </Pressable>
+            <View style={styles.itemInfo}>
+              <Text style={[styles.itemName, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={2}>
+                {item.titleSnapshot}
+              </Text>
+              {item.selectedOptions?.length ? (
+                <Text style={[styles.itemOptions, { color: theme.colors.textMuted }]} numberOfLines={2}>
+                  {describeOptions(item.selectedOptions)}
+                </Text>
+              ) : null}
+              <Text style={[styles.itemPrice, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                {formatMoney(lineTotal)}
+              </Text>
+            </View>
+            <CartStepper
+              quantity={item.quantity}
+              onChange={(next) => void updateCartQuantity(key, next)}
+              theme={theme}
+              labels={{ remove: t('cart.removeItem'), decrease: t('cart.decreaseItem'), increase: t('cart.increaseItem') }}
+            />
+          </View>
+        );
+      })}
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/seller/${cart.sellerId}`)} style={styles.addMore}>
+        <SymbolView tintColor={theme.colors.accentText} size={14} name={{ ios: 'plus', android: 'add', web: 'add' }} />
+        <Text style={[styles.addMoreText, { color: theme.colors.accentText, fontFamily: theme.typography.label.fontFamily }]}>
+          {t('cart.addMoreDishes')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
+  const fulfilmentSwitch = pickupOffered ? (
+    <View accessibilityRole="radiogroup" style={[styles.segmented, { backgroundColor: theme.colors.surfaceMuted }]}>
+      {(['delivery', 'pickup'] as const).map((option) => {
+        const selected = fulfilment === option;
+        return (
+          <Pressable
+            key={option}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => setFulfilmentChoice(option)}
+            style={[styles.segment, selected && [{ backgroundColor: theme.colors.surface }, theme.shadows.sm]]}>
+            <Text style={[styles.segmentText, { color: selected ? theme.colors.text : theme.colors.textMuted, fontFamily: theme.typography.label.fontFamily }]}>
+              {option === 'delivery'
+                ? t('cart.fulfilment.delivery')
+                : `${t('cart.fulfilment.pickup')} · ${t('cart.fulfilment.free')}`}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  ) : null;
+
+  const whenCard = showWhen ? (
+    <View style={cardStyle}>
+      <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
+        {t(isPickup ? 'cart.slot.titlePickup' : 'cart.slot.titleDelivery')}
+      </Text>
+      {asapAllowed ? (
+        <View accessibilityRole="radiogroup">
+          {([false, true] as const).map((scheduled) => {
+            const selected = scheduling === scheduled;
             return (
-              <View key={cartLineKey(item)} style={styles.itemRow}>
-                <View style={[styles.itemThumb, { backgroundColor: theme.colors.accentTint }]}>
-                  {previewUrl ? <Image contentFit="cover" source={{ uri: previewUrl }} style={StyleSheet.absoluteFillObject} transition={200} /> : null}
-                </View>
-                <View style={styles.itemInfo}>
-                  <Text style={[styles.itemName, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]} numberOfLines={1}>
-                    {item.titleSnapshot}
-                  </Text>
-                  {item.selectedOptions?.length ? (
-                    <Text style={[styles.itemOptions, { color: theme.colors.textMuted }]} numberOfLines={2}>
-                      {describeOptions(item.selectedOptions)}
-                    </Text>
-                  ) : null}
-                  <Text style={[styles.itemPrice, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                    {formatMoney(lineTotal)}
-                  </Text>
-                </View>
-                <QuantityStepper
-                  value={item.quantity}
-                  onDecrease={() => void updateCartQuantity(cartLineKey(item), item.quantity - 1)}
-                  onIncrease={() => void updateCartQuantity(cartLineKey(item), item.quantity + 1)}
+              <Pressable
+                key={String(scheduled)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => setWantsSlot(scheduled)}
+                style={styles.radioRow}>
+                <View
+                  style={[
+                    styles.radio,
+                    selected ? { borderWidth: 7, borderColor: theme.colors.accent } : { borderWidth: 2, borderColor: theme.colors.borderStrong },
+                  ]}
                 />
-              </View>
+                <View style={styles.rowCopy}>
+                  <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                    {t(scheduled ? 'cart.slot.later' : 'cart.slot.asap')}
+                  </Text>
+                  <Text style={[styles.rowSub, { color: theme.colors.textMuted }]}>
+                    {scheduled
+                      ? t(timing.byDay ? 'cart.slot.laterHintDay' : 'cart.slot.laterHintSlot')
+                      : t(isPickup ? 'cart.slot.asapHintPickup' : 'cart.slot.asapHintDelivery')}
+                  </Text>
+                </View>
+              </Pressable>
             );
           })}
         </View>
-    </>
-  );
-
-  const deliveryAndPromoCard = (
-    <>
-        {/* Livraison et paiement */}
-        <Text style={[styles.sectionTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-          {t('cart.deliveryAndPayment')}
+      ) : (
+        <Text style={[styles.rowSub, { color: theme.colors.textMuted, paddingBottom: 8 }]}>
+          {t(canOrderNow(seller, now) ? 'cart.slot.dishPreorder' : 'cart.slot.preorderOnly')}
         </Text>
-        {pickupOffered ? (
-          <View accessibilityRole="radiogroup" style={styles.fulfilmentRow}>
-            {(['delivery', 'pickup'] as const).map((option) => {
-              const selected = fulfilment === option;
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  onPress={() => setFulfilmentChoice(option)}
-                  style={[
-                    styles.fulfilmentOption,
-                    {
-                      borderColor: selected ? theme.colors.text : theme.colors.border,
-                      borderWidth: selected ? 1.5 : 1,
-                      backgroundColor: theme.colors.surface,
-                    },
-                  ]}>
-                  <SymbolView
-                    tintColor={theme.colors.text}
-                    size={18}
-                    name={option === 'delivery' ? { ios: 'bicycle', android: 'delivery_dining', web: 'delivery_dining' } : { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }}
-                  />
-                  <View style={styles.infoRowCopy}>
-                    <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                      {t(option === 'delivery' ? 'cart.fulfilment.delivery' : 'cart.fulfilment.pickup')}
+      )}
+      {scheduling ? (
+        activeDay ? (
+          <View style={styles.slotBlock}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayRow}>
+              {slotDays.map((entry) => {
+                const selected = timing.byDay ? entry.slots[0]?.startsAt === chosenSlot?.startsAt : entry.day === activeDay.day;
+                const date = new Date(`${entry.day}T12:00:00`);
+                return (
+                  <Pressable
+                    key={entry.day}
+                    accessibilityRole="button"
+                    accessibilityLabel={dayLabel(entry.day)}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setSelectedDay(entry.day);
+                      // Home cooks: one slot per day, picking the day picks it.
+                      if (timing.byDay) setSelectedSlot(entry.slots[0]);
+                    }}
+                    style={[
+                      styles.dayChip,
+                      selected
+                        ? { backgroundColor: theme.colors.text, borderColor: theme.colors.text }
+                        : { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                    ]}>
+                    <Text style={[styles.dayChipDow, { color: selected ? theme.colors.background : theme.colors.textMuted }]}>
+                      {date.toLocaleDateString(locale, { weekday: 'short' })}
                     </Text>
-                    <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
-                      {option === 'delivery' ? formatMoney(cart.deliveryFee) : t('cart.fulfilment.free')}
+                    <Text style={[styles.dayChipNum, { color: selected ? theme.colors.background : theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>
+                      {date.getDate()}
                     </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-        {showWhen ? (
-          <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl, gap: 10 }]}>
-            <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-              {t(isPickup ? 'cart.slot.titlePickup' : 'cart.slot.titleDelivery')}
-            </Text>
-            {asapAllowed ? (
-              <View accessibilityRole="radiogroup" style={styles.fulfilmentRow}>
-                {([false, true] as const).map((scheduled) => {
-                  const selected = scheduling === scheduled;
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {timing.byDay ? (
+              <Text style={[styles.rowSub, { color: chosenSlot ? theme.colors.text : theme.colors.textMuted }]}>
+                {chosenSlot
+                  ? isWholeDaySlot(chosenSlot)
+                    ? t(isPickup ? 'cart.slot.dayPickup' : 'cart.slot.dayDelivery', { day: longDay(chosenSlot.startsAt) })
+                    : t(isPickup ? 'cart.slot.dayPickupBetween' : 'cart.slot.dayDeliveryBetween', {
+                        day: longDay(chosenSlot.startsAt),
+                        from: timeLabel(chosenSlot.startsAt),
+                        until: timeLabel(chosenSlot.endsAt),
+                      })
+                  : t('cart.slot.chooseDay')}
+              </Text>
+            ) : (
+              <View accessibilityRole="radiogroup" style={styles.slotGrid}>
+                {activeDay.slots.map((slot) => {
+                  const selected = chosenSlot?.startsAt === slot.startsAt;
                   return (
                     <Pressable
-                      key={String(scheduled)}
+                      key={slot.startsAt}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
-                      onPress={() => setWantsSlot(scheduled)}
-                      style={[styles.slotChip, { borderColor: selected ? theme.colors.text : theme.colors.border, borderWidth: selected ? 1.5 : 1 }]}>
-                      <Text style={[styles.infoRowSecondary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                        {t(scheduled ? 'cart.slot.later' : 'cart.slot.asap')}
+                      onPress={() => setSelectedSlot(slot)}
+                      style={[
+                        styles.slotChip,
+                        selected ? { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent } : { borderColor: theme.colors.border },
+                      ]}>
+                      <Text style={[styles.rowSub, { color: selected ? theme.colors.onAccent : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                        {timeLabel(slot.startsAt)}–{timeLabel(slot.endsAt)}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
+            )}
+          </View>
+        ) : (
+          <Text style={[styles.rowSub, { color: theme.colors.error, paddingBottom: 12 }]}>{t('cart.slot.none')}</Text>
+        )
+      ) : null}
+    </View>
+  ) : null;
+
+  const addressText = isPickup
+    ? {
+        label: t('cart.fulfilment.contactTitle'),
+        line: selectedAddress?.fullName ?? t('cart.noAddress'),
+        sub: selectedAddress?.phoneNumber,
+      }
+    : {
+        label: t('cart.deliverTo'),
+        line: selectedAddress?.line1 ?? t('cart.noAddress'),
+        sub: selectedAddress ? `${selectedAddress.postalCode} ${selectedAddress.city}` : undefined,
+      };
+
+  const detailsCard = (
+    <View style={cardStyle}>
+      {isPickup ? (
+        <View style={[styles.infoRow, divider]}>
+          <IconCircle theme={theme} tinted icon={{ ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }} />
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+              {t('cart.fulfilment.pickupAt', { seller: seller?.brandName ?? '', city: seller?.city ?? '' })}
+            </Text>
+            <Text style={[styles.rowSub, { color: theme.colors.textMuted }]}>{t('cart.fulfilment.pickupAddressAfterPayment')}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('common.modify')}
+        onPress={() => setIsEditingAddress((current) => !current)}
+        style={[styles.infoRow, divider]}>
+        <IconCircle
+          theme={theme}
+          tinted={!isPickup}
+          icon={isPickup ? { ios: 'person', android: 'person', web: 'person' } : { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
+        />
+        <View style={styles.rowCopy}>
+          <Text style={[styles.rowLabel, { color: theme.colors.textMuted }]}>{addressText.label}</Text>
+          <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{addressText.line}</Text>
+          {addressText.sub ? <Text style={[styles.rowSub, { color: theme.colors.textMuted }]}>{addressText.sub}</Text> : null}
+        </View>
+        {chevron}
+      </Pressable>
+
+      {isEditingAddress ? (
+        <View style={[styles.addressForm, divider]}>
+          {addresses.length ? (
+            <View style={styles.addressChoices}>
+              {addresses.map((address) => {
+                const selected = selectedAddressId === address.id;
+                return (
+                  <Pressable
+                    key={address.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => {
+                      setSelectedAddressId(address.id);
+                      setIsEditingAddress(false);
+                    }}
+                    style={[
+                      styles.addressChoice,
+                      { borderColor: selected ? theme.colors.text : theme.colors.border, borderWidth: selected ? 1.5 : 1 },
+                    ]}>
+                    <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{address.fullName}</Text>
+                    <Text style={[styles.rowSub, { color: theme.colors.textMuted }]}>
+                      {address.line1}, {address.postalCode} {address.city}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <FormField label={t('common.fullName')} value={draftAddress.fullName} onChangeText={(value) => setDraftAddress((current) => ({ ...current, fullName: value }))} theme={theme} />
+          <FormField label={t('common.phone')} value={draftAddress.phoneNumber} onChangeText={(value) => setDraftAddress((current) => ({ ...current, phoneNumber: value }))} theme={theme} />
+          <FormField label={t('common.street')} value={draftAddress.line1} onChangeText={(value) => setDraftAddress((current) => ({ ...current, line1: value }))} theme={theme} />
+          <View style={styles.fieldRow}>
+            <View style={styles.fieldHalf}>
+              <FormField label={t('common.postalCode')} value={draftAddress.postalCode} onChangeText={(value) => setDraftAddress((current) => ({ ...current, postalCode: value }))} theme={theme} />
+            </View>
+            <View style={styles.fieldHalf}>
+              <FormField label={t('common.city')} value={draftAddress.city} onChangeText={(value) => setDraftAddress((current) => ({ ...current, city: value }))} theme={theme} />
+            </View>
+          </View>
+
+          {addressError ? <Text style={[styles.errorText, { color: theme.colors.error }]}>{addressError}</Text> : null}
+
+          <Pressable
+            disabled={isSavingAddress}
+            onPress={() => void handleSaveAddress()}
+            style={[styles.secondaryButton, { borderColor: theme.colors.text }]}>
+            {isSavingAddress ? (
+              <ActivityIndicator color={theme.colors.text} />
             ) : (
-              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
-                {t(canOrderNow(seller, now) ? 'cart.slot.dishPreorder' : 'cart.slot.preorderOnly')}
+              <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
+                {t('common.saveAddress')}
               </Text>
             )}
-            {scheduling ? (
-              activeDay ? (
-                <>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotRow}>
-                    {slotDays.map((entry) => {
-                      const selected = timing.byDay ? entry.slots[0]?.startsAt === chosenSlot?.startsAt : entry.day === activeDay.day;
-                      return (
-                        <Pressable
-                          key={entry.day}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => {
-                            setSelectedDay(entry.day);
-                            // Home cooks: one slot per day, picking the day picks it.
-                            if (timing.byDay) setSelectedSlot(entry.slots[0]);
-                          }}
-                          style={[styles.slotChip, selected ? { backgroundColor: theme.colors.text, borderColor: theme.colors.text } : { borderColor: theme.colors.border }]}>
-                          <Text style={[styles.infoRowSecondary, { color: selected ? theme.colors.background : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                            {dayLabel(entry.day)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                  {timing.byDay ? (
-                    chosenSlot ? (
-                      <Text style={[styles.infoRowSecondary, { color: theme.colors.text }]}>
-                        {isWholeDaySlot(chosenSlot)
-                          ? t(isPickup ? 'cart.slot.dayPickup' : 'cart.slot.dayDelivery', { day: longDay(chosenSlot.startsAt) })
-                          : t(isPickup ? 'cart.slot.dayPickupBetween' : 'cart.slot.dayDeliveryBetween', {
-                              day: longDay(chosenSlot.startsAt),
-                              from: timeLabel(chosenSlot.startsAt),
-                              until: timeLabel(chosenSlot.endsAt),
-                            })}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.slot.chooseDay')}</Text>
-                    )
+          </Pressable>
+        </View>
+      ) : null}
+
+      <View style={[styles.infoRow, divider]}>
+        <IconCircle theme={theme} icon={{ ios: 'creditcard', android: 'credit_card', web: 'credit_card' }} />
+        <View style={styles.rowCopy}>
+          <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('cart.paymentAtOrder')}</Text>
+          <Text style={[styles.rowSub, { color: theme.colors.textMuted }]}>{t('cart.paymentAtOrderHint')}</Text>
+        </View>
+      </View>
+
+      {cart.promoCode ? (
+        <View style={styles.infoRow}>
+          <IconCircle theme={theme} success icon={{ ios: 'checkmark', android: 'check', web: 'check' }} />
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{cart.promoCode}</Text>
+            <Text style={[styles.rowSub, { color: theme.colors.success }]}>
+              {t('cart.promoApplied', {
+                amount: formatMoney(cart.discount),
+                label: resolvePromoCode(cart.promoCode) ? t(resolvePromoCode(cart.promoCode)!.labelKey) : '',
+              })}
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPromo }} onPress={() => setShowPromo((current) => !current)} style={styles.infoRow}>
+            <IconCircle theme={theme} icon={{ ios: 'tag', android: 'sell', web: 'sell' }} />
+            <View style={[styles.rowCopy, styles.rowCopyCentered]}>
+              <Text style={[styles.rowTitle, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('cart.promoAdd')}</Text>
+            </View>
+            {chevron}
+          </Pressable>
+          {showPromo ? (
+            <View style={styles.promoBlock}>
+              <View style={styles.promoInputRow}>
+                <TextInput
+                  autoCapitalize="characters"
+                  autoFocus
+                  onChangeText={setPromoInput}
+                  onSubmitEditing={() => void handleApplyPromo()}
+                  placeholder={t('cart.promoPlaceholder')}
+                  placeholderTextColor={theme.colors.textMuted}
+                  returnKeyType="done"
+                  style={[styles.promoInput, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.background }]}
+                  value={promoInput}
+                />
+                <Pressable
+                  disabled={isApplyingPromo || !promoInput.trim()}
+                  onPress={() => void handleApplyPromo()}
+                  style={[styles.promoButton, { backgroundColor: theme.colors.text, opacity: promoInput.trim() ? 1 : theme.motion.disabledOpacity }]}>
+                  {isApplyingPromo ? (
+                    <ActivityIndicator color={theme.colors.background} size="small" />
                   ) : (
-                  <View accessibilityRole="radiogroup" style={styles.slotGrid}>
-                    {activeDay.slots.map((slot) => {
-                      const selected = chosenSlot?.startsAt === slot.startsAt;
-                      return (
-                        <Pressable
-                          key={slot.startsAt}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: selected }}
-                          onPress={() => setSelectedSlot(slot)}
-                          style={[styles.slotChip, selected ? { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent } : { borderColor: theme.colors.border }]}>
-                          <Text style={[styles.infoRowSecondary, { color: selected ? theme.colors.onAccent : theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                            {timeLabel(slot.startsAt)}–{timeLabel(slot.endsAt)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                    <Text style={[styles.promoButtonText, { color: theme.colors.background, fontFamily: theme.typography.label.fontFamily }]}>
+                      {t('cart.promoApply')}
+                    </Text>
                   )}
-                </>
-              ) : (
-                <Text style={[styles.infoRowSecondary, { color: theme.colors.error }]}>{t('cart.slot.none')}</Text>
-              )
-            ) : null}
-          </View>
-        ) : null}
-        <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
-          {isPickup ? (
-            <>
-              <View style={styles.infoRow}>
-                <SymbolView tintColor={theme.colors.textMuted} size={18} name={{ ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' }} />
-                <View style={styles.infoRowCopy}>
-                  <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                    {t('cart.fulfilment.pickupAt', { seller: seller?.brandName ?? '', city: seller?.city ?? '' })}
-                  </Text>
-                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.fulfilment.pickupAddressAfterPayment')}</Text>
-                </View>
+                </Pressable>
               </View>
-              <View style={[styles.rowDivider, { backgroundColor: theme.colors.surfaceMuted }]} />
-            </>
-          ) : null}
-          <View style={styles.infoRow}>
-            <SymbolView
-              tintColor={theme.colors.textMuted}
-              size={18}
-              name={isPickup ? { ios: 'person', android: 'person', web: 'person' } : { ios: 'mappin', android: 'location_on', web: 'location_on' }}
-            />
-            <View style={styles.infoRowCopy}>
-              {isPickup ? (
-                <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.fulfilment.contactTitle')}</Text>
-              ) : null}
-              {selectedAddress && isPickup ? (
-                <>
-                  <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                    {selectedAddress.fullName}
-                  </Text>
-                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{selectedAddress.phoneNumber}</Text>
-                </>
-              ) : selectedAddress ? (
-                <>
-                  <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                    {selectedAddress.line1}
-                  </Text>
-                  <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
-                    {selectedAddress.postalCode} {selectedAddress.city}
-                  </Text>
-                </>
-              ) : (
-                <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                  {t('cart.noAddress')}
-                </Text>
-              )}
-            </View>
-            <Pressable onPress={() => setIsEditingAddress((current) => !current)}>
-              <Text style={[styles.linkText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                {t('common.modify')}
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={[styles.rowDivider, { backgroundColor: theme.colors.surfaceMuted }]} />
-
-          <View style={styles.infoRow}>
-            <SymbolView tintColor={theme.colors.textMuted} size={18} name={{ ios: 'creditcard', android: 'credit_card', web: 'credit_card' }} />
-            <View style={styles.infoRowCopy}>
-              <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                {t('cart.paymentAtOrder')}
-              </Text>
-              <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>{t('cart.paymentAtOrderHint')}</Text>
-            </View>
-          </View>
-
-          {isEditingAddress ? (
-            <View style={styles.addressForm}>
-              {addresses.length ? (
-                <View style={styles.addressChoices}>
-                  {addresses.map((address) => (
-                    <Pressable
-                      key={address.id}
-                      onPress={() => {
-                        setSelectedAddressId(address.id);
-                        setIsEditingAddress(false);
-                      }}
-                      style={[
-                        styles.addressChoice,
-                        {
-                          borderColor: selectedAddressId === address.id ? theme.colors.text : theme.colors.border,
-                          borderWidth: selectedAddressId === address.id ? 1.5 : 1,
-                        },
-                      ]}>
-                      <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                        {address.fullName}
-                      </Text>
-                      <Text style={[styles.infoRowSecondary, { color: theme.colors.textMuted }]}>
-                        {address.line1}, {address.postalCode} {address.city}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-
-              <FormField label={t('common.fullName')} value={draftAddress.fullName} onChangeText={(value) => setDraftAddress((current) => ({ ...current, fullName: value }))} theme={theme} />
-              <FormField label={t('common.phone')} value={draftAddress.phoneNumber} onChangeText={(value) => setDraftAddress((current) => ({ ...current, phoneNumber: value }))} theme={theme} />
-              <FormField label={t('common.street')} value={draftAddress.line1} onChangeText={(value) => setDraftAddress((current) => ({ ...current, line1: value }))} theme={theme} />
-              <View style={styles.fieldRow}>
-                <View style={styles.fieldHalf}>
-                  <FormField label={t('common.postalCode')} value={draftAddress.postalCode} onChangeText={(value) => setDraftAddress((current) => ({ ...current, postalCode: value }))} theme={theme} />
-                </View>
-                <View style={styles.fieldHalf}>
-                  <FormField label={t('common.city')} value={draftAddress.city} onChangeText={(value) => setDraftAddress((current) => ({ ...current, city: value }))} theme={theme} />
-                </View>
-              </View>
-
-              {addressError ? <Text style={[styles.errorText, { color: theme.colors.error }]}>{addressError}</Text> : null}
-
-              <Pressable
-                disabled={isSavingAddress}
-                onPress={() => void handleSaveAddress()}
-                style={[styles.secondaryButton, { borderColor: theme.colors.text }]}>
-                {isSavingAddress ? (
-                  <ActivityIndicator color={theme.colors.text} />
-                ) : (
-                  <Text style={[styles.secondaryButtonText, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                    {t('common.saveAddress')}
-                  </Text>
-                )}
-              </Pressable>
+              {promoError ? <Text style={[styles.errorText, { color: theme.colors.error }]}>{promoError}</Text> : null}
             </View>
           ) : null}
-        </View>
+        </>
+      )}
+    </View>
+  );
 
-        {/* Promo code */}
-        <View
-          style={[
-            styles.promoCard,
-            {
-              backgroundColor: theme.colors.surface,
-              borderColor: cart.promoCode ? theme.colors.success : theme.colors.border,
-              borderRadius: theme.radii.lg,
-            },
-          ]}>
-          {cart.promoCode ? (
-            <View style={styles.promoApplied}>
-              <SymbolView tintColor={theme.colors.success} size={18} name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} />
-              <View>
-                <Text style={[styles.infoRowPrimary, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>
-                  {cart.promoCode}
-                </Text>
-                <Text style={[styles.infoRowSecondary, { color: theme.colors.success }]}>
-                  {t('cart.promoApplied', {
-                    amount: formatMoney(cart.discount),
-                    label: cart.promoCode && resolvePromoCode(cart.promoCode) ? t(resolvePromoCode(cart.promoCode)!.labelKey) : '',
-                  })}
-                </Text>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.promoInputRow}>
-              <TextInput
-                autoCapitalize="characters"
-                onChangeText={setPromoInput}
-                placeholder={t('cart.promoPlaceholder')}
-                placeholderTextColor={theme.colors.textMuted}
-                style={[styles.promoInput, { color: theme.colors.text }]}
-                value={promoInput}
-              />
-              <Pressable
-                disabled={isApplyingPromo || !promoInput.trim()}
-                onPress={() => void handleApplyPromo()}
-                style={[styles.promoButton, { backgroundColor: theme.colors.text }]}>
-                {isApplyingPromo ? (
-                  <ActivityIndicator color={theme.colors.background} size="small" />
-                ) : (
-                  <Text style={[styles.promoButtonText, { color: theme.colors.background, fontFamily: theme.typography.label.fontFamily }]}>
-                    {t('cart.promoApply')}
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          )}
-          {promoError ? <Text style={[styles.errorText, { color: theme.colors.error }]}>{promoError}</Text> : null}
-        </View>
+  const deliveryAndPromoCard = (
+    <>
+      {fulfilmentSwitch}
+      {whenCard}
+      {detailsCard}
     </>
   );
 
   const summaryContent = (
     <>
-        {/* Summary */}
-        <View style={styles.summary}>
-          <SummaryRow label={t('common.subtotal')} value={formatMoney(cart.subtotal)} theme={theme} />
-          <SummaryRow
-            label={isPickup ? t('cart.fulfilment.pickup') : t('common.delivery')}
-            value={isPickup ? t('cart.fulfilment.free') : formatMoney(totals.deliveryFee)}
-            theme={theme}
-          />
-          {cart.discount.amountCents > 0 ? (
-            <SummaryRow label={t('cart.discount')} value={`−${formatMoney(cart.discount)}`} theme={theme} tone="success" />
-          ) : null}
-          <View style={[styles.rowDivider, { backgroundColor: theme.colors.border }]} />
-          <View style={styles.totalRow}>
-            <Text style={[styles.totalLabel, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
-              {t('common.total')}
-            </Text>
-            <Text style={[styles.totalValue, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>
-              {formatMoney(totals.total)}
-            </Text>
-          </View>
+      <View style={styles.summary}>
+        <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily, paddingTop: 0 }]}>
+          {t('cart.summaryTitle')}
+        </Text>
+        <SummaryRow label={t('common.subtotal')} value={formatMoney(cart.subtotal)} theme={theme} />
+        <SummaryRow
+          label={isPickup ? t('cart.fulfilment.pickup') : t('common.delivery')}
+          value={isPickup ? t('cart.fulfilment.free') : formatMoney(totals.deliveryFee)}
+          theme={theme}
+        />
+        {cart.discount.amountCents > 0 ? (
+          <SummaryRow label={t('cart.discount')} value={`−${formatMoney(cart.discount)}`} theme={theme} tone="success" />
+        ) : null}
+        <View style={[styles.rowDivider, { backgroundColor: theme.colors.border }]} />
+        <View style={styles.totalRow}>
+          <Text style={[styles.totalLabel, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{t('common.total')}</Text>
+          <Text style={[styles.totalValue, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>{formatMoney(totals.total)}</Text>
         </View>
-        <CheckoutLegalNotice seller={seller} listings={cart.items.map((item) => getListingById(item.listingId))} />
+      </View>
+      <CheckoutLegalNotice seller={seller} listings={cart.items.map((item) => getListingById(item.listingId))} />
     </>
   );
 
@@ -573,6 +588,7 @@ export default function CartScreen() {
     theme.shadows.accent,
   ];
   const orderButtonTextStyle = [styles.orderButtonText, { color: theme.colors.onAccent, fontFamily: theme.typography.label.fontFamily }];
+  // Wording required by § 312j BGB ("zahlungspflichtig bestellen"): keep it as it is.
   const orderButtonLabel = t('cart.orderCta', { total: formatMoney(totals.total) });
 
   const staticOrderButtonEl = (
@@ -605,19 +621,23 @@ export default function CartScreen() {
   const headerEl = (
     <View style={styles.header}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('common.back')}
         onPress={() => router.back()}
         style={[styles.roundButton, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-        <SymbolView tintColor={theme.colors.text} size={20} name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} />
+        <SymbolView tintColor={theme.colors.text} size={18} name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} />
       </Pressable>
       <View style={styles.headerCopy}>
-        <Text style={[styles.headerTitle, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>{t('cart.title')}</Text>
+        <Text accessibilityRole="header" style={[styles.headerTitle, { color: theme.colors.text, fontFamily: theme.typography.title.fontFamily }]}>
+          {t('cart.title')}
+        </Text>
         {seller ? (
-          <Text style={[styles.headerSubtitle, { color: theme.colors.textMuted }]}>
-            {seller.brandName}
-            {isPickup ? ` · ${t('cart.fulfilment.pickup')}` : firstListingDeliveryMode ? ` · ${getDeliveryModeLabel(firstListingDeliveryMode)}` : ''}
+          <Text numberOfLines={1} style={[styles.headerSubtitle, { color: theme.colors.textMuted }]}>
+            {[seller.brandName, seller.city].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
       </View>
+      <View style={styles.headerSpacer} />
     </View>
   );
 
@@ -629,12 +649,12 @@ export default function CartScreen() {
         </SafeAreaView>
         <View style={styles.wideColumns}>
           <KeyboardAvoider>
-          <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.wideLeftColumn} showsVerticalScrollIndicator={false}>
-            {itemsCard}
-            {deliveryAndPromoCard}
-          </ScrollView>
+            <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.wideLeftColumn} showsVerticalScrollIndicator={false}>
+              {itemsCard}
+              {deliveryAndPromoCard}
+            </ScrollView>
           </KeyboardAvoider>
-          <View style={[styles.wideSummaryPanel, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radii.xl }]}>
+          <View style={[styles.wideSummaryPanel, cardStyle]}>
             {summaryContent}
             {orderError ? <Text style={[styles.errorText, { color: theme.colors.error, marginBottom: 8 }]}>{orderError}</Text> : null}
             {orderButtonEl}
@@ -651,21 +671,69 @@ export default function CartScreen() {
       </SafeAreaView>
 
       <KeyboardAvoider>
-      <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {itemsCard}
-        {deliveryAndPromoCard}
-        {summaryContent}
-      </ScrollView>
+        <ScrollView {...keyboardScrollProps} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {itemsCard}
+          {deliveryAndPromoCard}
+          {summaryContent}
+        </ScrollView>
       </KeyboardAvoider>
 
-      <View
-        style={[
-          styles.footer,
-          { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: 14 + insets.bottom },
-        ]}>
+      <View style={[styles.footer, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: 12 + insets.bottom }]}>
         {orderError ? <Text style={[styles.errorText, { color: theme.colors.error, marginBottom: 8 }]}>{orderError}</Text> : null}
         {orderButtonEl}
       </View>
+    </View>
+  );
+}
+
+type SymbolName = Parameters<typeof SymbolView>[0]['name'];
+
+/** − / + in a small grey pill; at one portion the minus becomes a bin that removes the dish. */
+function CartStepper({
+  quantity,
+  onChange,
+  theme,
+  labels,
+}: {
+  quantity: number;
+  onChange: (next: number) => void;
+  theme: AppTheme;
+  labels: { remove: string; decrease: string; increase: string };
+}) {
+  const isLast = quantity <= 1;
+  return (
+    <View style={[styles.stepper, { backgroundColor: theme.colors.surfaceMuted }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isLast ? labels.remove : labels.decrease}
+        hitSlop={4}
+        onPress={() => onChange(quantity - 1)}
+        style={[styles.stepperButton, { backgroundColor: theme.colors.surface }]}>
+        <SymbolView
+          tintColor={isLast ? theme.colors.error : theme.colors.text}
+          size={13}
+          name={isLast ? { ios: 'trash', android: 'delete', web: 'delete' } : { ios: 'minus', android: 'remove', web: 'remove' }}
+        />
+      </Pressable>
+      <Text style={[styles.stepperValue, { color: theme.colors.text, fontFamily: theme.typography.label.fontFamily }]}>{quantity}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={labels.increase}
+        hitSlop={4}
+        onPress={() => onChange(quantity + 1)}
+        style={[styles.stepperButton, { backgroundColor: theme.colors.surface }]}>
+        <SymbolView tintColor={theme.colors.text} size={13} name={{ ios: 'plus', android: 'add', web: 'add' }} />
+      </Pressable>
+    </View>
+  );
+}
+
+function IconCircle({ icon, theme, tinted, success }: { icon: SymbolName; theme: AppTheme; tinted?: boolean; success?: boolean }) {
+  const background = success ? theme.colors.successTint : tinted ? theme.colors.accentTint : theme.colors.surfaceMuted;
+  const tint = success ? theme.colors.success : tinted ? theme.colors.accentText : theme.colors.text;
+  return (
+    <View style={[styles.iconCircle, { backgroundColor: background }]}>
+      <SymbolView tintColor={tint} size={17} name={icon} />
     </View>
   );
 }
@@ -710,41 +778,59 @@ const styles = StyleSheet.create({
   primaryButton: { height: 56, minWidth: 200, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   primaryButtonText: { fontSize: 17, lineHeight: 22 },
 
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 10 },
   roundButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  headerCopy: { gap: 1 },
-  headerTitle: { fontSize: 22, lineHeight: 28 },
-  headerSubtitle: { fontSize: 13, lineHeight: 18 },
+  headerCopy: { flex: 1, alignItems: 'center', gap: 1 },
+  headerTitle: { fontSize: 17, lineHeight: 22 },
+  headerSubtitle: { fontSize: 12, lineHeight: 16 },
+  headerSpacer: { width: 44 },
 
   wideHeaderWrap: { maxWidth: 1280, width: '100%', alignSelf: 'center', paddingHorizontal: 12 },
   wideColumns: { flex: 1, flexDirection: 'row', maxWidth: 1280, width: '100%', alignSelf: 'center', gap: 32, paddingHorizontal: 20 },
-  wideLeftColumn: { flex: 1, minWidth: 0, gap: 16, paddingBottom: 48 },
-  wideSummaryPanel: { width: 380, borderWidth: 1, padding: 20, gap: 16, marginTop: 12 },
+  wideLeftColumn: { flex: 1, minWidth: 0, gap: 12, paddingBottom: 48 },
+  wideSummaryPanel: { width: 380, padding: 20, gap: 16, marginTop: 12, alignSelf: 'flex-start' },
 
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 32, gap: 16 },
-  card: { borderWidth: 1, padding: 14, gap: 4 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 32, gap: 12 },
+  card: { borderRadius: 20, paddingHorizontal: 16 },
+  cardTitle: { fontSize: 15, lineHeight: 22, paddingTop: 14, paddingBottom: 4 },
 
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  itemThumb: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden' },
-  itemInfo: { flex: 1, gap: 2 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  itemThumb: { width: 64, height: 64, borderRadius: 14, overflow: 'hidden' },
+  itemInfo: { flex: 1, minWidth: 0, gap: 2 },
   itemName: { fontSize: 15, lineHeight: 20 },
   itemOptions: { fontSize: 12, lineHeight: 16 },
-  itemPrice: { fontSize: 15, lineHeight: 20 },
+  itemPrice: { fontSize: 15, lineHeight: 20, marginTop: 2 },
+  addMore: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  addMoreText: { fontSize: 14, lineHeight: 18 },
 
-  sectionTitle: { fontSize: 17, lineHeight: 24, marginTop: 4 },
-  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10 },
-  infoRowCopy: { flex: 1, gap: 2 },
-  infoRowPrimary: { fontSize: 15, lineHeight: 20 },
-  infoRowSecondary: { fontSize: 13, lineHeight: 18 },
-  linkText: { fontSize: 13, lineHeight: 18, textDecorationLine: 'underline' },
-  rowDivider: { height: 1 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 22, padding: 3 },
+  stepperButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepperValue: { minWidth: 22, textAlign: 'center', fontSize: 14, lineHeight: 18 },
 
-  addressForm: { marginTop: 8, gap: 10 },
-  fulfilmentRow: { flexDirection: 'row', gap: 10 },
-  slotRow: { gap: 8 },
+  segmented: { flexDirection: 'row', borderRadius: 14, padding: 4 },
+  segment: { flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: 14, lineHeight: 18 },
+
+  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  radio: { width: 22, height: 22, borderRadius: 11 },
+  slotBlock: { gap: 10, paddingBottom: 14 },
+  dayRow: { gap: 8 },
+  dayChip: { width: 62, height: 66, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dayChipDow: { fontSize: 12, lineHeight: 16 },
+  dayChipNum: { fontSize: 18, lineHeight: 22 },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   slotChip: { minHeight: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  fulfilmentOption: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, padding: 12, minHeight: 56 },
+
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  rowCopy: { flex: 1, minWidth: 0, gap: 1 },
+  rowCopyCentered: { justifyContent: 'center' },
+  rowLabel: { fontSize: 12, lineHeight: 16 },
+  rowTitle: { fontSize: 15, lineHeight: 20 },
+  rowSub: { fontSize: 13, lineHeight: 18 },
+  rowDivider: { height: 1 },
+
+  addressForm: { paddingVertical: 12, gap: 10 },
   addressChoices: { gap: 8 },
   addressChoice: { borderRadius: 12, padding: 10 },
   fieldRow: { flexDirection: 'row', gap: 10 },
@@ -756,22 +842,21 @@ const styles = StyleSheet.create({
   secondaryButton: { height: 44, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   secondaryButtonText: { fontSize: 13, lineHeight: 18 },
 
-  promoCard: { borderWidth: 1, padding: 14, gap: 6 },
-  promoApplied: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  promoBlock: { gap: 6, paddingBottom: 14 },
   promoInputRow: { flexDirection: 'row', gap: 8 },
-  promoInput: { flex: 1, height: 44, fontSize: 14 },
-  promoButton: { height: 44, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  promoInput: { flex: 1, height: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
+  promoButton: { height: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   promoButtonText: { fontSize: 13, lineHeight: 18 },
 
-  summary: { gap: 8, paddingTop: 4 },
+  summary: { gap: 8, paddingTop: 8, paddingHorizontal: 4 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryLabel: { fontSize: 15, lineHeight: 22 },
-  summaryValue: { fontSize: 15, lineHeight: 22 },
+  summaryLabel: { fontSize: 14, lineHeight: 20 },
+  summaryValue: { fontSize: 14, lineHeight: 20 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  totalLabel: { fontSize: 17, lineHeight: 24 },
-  totalValue: { fontSize: 22, lineHeight: 28 },
+  totalLabel: { fontSize: 16, lineHeight: 22 },
+  totalValue: { fontSize: 20, lineHeight: 26 },
 
-  footer: { borderTopWidth: 1, paddingTop: 14, paddingHorizontal: 20 },
-  orderButton: { height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  orderButtonText: { fontSize: 17, lineHeight: 22 },
+  footer: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 16 },
+  orderButton: { minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  orderButtonText: { fontSize: 16, lineHeight: 21, textAlign: 'center' },
 });
