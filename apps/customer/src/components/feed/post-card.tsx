@@ -216,7 +216,8 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
         </Pressable>
       </View>
 
-      {post.caption ? (
+      {/* A text post's text is already the card itself. */}
+      {post.caption && post.mediaType !== 'text' ? (
         <CaptionText
           caption={post.caption}
           style={[styles.captionLine, { color: theme.colors.text }]}

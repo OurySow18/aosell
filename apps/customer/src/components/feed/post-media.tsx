@@ -25,6 +25,14 @@ function formatDuration(seconds: number) {
   return `${minutes}:${remainder.toString().padStart(2, '0')}`;
 }
 
+/** Text posts, as on Facebook: short text big and centred, longer text smaller so it all fits. */
+function textCardSize(caption: string) {
+  const length = caption.trim().length;
+  if (length <= 60) return { fontSize: 24, lineHeight: 31, textAlign: 'center' as const };
+  if (length <= 160) return { fontSize: 19, lineHeight: 26, textAlign: 'center' as const };
+  return { fontSize: 16, lineHeight: 23, textAlign: 'left' as const };
+}
+
 export function PostMedia({
   post,
   isActive = false,
@@ -73,7 +81,7 @@ export function PostMedia({
     // `inverse` is dark in every theme, so the caption's white text stays readable.
     return (
       <View style={[styles.textCard, { backgroundColor: theme.colors.inverse, borderRadius: theme.radii.xl }]}>
-        <CaptionText caption={post.caption} style={[styles.textCardCaption, { fontFamily: theme.typography.title.fontFamily }]} />
+        <CaptionText caption={post.caption} style={[styles.textCardCaption, textCardSize(post.caption), { fontFamily: theme.typography.title.fontFamily }]} />
       </View>
     );
   }
@@ -153,13 +161,16 @@ const styles = StyleSheet.create({
   },
   textCard: {
     minHeight: 220,
-    padding: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
     justifyContent: 'center',
+    alignItems: 'stretch',
   },
+  // Full width and allowed to shrink, so long text wraps instead of running off the card.
   textCardCaption: {
     color: '#FFFFFF',
-    fontSize: 22,
-    lineHeight: 28,
+    width: '100%',
+    flexShrink: 1,
   },
   durationBadge: {
     position: 'absolute',
