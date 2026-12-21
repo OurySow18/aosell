@@ -74,9 +74,14 @@ export function CommentsSheet({ post, visible, onClose }: { post: Pick<Post, 'id
     const toCheck = comments.map((comment) => comment.id).filter((id) => !checkedLikes.current.has(id));
     if (!toCheck.length) return;
     toCheck.forEach((id) => checkedLikes.current.add(id));
-    void PostRepository.likedComments(post.id, toCheck, userId).then((liked) => {
-      if (liked.size) setLikedIds((current) => new Set([...current, ...liked]));
-    });
+    PostRepository.likedComments(post.id, toCheck, userId)
+      .then((liked) => {
+        if (liked.size) setLikedIds((current) => new Set([...current, ...liked]));
+      })
+      .catch(() => {
+        // Not readable (rules not yet deployed, offline): hearts just start empty; check again next time.
+        toCheck.forEach((id) => checkedLikes.current.delete(id));
+      });
   }, [comments, userId, post.id]);
 
   // Hidden comments: the post's creator and the comment's author still see them.
