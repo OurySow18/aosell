@@ -139,7 +139,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.list}
         data={visiblePosts}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={currentUser ? null : <GuestWelcomeBanner />}
+        ListHeaderComponent={currentUser ? null : <View style={styles.listHeader}><GuestWelcomeBanner /></View>}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={[styles.emptyTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
@@ -286,11 +286,12 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 16,
+    // Posts run edge to edge, as on Instagram.
+    paddingTop: 12,
     paddingBottom: 40,
-    gap: 24,
+    gap: 20,
   },
+  listHeader: { paddingHorizontal: 20 },
 
   empty: { paddingTop: 40, alignItems: 'center', gap: 6, paddingHorizontal: 20 },
   emptyTitle: { fontSize: 17, lineHeight: 24 },

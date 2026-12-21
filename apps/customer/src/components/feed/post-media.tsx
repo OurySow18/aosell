@@ -12,6 +12,12 @@ import type { Post } from '@/types/domain';
 
 const DOUBLE_TAP_WINDOW_MS = 280;
 
+/** Like Instagram: the photo keeps its own shape, between 4:5 (portrait) and 1.91:1 (landscape). */
+export function postMediaAspect(post: Pick<Post, 'mediaWidth' | 'mediaHeight' | 'mediaType'>) {
+  if (post.mediaWidth && post.mediaHeight) return Math.min(1.91, Math.max(0.8, post.mediaWidth / post.mediaHeight));
+  return post.mediaType === 'video' ? 0.8 : 1;
+}
+
 function formatDuration(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(total / 60);
@@ -73,7 +79,7 @@ export function PostMedia({
   }
 
   return (
-    <Pressable onPress={handlePress} style={[styles.mediaFrame, { backgroundColor: theme.colors.accentTint }]}>
+    <Pressable onPress={handlePress} style={[styles.mediaFrame, { aspectRatio: postMediaAspect(post), backgroundColor: theme.colors.accentTint }]}>
       {post.mediaType === 'video' && post.mediaUrl ? (
         <VideoMedia isActive={isActive} theme={theme} uri={post.mediaUrl} />
       ) : post.mediaUrl ? (
@@ -143,7 +149,6 @@ function VideoMedia({ uri, isActive, theme }: { uri: string; isActive: boolean; 
 const styles = StyleSheet.create({
   mediaFrame: {
     width: '100%',
-    aspectRatio: 1,
     overflow: 'hidden',
   },
   textCard: {

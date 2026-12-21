@@ -166,7 +166,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
         )}
       </View>
 
-      <View style={styles.mediaWrap}>
+      <View style={[styles.mediaWrap, post.mediaType === 'text' && styles.textMedia]}>
         <PostMedia isActive={isActive} onDoubleTap={handleDoubleTap} onSingleTap={handleOpenReels} post={post} />
         {post.mediaProcessingStatus === 'pending' ? (
           <View pointerEvents="none" style={[styles.processingBadge, { backgroundColor: 'rgba(0,0,0,0.55)' }]}>
@@ -289,30 +289,32 @@ function ActionButton({
 
 const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  // The media runs edge to edge (as on Instagram); text rows keep a small inset.
   card: { gap: 0 },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 10 },
+  sellerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
   sellerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 14, lineHeight: 18 },
+  avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 12, lineHeight: 16 },
   sellerCopy: { gap: 1, flexShrink: 1 },
-  sellerName: { fontSize: 15, lineHeight: 20 },
-  sellerMeta: { fontSize: 13, lineHeight: 18 },
+  sellerName: { fontSize: 14, lineHeight: 18 },
+  sellerMeta: { fontSize: 12, lineHeight: 16 },
   followText: { fontSize: 13, lineHeight: 18 },
 
   mediaWrap: { position: 'relative' },
+  textMedia: { paddingHorizontal: 12 },
   processingBadge: { position: 'absolute', left: 12, top: 12, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   processingBadgeText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16 },
   heartBurst: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
 
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 10, paddingBottom: 4 },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2 },
   actionsLeft: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   actionButton: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  actionCount: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  actionCount: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
 
-  captionLine: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4, marginTop: 2 },
-  viewComments: { fontSize: 13, lineHeight: 18, paddingHorizontal: 4, marginTop: 4 },
+  captionLine: { fontSize: 14, lineHeight: 20, paddingHorizontal: 12, marginTop: 4 },
+  viewComments: { fontSize: 13, lineHeight: 18, paddingHorizontal: 12, marginTop: 4 },
 
-  linkedCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, marginTop: 10 },
+  linkedCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, marginTop: 10, marginHorizontal: 12 },
   linkedThumb: { width: 40, height: 40, borderRadius: 10, overflow: 'hidden' },
   linkedCopy: { flex: 1, gap: 1 },
   linkedName: { fontSize: 14, lineHeight: 18 },
