@@ -136,7 +136,7 @@ export default function CreatePostScreen() {
   }
 
   const ownedListings = currentSellerProfile ? listings.filter((listing) => listing.sellerId === currentSellerProfile.id) : [];
-  const canSubmit = !isSubmitting && (mediaMode === 'text' || Boolean(selectedMedia));
+  const canSubmit = !isSubmitting && (mediaMode === 'text' ? Boolean(caption.trim()) : Boolean(selectedMedia));
   const avatarInitials = (userProfile?.displayName ?? currentUser.email).slice(0, 2).toUpperCase();
 
   async function handlePickMedia() {

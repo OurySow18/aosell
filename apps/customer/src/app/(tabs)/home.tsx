@@ -13,6 +13,7 @@ import { useLocale } from '@/hooks/use-locale';
 import { DEFAULT_CITY } from '@/constants/location';
 import { MaxContentWidth } from '@/constants/theme';
 import { getCuisineLabel } from '@/lib/i18n';
+import { isBlankTextPost } from '@/lib/posts';
 import { isSellerPublic } from '@/lib/seller-types';
 import { useAosell } from '@/providers/aosell-provider';
 import type { Post, SellerProfile } from '@/types/domain';
@@ -37,12 +38,13 @@ export default function HomeScreen() {
     }
   }).current;
 
+  const shownPosts = feedPosts.filter((post) => !isBlankTextPost(post));
   const visiblePosts =
     segment === 'following'
-      ? feedPosts.filter((post) => followedSellerIds.includes(post.sellerId))
+      ? shownPosts.filter((post) => followedSellerIds.includes(post.sellerId))
       : segment === 'city'
-        ? feedPosts.filter((post) => getSellerById(post.sellerId)?.city === DEFAULT_CITY)
-        : feedPosts;
+        ? shownPosts.filter((post) => getSellerById(post.sellerId)?.city === DEFAULT_CITY)
+        : shownPosts;
 
   const renderItem = useCallback(
     ({ item }: { item: Post }) => <PostCard isActive={item.id === activePostId} post={item} />,

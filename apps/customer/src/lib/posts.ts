@@ -25,3 +25,8 @@ export function canSellerLinkTarget(params: {
     (listing) => listing.id === linkTarget.listingId && listing.sellerId === sellerId,
   );
 }
+
+/** A text post is nothing but its text: without any, there is nothing to show. */
+export function isBlankTextPost(post: { mediaType: string; caption: string }): boolean {
+  return post.mediaType === 'text' && !post.caption.trim();
+}

@@ -198,12 +198,18 @@ service cloud.firestore {
       return request.resource.data.caption.size() <= 2200;
     }
 
+    // A text post is nothing but its text: it cannot be blank.
+    function hasTextIfTextPost() {
+      return request.resource.data.mediaType != 'text' || request.resource.data.caption.trim().size() > 0;
+    }
+
     function isValidPostData() {
       return request.resource.data.sellerId is string
         && request.resource.data.mediaType in ['image', 'video', 'text']
         && (request.resource.data.mediaType == 'text' || request.resource.data.mediaUrl is string)
         && request.resource.data.caption is string
         && isValidCaptionLength()
+        && hasTextIfTextPost()
         && isValidLinkTarget()
         && request.resource.data.likeCount == 0
         && request.resource.data.commentCount == 0
@@ -223,6 +229,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.caption is string
         && isValidCaptionLength()
+        && hasTextIfTextPost()
         && isValidLinkTarget()
         && isValidTimestamp(request.resource.data.updatedAt);
     }

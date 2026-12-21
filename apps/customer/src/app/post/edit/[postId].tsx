@@ -93,7 +93,7 @@ export default function EditPostScreen() {
         <Text style={[styles.topBarTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]} numberOfLines={1}>
           {t('editPost.title')}
         </Text>
-        <Pressable accessibilityRole="button" disabled={isSubmitting} hitSlop={8} onPress={() => void handleSubmit()}>
+        <Pressable accessibilityRole="button" disabled={isSubmitting || (post?.mediaType === 'text' && !caption.trim())} hitSlop={8} onPress={() => void handleSubmit()}>
           {isSubmitting ? (
             <ActivityIndicator color={theme.colors.accentText} size="small" />
           ) : (
