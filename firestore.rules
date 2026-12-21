@@ -227,8 +227,10 @@ service cloud.firestore {
         && isValidTimestamp(request.resource.data.updatedAt);
     }
 
-    function isValidCommentData(postId) {
-      return request.resource.data.keys().hasOnly(['postId', 'authorUserId', 'authorDisplayNameSnapshot', 'body', 'createdAt', 'parentId', 'replyToName'])
+    // 'id' is still written by app builds already in the stores (1.0.0): accepted when it is the document's own id.
+    function isValidCommentData(postId, commentId) {
+      return request.resource.data.keys().hasOnly(['id', 'postId', 'authorUserId', 'authorDisplayNameSnapshot', 'body', 'createdAt', 'parentId', 'replyToName'])
+        && (!('id' in request.resource.data) || request.resource.data.id == commentId)
         && request.resource.data.postId == postId
         && request.resource.data.authorUserId == request.auth.uid
         && (!('parentId' in request.resource.data) || (request.resource.data.parentId is string && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId))))
@@ -762,7 +764,7 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if isSignedIn() && isValidCommentData(postId);
+        allow create: if isSignedIn() && isValidCommentData(postId, commentId);
         // The post's creator (or an admin) may hide or show a comment, nothing else.
         allow update: if isSignedIn()
           && (isSellerOwnerBySellerId(get(/databases/$(database)/documents/posts/$(postId)).data.sellerId) || isAdmin())

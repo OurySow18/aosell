@@ -273,8 +273,10 @@ export interface FirestorePostDoc extends Omit<
 
 export interface FirestorePostCommentDoc extends Omit<
   PostComment,
-  "createdAt"
+  "createdAt" | "id"
 > {
+  /** Written by older app builds only: the document id is the source of truth. */
+  id?: string;
   createdAt: FirestoreDate;
 }
 

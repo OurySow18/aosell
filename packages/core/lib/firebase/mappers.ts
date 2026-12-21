@@ -631,7 +631,7 @@ export function fromFirestorePostCommentDoc(id: string, doc: FirestorePostCommen
 
 /** A new comment: the counters and "hidden" are never written by its author. */
 export function toFirestorePostCommentDoc(comment: PostComment): FirestorePostCommentDoc {
-  const { likeCount: _likes, replyCount: _replies, hidden: _hidden, parentId, replyToName, ...rest } = comment;
+  const { id: _id, likeCount: _likes, replyCount: _replies, hidden: _hidden, parentId, replyToName, ...rest } = comment;
   return {
     ...rest,
     ...(parentId ? { parentId } : {}),
