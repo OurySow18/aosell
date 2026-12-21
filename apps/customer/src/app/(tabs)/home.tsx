@@ -79,6 +79,7 @@ export default function HomeScreen() {
           </View>
 
           <FlatList
+            keyboardShouldPersistTaps="handled"
             style={styles.desktopFeedCol}
             contentContainerStyle={styles.desktopList}
             data={visiblePosts}
@@ -134,6 +135,7 @@ export default function HomeScreen() {
       </View>
 
       <FlatList
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         data={visiblePosts}
         keyExtractor={(item) => item.id}

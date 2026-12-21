@@ -132,6 +132,7 @@ export default function ReelsScreen() {
       {itemHeight > 0 ? (
         reels.length ? (
           <FlatList
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.listContent}
             data={reels}
             decelerationRate="fast"
