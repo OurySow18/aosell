@@ -621,12 +621,21 @@ export function fromFirestorePostCommentDoc(id: string, doc: FirestorePostCommen
     authorDisplayNameSnapshot: doc.authorDisplayNameSnapshot ?? '',
     body: doc.body ?? '',
     createdAt: toIsoDate(doc.createdAt),
+    ...(doc.parentId ? { parentId: doc.parentId } : {}),
+    ...(doc.replyToName ? { replyToName: doc.replyToName } : {}),
+    likeCount: doc.likeCount ?? 0,
+    replyCount: doc.replyCount ?? 0,
+    hidden: Boolean(doc.hidden),
   };
 }
 
+/** A new comment: the counters and "hidden" are never written by its author. */
 export function toFirestorePostCommentDoc(comment: PostComment): FirestorePostCommentDoc {
+  const { likeCount: _likes, replyCount: _replies, hidden: _hidden, parentId, replyToName, ...rest } = comment;
   return {
-    ...comment,
+    ...rest,
+    ...(parentId ? { parentId } : {}),
+    ...(replyToName ? { replyToName } : {}),
     createdAt: toTimestamp(comment.createdAt),
   };
 }

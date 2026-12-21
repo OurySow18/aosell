@@ -261,7 +261,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
           </Pressable>
         </Pressable>
       ) : null}
-      <CommentsSheet postId={post.id} visible={showComments} onClose={() => setShowComments(false)} />
+      <CommentsSheet post={post} visible={showComments} onClose={() => setShowComments(false)} />
     </View>
   );
 }

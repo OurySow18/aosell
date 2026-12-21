@@ -3,6 +3,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -127,6 +128,28 @@ export const PostRepository = {
     return post;
   },
 
+  async setCommentLiked(postId: string, commentId: string, userId: string, liked: boolean) {
+    const ref = doc(db, 'posts', postId, 'comments', commentId, 'likes', userId);
+    if (liked) {
+      await setDoc(ref, { postId, commentId, userId, createdAt: createTimestamp() });
+    } else {
+      await deleteDoc(ref);
+    }
+  },
+
+  /** Which of these comments the user has liked (one read each: comment threads are short). */
+  async likedComments(postId: string, commentIds: string[], userId: string): Promise<Set<string>> {
+    const results = await Promise.all(
+      commentIds.map(async (commentId) => ((await getDoc(doc(db, 'posts', postId, 'comments', commentId, 'likes', userId))).exists() ? commentId : null))
+    );
+    return new Set(results.filter((id): id is string => Boolean(id)));
+  },
+
+  /** The post's creator hides or shows a comment (firestore.rules allows nothing else). */
+  async setCommentHidden(postId: string, commentId: string, hidden: boolean) {
+    await updateDoc(doc(db, 'posts', postId, 'comments', commentId), { hidden });
+  },
+
   async setLiked(postId: string, userId: string, liked: boolean) {
     const ref = doc(db, 'posts', postId, 'likes', userId);
 
@@ -140,7 +163,8 @@ export const PostRepository = {
   async addComment(
     postId: string,
     author: { userId: string; displayName: string },
-    body: string
+    body: string,
+    reply?: { parentId: string; replyToName?: string }
   ): Promise<PostComment> {
     const ref = doc(collection(db, 'posts', postId, 'comments'));
     const comment: PostComment = {
@@ -150,6 +174,7 @@ export const PostRepository = {
       authorDisplayNameSnapshot: author.displayName,
       body,
       createdAt: new Date().toISOString(),
+      ...(reply ? { parentId: reply.parentId, ...(reply.replyToName ? { replyToName: reply.replyToName } : {}) } : {}),
     };
 
     await setDoc(ref, toFirestorePostCommentDoc(comment));

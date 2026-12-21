@@ -175,7 +175,7 @@ type AosellContextValue = {
     }
   ) => Promise<Post | null>;
   toggleLike: (postId: string, liked: boolean) => Promise<void>;
-  addPostComment: (postId: string, body: string) => Promise<PostComment | null>;
+  addPostComment: (postId: string, body: string, reply?: { parentId: string; replyToName?: string }) => Promise<PostComment | null>;
   editPost: (postId: string, input: { caption: string; linkTarget?: PostLinkTarget }) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
   addToCart: (listingId: string, forceReplace?: boolean, selectedOptions?: SelectedOption[]) => Promise<AddToCartResult>;
@@ -706,7 +706,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  async function addPostComment(postId: string, body: string) {
+  async function addPostComment(postId: string, body: string, reply?: { parentId: string; replyToName?: string }) {
     if (!currentUser || !userProfile) {
       return null;
     }
@@ -714,7 +714,8 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     const comment = await PostRepository.addComment(
       postId,
       { userId: currentUser.id, displayName: userProfile.displayName },
-      body
+      body,
+      reply
     );
     setFeedPosts((current) =>
       current.map((post) => (post.id === postId ? { ...post, commentCount: post.commentCount + 1 } : post))

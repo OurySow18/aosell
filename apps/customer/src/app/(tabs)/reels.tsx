@@ -406,7 +406,7 @@ function ReelItem({
           </Pressable>
         </View>
       ) : null}
-      <CommentsSheet postId={post.id} visible={showComments} onClose={() => setShowComments(false)} />
+      <CommentsSheet post={post} visible={showComments} onClose={() => setShowComments(false)} />
     </View>
   );
 }

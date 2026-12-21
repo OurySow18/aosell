@@ -237,6 +237,15 @@ export interface PostComment {
   authorDisplayNameSnapshot: string;
   body: string;
   createdAt: ISODateString;
+  /** A reply: the top-level comment of its thread (one level, as on Instagram / TikTok). */
+  parentId?: UUID;
+  /** A reply to a reply shows "@name" first. */
+  replyToName?: string;
+  /** Counted by the server (functions/src/index.ts). */
+  likeCount?: number;
+  replyCount?: number;
+  /** Hidden by the post's creator: only its author still sees it. */
+  hidden?: boolean;
 }
 
 export interface ListingMedia {

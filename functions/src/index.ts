@@ -428,6 +428,21 @@ export const onPostCommentWritten = onDocumentWritten('posts/{postId}/comments/{
     { commentCount: FieldValue.increment(delta) },
     { merge: true }
   );
+  // A reply also counts on its thread's top-level comment.
+  const parentId = (existsAfter ? event.data?.after.data() : event.data?.before.data())?.parentId;
+  if (typeof parentId === 'string' && parentId) {
+    const parent = db.collection('posts').doc(postId).collection('comments').doc(parentId);
+    if ((await parent.get()).exists) await parent.update({ replyCount: FieldValue.increment(delta) });
+  }
+});
+
+export const onCommentLikeWritten = onDocumentWritten('posts/{postId}/comments/{commentId}/likes/{userId}', async (event) => {
+  const existedBefore = event.data?.before.exists ?? false;
+  const existsAfter = event.data?.after.exists ?? false;
+  if (existedBefore === existsAfter) return;
+  const comment = db.collection('posts').doc(event.params.postId).collection('comments').doc(event.params.commentId);
+  if (!(await comment.get()).exists) return;
+  await comment.update({ likeCount: FieldValue.increment(existsAfter ? 1 : -1) });
 });
 
 // Follows are stored per-follower, at user_profiles/{userId}/follows/{sellerId}
