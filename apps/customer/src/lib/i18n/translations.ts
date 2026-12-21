@@ -1555,6 +1555,12 @@ export const translations = {
       muteAction: 'Mute',
       unmuteAction: 'Unmute',
     },
+    commentsSheet: {
+      close: 'Close comments',
+      publish: 'Post',
+      signIn: 'Sign in to comment',
+      sendFailed: 'Your comment could not be sent. Try again.',
+    },
     postDetail: {
       notFoundTitle: 'Post not found',
       notFoundDescription: 'This post is missing or was removed.',
@@ -3213,6 +3219,12 @@ export const translations = {
       muteAction: 'Couper le son',
       unmuteAction: 'Activer le son',
     },
+    commentsSheet: {
+      close: 'Fermer les commentaires',
+      publish: 'Publier',
+      signIn: 'Connectez-vous pour commenter',
+      sendFailed: 'Votre commentaire n’a pas pu être envoyé. Réessayez.',
+    },
     postDetail: {
       notFoundTitle: 'Publication introuvable',
       notFoundDescription: 'Cette publication est absente ou a été supprimée.',
@@ -4870,6 +4882,12 @@ export const translations = {
       moreAction: 'Weitere Optionen',
       muteAction: 'Stummschalten',
       unmuteAction: 'Ton aktivieren',
+    },
+    commentsSheet: {
+      close: 'Kommentare schließen',
+      publish: 'Posten',
+      signIn: 'Melde dich an, um zu kommentieren',
+      sendFailed: 'Dein Kommentar konnte nicht gesendet werden. Versuch es noch einmal.',
     },
     postDetail: {
       notFoundTitle: 'Beitrag nicht gefunden',

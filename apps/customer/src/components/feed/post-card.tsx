@@ -16,6 +16,7 @@ import { PostRepository } from '@/repositories/post-repository';
 import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
 import type { Post } from '@/types/domain';
+import { CommentsSheet } from '@/components/feed/comments-sheet';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
@@ -34,6 +35,8 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
 
   const [liked, setLiked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  // Comments open in a sheet over the feed, which stays where it is.
+  const [showComments, setShowComments] = useState(false);
   const heartAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -194,7 +197,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
             count={post.commentCount}
             icon={{ ios: 'bubble.right', android: 'chat_bubble_outline', web: 'chat_bubble_outline' }}
             iconColor={theme.colors.text}
-            onPress={() => router.push(`/post/${post.id}`)}
+            onPress={() => setShowComments(true)}
           />
           <ActionButton
             accessibilityLabel={t('postCard.shareAction')}
@@ -222,7 +225,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
       ) : null}
 
       {post.commentCount > 0 ? (
-        <Pressable onPress={() => router.push(`/post/${post.id}`)}>
+        <Pressable onPress={() => setShowComments(true)}>
           <Text style={[styles.viewComments, { color: theme.colors.textMuted }]}>
             {t('postCard.viewComments', { count: post.commentCount })}
           </Text>
@@ -258,6 +261,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
           </Pressable>
         </Pressable>
       ) : null}
+      <CommentsSheet postId={post.id} visible={showComments} onClose={() => setShowComments(false)} />
     </View>
   );
 }

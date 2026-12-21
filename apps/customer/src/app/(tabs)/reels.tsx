@@ -18,6 +18,7 @@ import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
 import { useVideoSound } from '@/providers/video-sound-provider';
 import type { Post, SellerProfile } from '@/types/domain';
+import { CommentsSheet } from '@/components/feed/comments-sheet';
 
 const DOUBLE_TAP_WINDOW_MS = 280;
 const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 70 };
@@ -206,6 +207,8 @@ function ReelItem({
   });
 
   const [liked, setLiked] = useState(false);
+  // Comments open in a sheet over the video, which keeps playing.
+  const [showComments, setShowComments] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const heartAnim = useRef(new Animated.Value(0)).current;
   const lastTapRef = useRef(0);
@@ -369,7 +372,7 @@ function ReelItem({
         <ReelAction
           count={post.commentCount}
           icon={{ ios: 'bubble.right', android: 'chat_bubble_outline', web: 'chat_bubble_outline' }}
-          onPress={() => router.push(`/post/${post.id}`)}
+          onPress={() => setShowComments(true)}
           tint="#FFFFFF"
         />
         <ReelAction
@@ -403,6 +406,7 @@ function ReelItem({
           </Pressable>
         </View>
       ) : null}
+      <CommentsSheet postId={post.id} visible={showComments} onClose={() => setShowComments(false)} />
     </View>
   );
 }
