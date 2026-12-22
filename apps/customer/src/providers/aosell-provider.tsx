@@ -128,6 +128,8 @@ type AosellContextValue = {
   dishes: Dish[];
   condiments: Condiment[];
   feedPosts: Post[];
+  /** True once the live feed has answered (before that, feedPosts holds demo posts). */
+  feedReady: boolean;
   cart: Cart | null;
   orders: Order[];
   notifications: Notification[];
@@ -246,6 +248,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
   const [dishes, setDishes] = useState<Dish[]>(demoDishes);
   const [condiments, setCondiments] = useState<Condiment[]>(demoCondiments);
   const [feedPosts, setFeedPosts] = useState<Post[]>(demoPosts);
+  const [feedReady, setFeedReady] = useState(false);
   const [cart, setCart] = useState<Cart | null>(null);
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellerOrders, setSellerOrders] = useState<Order[]>([]);
@@ -296,7 +299,10 @@ export function AosellProvider({ children }: { children: ReactNode }) {
     });
     const unsubscribeDishes = DishRepository.subscribeCatalog(setDishes);
     const unsubscribeCondiments = CondimentRepository.subscribeCatalog(setCondiments);
-    const unsubscribePosts = PostRepository.subscribeFeed(setFeedPosts);
+    const unsubscribePosts = PostRepository.subscribeFeed((next) => {
+      setFeedPosts(next);
+      setFeedReady(true);
+    });
 
     return () => {
       unsubscribeAuth();
@@ -992,6 +998,7 @@ export function AosellProvider({ children }: { children: ReactNode }) {
         dishes,
         condiments,
         feedPosts: visibleFeedPosts,
+        feedReady,
         cart,
         orders,
         notifications,

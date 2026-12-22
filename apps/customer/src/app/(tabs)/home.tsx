@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ViewToken } from 'react-native';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,7 +27,35 @@ export default function HomeScreen() {
   const { t } = useLocale();
   const breakpoint = useBreakpoint();
   const isDesktop = Platform.OS === 'web' && breakpoint === 'desktop';
-  const { feedPosts, sellers, currentSellerProfile, currentUser, followedSellerIds, getSellerById, toggleFollow } = useAosell();
+  const { feedPosts, feedReady, sellers, currentSellerProfile, currentUser, followedSellerIds, getSellerById, toggleFollow } = useAosell();
+  const navigation = useNavigation();
+  const listRef = useRef<FlatList<Post>>(null);
+
+  // Posts that arrive while you read wait here instead of pushing the feed around
+  // (as on Instagram). The live feed already holds them, so showing them costs no
+  // extra read: tapping Home again, or the "New posts" pill, scrolls up and shows them.
+  const [shownUntil, setShownUntil] = useState<string | null>(null);
+  const newestCreatedAt = feedPosts.reduce<string | null>((newest, post) => (!newest || post.createdAt > newest ? post.createdAt : newest), null);
+  useEffect(() => {
+    if (feedReady && shownUntil === null && newestCreatedAt) setShownUntil(newestCreatedAt);
+  }, [feedReady, shownUntil, newestCreatedAt]);
+  const isWaiting = (post: Post) =>
+    shownUntil !== null && post.createdAt > shownUntil && post.sellerId !== currentSellerProfile?.id;
+  const waitingCount = feedPosts.filter(isWaiting).length;
+
+  const showLatest = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    if (newestCreatedAt) setShownUntil(newestCreatedAt);
+  }, [newestCreatedAt]);
+
+  // Tapping Home while already on Home: back to the top, with any new posts.
+  useEffect(
+    () =>
+      navigation.addListener('tabPress' as never, () => {
+        if (navigation.isFocused()) showLatest();
+      }),
+    [navigation, showLatest]
+  );
   const [segment, setSegment] = useState<Segment>('forYou');
   const [activePostId, setActivePostId] = useState<string | undefined>(feedPosts[0]?.id);
 
@@ -38,7 +66,7 @@ export default function HomeScreen() {
     }
   }).current;
 
-  const shownPosts = feedPosts.filter((post) => !isBlankTextPost(post));
+  const shownPosts = feedPosts.filter((post) => !isBlankTextPost(post) && !isWaiting(post));
   const visiblePosts =
     segment === 'following'
       ? shownPosts.filter((post) => followedSellerIds.includes(post.sellerId))
@@ -50,6 +78,19 @@ export default function HomeScreen() {
     ({ item }: { item: Post }) => <PostCard isActive={item.id === activePostId} post={item} />,
     [activePostId]
   );
+
+  const newPostsPill =
+    waitingCount > 0 ? (
+      <View pointerEvents="box-none" style={styles.newPostsWrap}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={showLatest}
+          style={[styles.newPostsPill, { backgroundColor: theme.colors.inverse }, theme.shadows.md]}>
+          <SymbolView tintColor={theme.colors.onInverse} size={13} name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} />
+          <Text style={[styles.newPostsText, { color: theme.colors.onInverse, fontFamily: theme.typography.label.fontFamily }]}>{t('feed.newPosts')}</Text>
+        </Pressable>
+      </View>
+    ) : null;
 
   if (isDesktop) {
     const suggestedSellers = sellers
@@ -80,9 +121,11 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          <View style={styles.desktopFeedCol}>
+          {newPostsPill}
           <FlatList
+            ref={listRef}
             keyboardShouldPersistTaps="handled"
-            style={styles.desktopFeedCol}
             contentContainerStyle={styles.desktopList}
             data={visiblePosts}
             keyExtractor={(item) => item.id}
@@ -100,6 +143,7 @@ export default function HomeScreen() {
             showsVerticalScrollIndicator={false}
             viewabilityConfig={VIEWABILITY_CONFIG}
           />
+          </View>
 
           <ScrollView style={styles.desktopSuggestions} contentContainerStyle={styles.desktopSuggestionsContent} showsVerticalScrollIndicator={false}>
             <Text style={[styles.desktopSuggestionsTitle, { color: theme.colors.text, fontFamily: theme.typography.heading.fontFamily }]}>
@@ -136,7 +180,10 @@ export default function HomeScreen() {
         <SegmentButton active={segment === 'city'} label={t('feed.segmentCity', { city: DEFAULT_CITY })} onPress={() => setSegment('city')} theme={theme} />
       </View>
 
+      <View style={styles.feedWrap}>
+        {newPostsPill}
       <FlatList
+        ref={listRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         data={visiblePosts}
@@ -155,6 +202,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         viewabilityConfig={VIEWABILITY_CONFIG}
       />
+      </View>
     </SafeAreaView>
   );
 }
@@ -271,6 +319,10 @@ const styles = StyleSheet.create({
   railTab: { paddingVertical: 10 },
   railTabLabel: { fontSize: 15, lineHeight: 20 },
   desktopFeedCol: { flex: 1, maxWidth: 620 },
+  feedWrap: { flex: 1 },
+  newPostsWrap: { position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center', zIndex: 2 },
+  newPostsPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 16, borderRadius: 18 },
+  newPostsText: { fontSize: 13, lineHeight: 18 },
   desktopList: { paddingBottom: 40, gap: 24 },
   desktopSuggestions: { width: 260 },
   desktopSuggestionsContent: { gap: 16, paddingBottom: 40 },
