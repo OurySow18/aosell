@@ -21,6 +21,8 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="AoSell connecte les cuisines et commerces indépendants de Bremen à des clients locaux. Commandez sur le web ou téléchargez l'app."
         />
+        {/* Safari on iPhone: "Open in the AoSell app" banner. */}
+        <meta name="apple-itunes-app" content="app-id=6816583142" />
         <meta property="og:site_name" content="AoSell" />
         <meta property="og:title" content="AoSell — Les cuisines de Bremen, livrées chez vous" />
         <meta

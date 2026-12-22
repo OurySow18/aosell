@@ -1,7 +1,12 @@
+import { SITE_URL } from '@/constants/site';
 import type { Listing, PostLinkTarget } from '@/types/domain';
 
+/**
+ * A web link, clickable in any messenger: it opens the app when installed
+ * (iOS universal link / Android app link, see app.config.ts), else the post on aosell.app.
+ */
 export function buildPostShareUrl(postId: string): string {
-  return `aosell://post/${postId}`;
+  return `${SITE_URL}/post/${postId}`;
 }
 
 export function buildPostShareMessage(params: { caption: string; postId: string }): string {

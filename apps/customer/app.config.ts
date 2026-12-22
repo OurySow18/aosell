@@ -16,6 +16,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: 'com.amasow.aosell',
+    // Shared aosell.app links open the app (file: public/apple-app-site-association.json).
+    associatedDomains: ['applinks:aosell.app'],
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -28,6 +30,15 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     package: 'com.amasow.aosell',
+    // Shared aosell.app links open the app once public/.well-known assetlinks are in place.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: ['/post', '/listing', '/seller', '/c'].map((pathPrefix) => ({ scheme: 'https', host: 'aosell.app', pathPrefix })),
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   web: {
     output: 'static',

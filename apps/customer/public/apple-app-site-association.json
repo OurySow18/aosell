@@ -1,0 +1,25 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "Q969DHL7LZ.com.amasow.aosell"
+        ],
+        "components": [
+          {
+            "/": "/post/*"
+          },
+          {
+            "/": "/listing/*"
+          },
+          {
+            "/": "/seller/*"
+          },
+          {
+            "/": "/c/*"
+          }
+        ]
+      }
+    ]
+  }
+}

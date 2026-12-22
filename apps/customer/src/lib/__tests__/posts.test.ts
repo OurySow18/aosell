@@ -28,21 +28,21 @@ function makeListing(overrides: Partial<Listing> = {}): Listing {
 }
 
 describe('buildPostShareUrl', () => {
-  it('builds an aosell:// deep link for the given post id', () => {
-    expect(buildPostShareUrl('post-42')).toBe('aosell://post/post-42');
+  it('builds an aosell.app web link (opens the app when installed)', () => {
+    expect(buildPostShareUrl('post-42')).toBe('https://aosell.app/post/post-42');
   });
 });
 
 describe('buildPostShareMessage', () => {
   it('prefixes the caption before the share link', () => {
     expect(buildPostShareMessage({ caption: 'Fresh jollof tonight!', postId: 'post-1' })).toBe(
-      'Fresh jollof tonight!\n\naosell://post/post-1',
+      'Fresh jollof tonight!\n\nhttps://aosell.app/post/post-1',
     );
   });
 
   it('omits the leading blank line when the caption is empty or whitespace-only', () => {
-    expect(buildPostShareMessage({ caption: '', postId: 'post-1' })).toBe('aosell://post/post-1');
-    expect(buildPostShareMessage({ caption: '   ', postId: 'post-1' })).toBe('aosell://post/post-1');
+    expect(buildPostShareMessage({ caption: '', postId: 'post-1' })).toBe('https://aosell.app/post/post-1');
+    expect(buildPostShareMessage({ caption: '   ', postId: 'post-1' })).toBe('https://aosell.app/post/post-1');
   });
 });
 

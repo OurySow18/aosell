@@ -33,6 +33,14 @@
       ],
       "rewrites": [
         {
+          "source": "/.well-known/apple-app-site-association",
+          "destination": "/apple-app-site-association.json"
+        },
+        {
+          "source": "/apple-app-site-association",
+          "destination": "/apple-app-site-association.json"
+        },
+        {
           "source": "/listing/edit/**",
           "destination": "/listing/edit/[listingId].html"
         },
