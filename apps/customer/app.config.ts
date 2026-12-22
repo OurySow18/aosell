@@ -9,7 +9,7 @@ const googleIosUrlScheme = readEnv('EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME');
 const config: ExpoConfig = {
   name: 'AoSell',
   slug: 'aosell',
-  version: '1.0.0',
+  version: '1.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'aosell',
