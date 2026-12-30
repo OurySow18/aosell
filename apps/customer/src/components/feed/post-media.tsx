@@ -89,7 +89,7 @@ export function PostMedia({
   return (
     <Pressable onPress={handlePress} style={[styles.mediaFrame, { aspectRatio: postMediaAspect(post), backgroundColor: theme.colors.accentTint }]}>
       {post.mediaType === 'video' && post.mediaUrl ? (
-        <VideoMedia isActive={isActive} theme={theme} uri={post.mediaUrl} />
+        <VideoMedia isActive={isActive} posterUri={post.posterUrl} theme={theme} uri={post.mediaUrl} />
       ) : post.mediaUrl ? (
         <Image contentFit="cover" source={{ uri: post.mediaUrl }} style={StyleSheet.absoluteFillObject} transition={250} />
       ) : null}
@@ -105,7 +105,17 @@ export function PostMedia({
   );
 }
 
-function VideoMedia({ uri, isActive, theme }: { uri: string; isActive: boolean; theme: ReturnType<typeof useAppTheme> }) {
+function VideoMedia({
+  uri,
+  posterUri,
+  isActive,
+  theme,
+}: {
+  uri: string;
+  posterUri?: string;
+  isActive: boolean;
+  theme: ReturnType<typeof useAppTheme>;
+}) {
   const { t } = useLocale();
   const { soundOn, toggleSound } = useVideoSound();
   const player = useVideoPlayer(uri, (instance) => {
@@ -132,8 +142,13 @@ function VideoMedia({ uri, isActive, theme }: { uri: string; isActive: boolean; 
   return (
     <>
       <VideoView contentFit="cover" nativeControls={false} player={player} pointerEvents="none" style={StyleSheet.absoluteFillObject} />
+      {/* The cover frame (written by the server after conversion) shows while
+          the video is paused, so a still video is never a dark empty box. */}
+      {!isActive && posterUri ? (
+        <Image contentFit="cover" pointerEvents="none" source={{ uri: posterUri }} style={StyleSheet.absoluteFillObject} transition={200} />
+      ) : null}
       {!isActive ? (
-        <View style={[styles.playOverlay, { backgroundColor: 'rgba(20,33,61,0.7)' }]}>
+        <View style={[styles.playOverlay, { backgroundColor: posterUri ? 'rgba(20,33,61,0.25)' : 'rgba(20,33,61,0.7)' }]}>
           <View style={styles.playTriangle}>
             <SymbolView tintColor="#FFFFFF" size={26} name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} />
           </View>

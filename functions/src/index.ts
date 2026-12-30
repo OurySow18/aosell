@@ -9,10 +9,20 @@ import { logger, setGlobalOptions } from 'firebase-functions/v2';
 import { getStorage } from 'firebase-admin/storage';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
+import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import Stripe from 'stripe';
 
 import { assignListingCode } from './listing-codes';
 import { listingSlug } from './slug';
+import {
+  buildPostVideoJob,
+  isMissingAudioError,
+  parseGsUri,
+  parsePostVideoPath,
+  POSTER_FILE_PREFIX,
+  TRANSCODER_JOB_TOPIC,
+  type PostVideoJobInput,
+} from './video-transcode';
 import { assertDishTiming } from './dish-timing';
 import { assertWeeklyPortions, countOrderPortions } from './weekly-portions';
 
@@ -475,70 +485,59 @@ const transcoderClient = new TranscoderServiceClient();
 // video uploads — so it bails out early for anything outside that path/type.
 export const onPostVideoUploaded = onObjectFinalized({ region: 'us-central1' }, async (event) => {
   const filePath = event.data.name;
-  const contentType = event.data.contentType;
-
-  if (!filePath.startsWith('post-media/') || !contentType?.startsWith('video/')) {
+  const parsed = event.data.contentType?.startsWith('video/') ? parsePostVideoPath(filePath) : null;
+  if (!parsed) {
     return;
   }
-
-  const segments = filePath.split('/');
-  const ownerUserId = segments[1];
-  const postId = segments[2]?.replace(/\.[^.]+$/, '');
-  if (!ownerUserId || !postId) {
-    return;
-  }
-
-  // A single-file MP4 mux (H.264/AAC) via an ad-hoc config, not a templateId
-  // preset: built-in presets like "preset/web-hd" produce segmented DASH
-  // output (a manifest plus separate video-only/audio-only .m4s chunks meant
-  // for an adaptive-streaming player), not one playable file. Resolution is
-  // left unset so Transcoder keeps the source's own dimensions — phone
-  // footage is usually portrait, and a fixed landscape size would stretch it.
-  // fileName is fixed ("output.mp4") so onPostVideoTranscoded below can match
-  // on it instead of treating any video that lands in the output folder as
-  // the ready file.
-  await transcoderClient.createJob({
-    parent: transcoderClient.locationPath(projectID.value(), TRANSCODER_LOCATION),
-    job: {
-      inputUri: `gs://${event.data.bucket}/${filePath}`,
-      outputUri: `gs://${event.data.bucket}/post-media-transcoded/${ownerUserId}/${postId}/`,
-      config: {
-        elementaryStreams: [
-          {
-            key: 'video-stream0',
-            videoStream: { h264: { bitrateBps: 2_500_000, frameRate: 30 } },
-          },
-          {
-            key: 'audio-stream0',
-            audioStream: { codec: 'aac', bitrateBps: 128_000 },
-          },
-        ],
-        muxStreams: [
-          {
-            key: 'output',
-            fileName: 'output.mp4',
-            container: 'mp4',
-            elementaryStreams: ['video-stream0', 'audio-stream0'],
-          },
-        ],
-      },
-    },
-  });
+  await startPostVideoJob({ bucket: event.data.bucket, filePath, ...parsed, withAudio: true });
 });
 
-// Reacts once the job started above finishes and writes its output — updates
-// the post so the feed swaps the raw upload for the standardized version.
-export const onPostVideoTranscoded = onObjectFinalized({ region: 'us-central1' }, async (event) => {
-  const filePath = event.data.name;
-  const contentType = event.data.contentType;
+async function startPostVideoJob(input: Omit<PostVideoJobInput, 'projectId'>) {
+  await transcoderClient.createJob({
+    parent: transcoderClient.locationPath(projectID.value(), TRANSCODER_LOCATION),
+    job: buildPostVideoJob({ ...input, projectId: projectID.value() }),
+  });
+}
 
-  if (!filePath.startsWith('post-media-transcoded/') || !filePath.endsWith('/output.mp4') || !contentType?.startsWith('video/')) {
+// The Transcoder posts here when a job ends. A video filmed without sound
+// fails as long as the job asks for an audio stream: it is started again
+// without one. Any other failure leaves the raw upload in place (it still
+// plays) and clears the "processing" badge instead of leaving it forever.
+export const onTranscoderJobDone = onMessagePublished({ topic: TRANSCODER_JOB_TOPIC, region: 'us-central1' }, async (event) => {
+  const job = (event.data.message.json as { job?: { name?: string; state?: string; failureReason?: string } } | undefined)?.job;
+  if (!job?.name || job.state !== 'FAILED') {
     return;
   }
 
-  const segments = filePath.split('/');
-  const postId = segments[2];
-  if (!postId) {
+  const [details] = await transcoderClient.getJob({ name: job.name });
+  const source = parseGsUri(details.inputUri);
+  const parsed = source ? parsePostVideoPath(source.filePath) : null;
+  if (!source || !parsed) {
+    return;
+  }
+
+  const reason = details.error?.message ?? job.failureReason;
+  if (details.labels?.audio === 'yes' && isMissingAudioError(reason)) {
+    await startPostVideoJob({ ...source, ...parsed, withAudio: false });
+    return;
+  }
+
+  logger.error('Post video conversion failed', { postId: parsed.postId, reason });
+  await db.collection('posts').doc(parsed.postId).set({ mediaProcessingStatus: 'failed' }, { merge: true });
+});
+
+// Reacts to the files the job above writes: the converted video replaces the
+// raw upload, and the cover image becomes the post's poster.
+export const onPostVideoTranscoded = onObjectFinalized({ region: 'us-central1' }, async (event) => {
+  const filePath = event.data.name;
+  const match = /^post-media-transcoded\/[^/]+\/([^/]+)\/([^/]+)$/.exec(filePath);
+  if (!match) {
+    return;
+  }
+  const [, postId, fileName] = match;
+  const isVideo = fileName === 'output.mp4' && event.data.contentType?.startsWith('video/');
+  const isPoster = fileName.startsWith(POSTER_FILE_PREFIX) && fileName.endsWith('.jpeg');
+  if (!isVideo && !isPoster) {
     return;
   }
 
@@ -547,9 +546,9 @@ export const onPostVideoTranscoded = onObjectFinalized({ region: 'us-central1' }
   // allUsers read at the IAM level. firebasestorage.googleapis.com is the
   // endpoint that actually enforces storage.rules, which already allows
   // public read on this path.
-  const mediaUrl = `https://firebasestorage.googleapis.com/v0/b/${event.data.bucket}/o/${encodeURIComponent(filePath)}?alt=media`;
+  const url = `https://firebasestorage.googleapis.com/v0/b/${event.data.bucket}/o/${encodeURIComponent(filePath)}?alt=media`;
   await db.collection('posts').doc(postId).set(
-    { mediaUrl, mediaProcessingStatus: 'ready' },
+    isVideo ? { mediaUrl: url, mediaProcessingStatus: 'ready' } : { posterUrl: url },
     { merge: true }
   );
 });

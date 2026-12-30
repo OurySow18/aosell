@@ -224,6 +224,8 @@ export interface Post {
   caption: string;
   linkTarget?: PostLinkTarget;
   mediaProcessingStatus?: 'pending' | 'ready' | 'failed';
+  /** Cover image of a video, written by the server once it is converted. */
+  posterUrl?: string;
   likeCount: number;
   commentCount: number;
   createdAt: ISODateString;

@@ -1,4 +1,5 @@
 import { CaptionText } from '@/components/feed/caption-text';
+import { useIsFocused } from '@react-navigation/native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -23,6 +24,7 @@ export default function PostDetailScreen() {
   const { currentSellerProfile, getPostById, getSellerById, deletePost } = useAosell();
   const post = getPostById(postId);
   const [showComments, setShowComments] = useState(false);
+  const isFocused = useIsFocused();
 
   if (!post) {
     return (
@@ -57,7 +59,13 @@ export default function PostDetailScreen() {
 
   return (
     <AppScreen>
-      <PostMedia post={post} />
+      {/* Opened from a shared link: a video plays straight away (muted, like the
+          feed), and a tap opens it full screen in the reels viewer. */}
+      <PostMedia
+        isActive={isFocused}
+        onSingleTap={post.mediaType === 'video' ? () => router.push({ pathname: '/reels', params: { postId: post.id } }) : undefined}
+        post={post}
+      />
 
       <View style={styles.header}>
         <View style={styles.headerCopy}>

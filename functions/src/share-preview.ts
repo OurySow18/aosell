@@ -59,6 +59,17 @@ export function withPreviewTags(html: string, tags: PreviewTags): string {
   return stripped.replace(/<head>/i, `<head>${meta}`);
 }
 
+// Every card carries a picture: the photo, a video's cover frame (written by
+// onPostVideoTranscoded), or the AoSell card for text posts and videos whose
+// cover is not ready yet.
+const FALLBACK_IMAGE = `${SITE_URL}/share/aosell-card.jpg`;
+
+function previewImage(post: Record<string, unknown>) {
+  if (post.mediaType === 'image' && typeof post.mediaUrl === 'string') return post.mediaUrl;
+  if (post.mediaType === 'video' && typeof post.posterUrl === 'string') return post.posterUrl;
+  return FALLBACK_IMAGE;
+}
+
 export const postPreview = onRequest({ memory: '256MiB', maxInstances: 5 }, async (req, res) => {
   const postId = req.path.split('/').filter(Boolean)[1] ?? '';
   let html: string;
@@ -83,7 +94,7 @@ export const postPreview = onRequest({ memory: '256MiB', maxInstances: 5 }, asyn
           title: `${brand} sur AoSell`,
           description: caption ? shorten(caption, 200) : 'Les cuisines de Bremen, livrées chez vous.',
           url: `${SITE_URL}/post/${postId}`,
-          image: post.mediaType === 'image' && typeof post.mediaUrl === 'string' ? post.mediaUrl : undefined,
+          image: previewImage(post),
         };
       }
     } catch (error) {

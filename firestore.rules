@@ -213,6 +213,7 @@ service cloud.firestore {
         && isValidLinkTarget()
         && request.resource.data.likeCount == 0
         && request.resource.data.commentCount == 0
+        && !('posterUrl' in request.resource.data)
         && isValidTimestamp(request.resource.data.createdAt)
         && isValidTimestamp(request.resource.data.updatedAt);
     }
@@ -224,6 +225,7 @@ service cloud.firestore {
       return request.resource.data.sellerId == resource.data.sellerId
         && request.resource.data.mediaType == resource.data.mediaType
         && request.resource.data.get('mediaUrl', null) == resource.data.get('mediaUrl', null)
+        && request.resource.data.get('posterUrl', null) == resource.data.get('posterUrl', null)
         && request.resource.data.likeCount == resource.data.likeCount
         && request.resource.data.commentCount == resource.data.commentCount
         && request.resource.data.createdAt == resource.data.createdAt

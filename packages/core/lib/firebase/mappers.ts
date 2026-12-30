@@ -588,6 +588,7 @@ export function fromFirestorePostDoc(id: string, doc: FirestorePostDoc): Post {
     caption: doc.caption ?? '',
     linkTarget: doc.linkTarget,
     mediaProcessingStatus: doc.mediaProcessingStatus,
+    posterUrl: doc.posterUrl,
     likeCount: doc.likeCount ?? 0,
     commentCount: doc.commentCount ?? 0,
     createdAt: toIsoDate(doc.createdAt),
@@ -600,7 +601,7 @@ export function toFirestorePostDoc(post: Post): FirestorePostDoc {
   // not applicable (e.g. mediaDurationSeconds on an image post) — object
   // literal syntax still creates an own `undefined`-valued property for
   // them, which setDoc() rejects just like a missing linkTarget does.
-  const { mediaUrl, mediaWidth, mediaHeight, mediaDurationSeconds, linkTarget, mediaProcessingStatus, ...rest } = post;
+  const { mediaUrl, mediaWidth, mediaHeight, mediaDurationSeconds, linkTarget, mediaProcessingStatus, posterUrl, ...rest } = post;
   return {
     ...rest,
     ...(mediaUrl !== undefined && { mediaUrl }),
@@ -609,6 +610,7 @@ export function toFirestorePostDoc(post: Post): FirestorePostDoc {
     ...(mediaDurationSeconds !== undefined && { mediaDurationSeconds }),
     ...(linkTarget !== undefined && { linkTarget }),
     ...(mediaProcessingStatus !== undefined && { mediaProcessingStatus }),
+    ...(posterUrl !== undefined && { posterUrl }),
     createdAt: toTimestamp(post.createdAt),
     updatedAt: toTimestamp(post.updatedAt),
   };
