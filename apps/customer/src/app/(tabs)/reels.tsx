@@ -6,13 +6,13 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ListRenderItemInfo, ViewToken } from 'react-native';
-import { Animated, FlatList, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLocale } from '@/hooks/use-locale';
-import { buildPostShareMessage } from '@/lib/posts';
+import { sharePost } from '@/lib/posts';
 import { PostRepository } from '@/repositories/post-repository';
 import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
@@ -294,7 +294,7 @@ function ReelItem({
   }
 
   function handleShare() {
-    void Share.share({ message: buildPostShareMessage({ caption: post.caption, postId: post.id }) });
+    void sharePost(post);
   }
 
   function handleMore() {

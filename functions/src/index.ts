@@ -926,3 +926,5 @@ export const onReportDecided = onDocumentUpdated('reports/{reportId}', async (ev
   const ownerEmail = await userEmail(String(ownerUserId));
   if (ownerEmail) await queueMail(ownerEmail, text.title, text.body);
 });
+
+export { postPreview } from './share-preview';

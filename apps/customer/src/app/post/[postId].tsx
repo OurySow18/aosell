@@ -1,7 +1,7 @@
 import { CaptionText } from '@/components/feed/caption-text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CommentsSheet } from '@/components/feed/comments-sheet';
 import { PostMedia } from '@/components/feed/post-media';
@@ -10,7 +10,7 @@ import { AppScreen } from '@/components/ui/app-screen';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useLocale } from '@/hooks/use-locale';
 import { useAppTheme } from '@/hooks/use-theme';
-import { buildPostShareMessage } from '@/lib/posts';
+import { sharePost } from '@/lib/posts';
 import { useAosell } from '@/providers/aosell-provider';
 import { useDialog } from '@/providers/dialog-provider';
 
@@ -39,7 +39,7 @@ export default function PostDetailScreen() {
     if (!post) {
       return;
     }
-    void Share.share({ message: buildPostShareMessage({ caption: post.caption, postId: post.id }) });
+    void sharePost(post);
   }
 
   function handleDelete() {

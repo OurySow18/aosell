@@ -51,8 +51,15 @@
           "destination": "/orders/[orderId].html"
         },
         {
+          "source": "/post/edit/**",
+          "destination": "/post/edit/[postId].html"
+        },
+        {
           "source": "/post/**",
-          "destination": "/post/[postId].html"
+          "function": {
+            "functionId": "postPreview",
+            "region": "europe-west1"
+          }
         },
         {
           "source": "/seller/**",

@@ -3,13 +3,13 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PostMedia } from '@/components/feed/post-media';
 import { useAppTheme } from '@/hooks/use-theme';
 import { CaptionText } from '@/components/feed/caption-text';
 import { useLocale } from '@/hooks/use-locale';
-import { buildPostShareMessage } from '@/lib/posts';
+import { sharePost } from '@/lib/posts';
 import { formatMoney, formatRelativeTime } from '@/lib/utils/format';
 import { getPrimaryListingImage } from '@/lib/utils/listing-media';
 import { PostRepository } from '@/repositories/post-repository';
@@ -87,7 +87,7 @@ export function PostCard({ post, isActive = false }: { post: Post; isActive?: bo
   }
 
   function handleSharePress() {
-    void Share.share({ message: buildPostShareMessage({ caption: post.caption, postId: post.id }) });
+    void sharePost(post);
   }
 
   function handleOpenReels() {
