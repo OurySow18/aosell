@@ -510,9 +510,11 @@ export const onTranscoderJobDone = onMessagePublished({ topic: TRANSCODER_JOB_TO
   }
 
   const [details] = await transcoderClient.getJob({ name: job.name });
-  const source = parseGsUri(details.inputUri);
+  // The API moves inputUri into config.inputs once the job is created.
+  const source = parseGsUri(details.inputUri || details.config?.inputs?.[0]?.uri);
   const parsed = source ? parsePostVideoPath(source.filePath) : null;
   if (!source || !parsed) {
+    logger.warn('Transcoder job: not a post video', { name: job.name });
     return;
   }
 
