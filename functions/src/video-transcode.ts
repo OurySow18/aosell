@@ -31,7 +31,18 @@ export function postVideoOutputUri(bucket: string, ownerUserId: string, postId: 
  */
 export function buildPostVideoJob(input: PostVideoJobInput) {
   const elementaryStreams: NonNullable<JobConfig['elementaryStreams']> = [
-    { key: 'video-stream0', videoStream: { h264: { bitrateBps: 2_500_000, frameRate: 30 } } },
+    // Constant quality (CRF 21) with a slower preset: the encoder spends
+    // fewer bits where the picture is simple instead of a fixed 2.5 Mbit/s.
+    // Tested on a real 54 s post (2026-12-30): 27 % smaller file, same
+    // quality vs the source at iPhone screen width (SSIM 0.962 both).
+    // No width/height cap on purpose: on a rotated iPhone video the
+    // Transcoder applies it before rotation, and a 1080 cap came out 496 wide.
+    {
+      key: 'video-stream0',
+      videoStream: {
+        h264: { bitrateBps: 2_500_000, frameRate: 30, rateControlMode: 'crf', crfLevel: 21, profile: 'high', preset: 'slow' },
+      },
+    },
   ];
   if (input.withAudio) {
     elementaryStreams.push({ key: 'audio-stream0', audioStream: { codec: 'aac', bitrateBps: 128_000 } });
